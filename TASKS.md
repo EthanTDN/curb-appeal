@@ -54,7 +54,7 @@
   Done when: after each approve/deny a polite live region says what happened and what's next (e.g. "Denied Lorem Lofts. Next: Ipsum Commons, Hillcrest"), matches and the two end-of-day states (out of approvals, seen today's buildings) are announced too, and a component test checks the messages.
 - [ ] T027: "Second thoughts": undo the last swipe, once a day
   Done when: an Undo button next to Approve/Deny brings back the last card if it was denied (approvals can't be undone, so nobody can re-roll matches), it can be used once per local day, the rule is a pure function in src/game/ with tests (including that an approval can't be undone and the allowance resets at midnight), and the building goes back on top of the deck without counting toward the day's 40 buildings shown (it was denied, so no approval is refunded).
-- [ ] T028: Font loading and performance budget
+- [x] T028: Font loading and performance budget
   Done when: only the font files the page needs load on first paint (check the Network panel or Playwright's request list; note before/after sizes in LOG.md), the main fonts are preloaded or use font-display swap, and a test or script fails the build if the main JS bundle grows past 100 KB gzipped.
 - [ ] T029: Building of the day
   Done when: one building per day (picked with a seeded random from the date, the same for every player) is shown first in the deck with a "Building of the day" badge, it's skipped if already matched, and the pick is a tested pure function.
@@ -78,7 +78,7 @@
   Done when: `npm run e2e` runs Playwright against the production build and checks that no screen scrolls sideways at phone widths (including every width from 320 to 430px for the top bar), an axe accessibility run with colour contrast on every main screen, a play-through that survives a reload, and that the game loads offline after the first visit.
 - [x] T039: Run the checks on every pull request
   Done when: a GitHub Actions workflow runs check-data, the unit tests, the build and the browser checks on every pull request and on main, and AGENTS.md says the pull request must be green.
-- [ ] T040: Clear out old cached files after an update
+- [x] T040: Clear out old cached files after an update
   Done when: after the service worker caches a new version of the page, it deletes cached files under assets/ that the new page no longer refers to (each deploy currently leaves the old script and building list in the phone's cache), a browser check covers it, and offline still works.
 - [x] T041: API foundation and POST /api/swipes
   Done when: a Cloudflare Pages Function at /api/swipes stores anonymous swipes in D1 as API.md describes (player ids stored only as keyed hashes, unknown buildings and out-of-range days dropped, the game's daily limits enforced inside the insert, repeats ignored), per-building daily totals are kept in step in the same transaction, raw swipes older than 30 days are deleted, the tables create themselves, nothing is stored without a database and a real secret, and tests run it against a real local D1.

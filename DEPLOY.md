@@ -40,6 +40,10 @@ After that:
 - `public/_headers` keeps the service worker and page from being cached for long, so phones
   pick up new versions; built files in `assets/` are cached forever (their names change on
   every build).
+- The build writes its list of files into `sw.js`, so each deploy has a different service
+  worker. A phone that opens the game after a deploy downloads the new files for offline use
+  and deletes the previous version's.
+- `npm run build` fails if the main script grows past 100 kB gzipped (`scripts/check-size.mjs`).
 
 ## The address (once)
 

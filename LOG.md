@@ -276,3 +276,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - New: npm run shots saves a picture of every screen in e2e/screens.ts into shots/ (SHOTS=1280 for another width); npm run icons re-exports the PNG icons from icon.svg.
 - New browser check: sharing a match downloads a real 1080x1350 PNG.
 - This is one commit so it can be reverted on its own if the old navy-on-concrete look is preferred.
+
+## 2026-12-12: T040 Offline cache follows each build; font and script budgets (T028)
+- T040: the build now writes its list of files into sw.js (serviceWorkerFiles in vite.config.ts). The service worker caches exactly that list on install and, on activation, deletes cached files under assets/ that aren't in it. Because sw.js now differs on every deploy, phones notice a new version through the normal service-worker update, instead of old files piling up. The Firebase chunk is listed but only cached once a player signs in.
+- Browser check: files planted in the cache as if left by an older version are gone after activation, a file outside assets/ is kept, and this version's script and building list are there. The offline check still passes.
+- A page still open from before a deploy keeps what it already loaded; if it later asks for an old on-demand file, that comes from the network.
+- T028: fonts. Before the retheme a first visit fetched Archivo (90 kB) and Newsreader (58 kB), 148 kB. Now it fetches Orelega One (24 kB), Barlow 400/600/700 (68 kB) and Barlow Condensed 700 (22 kB), 114 kB, with the first four preloaded from index.html; the handwriting face (18 kB) only loads on a match with a note. All use font-display: swap. Browser check: e2e/loading.spec.ts lists the fonts a first visit requests.
+- T028: npm run build now ends with scripts/check-size.mjs, which fails if the main script is over 100 kB gzipped. It is 93.8 kB today, so there is little room: the next big feature should load on demand.

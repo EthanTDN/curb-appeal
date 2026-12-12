@@ -1,4 +1,6 @@
 /// <reference types="vitest/config" />
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -51,9 +53,40 @@ function preloadFonts(): Plugin {
   }
 }
 
+/**
+ * Writes the list of built files into the service worker (public/sw.js), so it can cache
+ * exactly this version for offline use and delete the files of older versions. It also makes
+ * sw.js different on every deploy, which is how phones notice there is a new version.
+ * Sign-in (Firebase) is only cached once a player uses it.
+ */
+function serviceWorkerFiles(): Plugin {
+  let outDir = 'dist'
+  let files: string[] = []
+  return {
+    name: 'service-worker-files',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir
+    },
+    generateBundle(_options, bundle) {
+      files = Object.keys(bundle).sort()
+    },
+    closeBundle() {
+      const path = resolve(outDir, 'sw.js')
+      const source = readFileSync(path, 'utf8')
+      const lazy = files.filter((file) => /(^|\/)firebase-[\w-]+\.js$/.test(file))
+      const filled = source
+        .replace('/*__FILES__*/ []', JSON.stringify(files))
+        .replace('/*__LAZY__*/ []', JSON.stringify(lazy))
+      if (filled === source || !files.some((file) => file.endsWith('.js'))) throw new Error('service-worker-files: could not fill in sw.js')
+      writeFileSync(path, filled)
+    },
+  }
+}
+
 export default defineConfig({
   base: './',
-  plugins: [react(), preloadBuildings(), preloadFonts()],
+  plugins: [react(), preloadBuildings(), preloadFonts(), serviceWorkerFiles()],
   // With `npm run api` running, `npm run dev` talks to the local API too.
   server: { proxy: { '/api': 'http://127.0.0.1:8788' } },
   // `vite preview` serves the built site alone, like a plain static host: no API behind it.

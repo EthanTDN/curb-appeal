@@ -29,3 +29,30 @@ test('loads without internet after the first visit', async ({ page, context }) =
   await expect(page.getByRole('button', { name: /^Approve / })).toBeVisible()
   await expect(page.getByText(/^Building 1 of \d+ today/)).toBeVisible()
 })
+
+test('files left over from an older version are cleared out of the offline cache', async ({ page }) => {
+  // Before the service worker first runs, plant what an earlier deploy would have left behind:
+  // a script and a building list under assets/ that this build doesn't have, plus something
+  // outside assets/ that must be left alone.
+  await page.addInitScript(async () => {
+    if (sessionStorage.getItem('planted')) return
+    sessionStorage.setItem('planted', '1')
+    const cache = await caches.open('curb-appeal-v1')
+    await cache.put(new URL('./assets/index-OLDVERSION.js', location.href).href, new Response('old script'))
+    await cache.put(new URL('./assets/buildings-OLDVERSION.json', location.href).href, new Response('[]'))
+    await cache.put(new URL('./notes-from-an-older-version.txt', location.href).href, new Response('kept'))
+  })
+  await open(page)
+  await expect(page.getByRole('button', { name: /^Approve / })).toBeVisible()
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+
+  const cached = () => page.evaluate(async () => (await (await caches.open('curb-appeal-v1')).keys()).map((r) => new URL(r.url).pathname))
+  // Activation deletes the old files; wait for it rather than guess when it has finished.
+  await expect.poll(async () => (await cached()).filter((path) => path.includes('OLDVERSION'))).toEqual([])
+  const now = await cached()
+  expect(now, 'only built files under assets/ are cleared').toContain('/notes-from-an-older-version.txt')
+  expect(now.some((path) => /^\/assets\/index-[\w-]+\.js$/.test(path)), "this version's script is cached").toBe(true)
+  expect(now.some((path) => /^\/assets\/buildings-[\w-]+\.json$/.test(path)), "this version's building list is cached").toBe(true)
+  // Sign-in is only cached once a player uses it.
+  expect(now.filter((path) => path.includes('firebase'))).toEqual([])
+})
