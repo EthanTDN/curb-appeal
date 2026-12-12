@@ -515,3 +515,8 @@ Agents append an entry after each session: date, task, what was done, notes for 
   as a chip does, and the row then shows it as chosen in the last place. With 8 or fewer the row is unchanged.
 - The rule is filterChips in src/game/portfolio.ts. Tests with 30 neighborhoods; the sheet is in e2e/screens.ts (the ten
   sample buildings are in ten neighborhoods). Seen at 320 and 390px.
+
+## 2026-12-12: T074 Mark today's matches in the portfolio
+- A portfolio tile for a building matched today wears a green 'New' tag at the top left, opposite the rarity tag, until
+  midnight. It uses the same rule as the end-of-day screen's list of today's matches (daySummary), so nothing new is saved.
+- The order stays rarest first. Three tests with a fixed clock, and a screen in e2e/screens.ts. Seen at 390px.

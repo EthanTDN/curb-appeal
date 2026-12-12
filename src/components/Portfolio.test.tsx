@@ -89,6 +89,33 @@ describe('neighborhood filter', () => {
   })
 })
 
+describe("today's matches", () => {
+  const at = (id: string, when: string) => ({ id, at: when })
+  function showAt(now: string, matches: { id: string; at: string }[]) {
+    const clock = new Date(now)
+    render(<Portfolio state={{ ...newState(clock), matches }} buildings={buildings} onOpen={() => {}} onBack={() => {}} now={() => clock} />)
+  }
+  const tagged = () => [...document.querySelectorAll('.tile')].filter((t) => t.querySelector('.tile-new')).map((t) => t.querySelector('.tile-name')!.textContent)
+
+  it('wear a "New" tag, and older ones do not', () => {
+    showAt('2026-12-12T21:00:00', [at('a', '2026-12-11T23:50:00'), at('c', '2026-12-12T00:05:00'), at('d', '2026-12-12T20:59:00')])
+    expect(tagged().sort()).toEqual(['Building c', 'Building d'])
+    // The tag is part of what a screen reader hears for the tile.
+    expect(screen.getByRole('button', { name: /New.*Building d/ })).toBeInTheDocument()
+  })
+
+  it('lose the tag when the day rolls over', () => {
+    showAt('2026-12-13T00:01:00', [at('c', '2026-12-12T00:05:00'), at('d', '2026-12-12T23:59:00')])
+    expect(tagged()).toEqual([])
+  })
+
+  it('stay in rarest-first order, tag or no tag', () => {
+    showAt('2026-12-12T21:00:00', [at('a', '2026-12-12T10:00:00'), at('d', '2026-12-01T10:00:00'), at('c', '2026-12-02T10:00:00')])
+    expect([...document.querySelectorAll('.tile-name')].map((n) => n.textContent)).toEqual(['Building d', 'Building c', 'Building a'])
+    expect(tagged()).toEqual(['Building a'])
+  })
+})
+
 describe('finding a neighborhood among many', () => {
   // 30 neighborhoods: 'Hood 01' has the most matches (3), 'Hood 02' has 2, the rest one each.
   const hood = (i: number) => `Hood ${String(i).padStart(2, '0')}`

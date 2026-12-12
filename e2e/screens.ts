@@ -133,6 +133,15 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: "portfolio, with one of today's matches",
+    go: async (page) => {
+      const matches = [...matchesWith(BUILDING_IDS.slice(0, 3)), { id: BUILDING_IDS[3], at: `${TODAY}T17:30:00.000Z` }]
+      await open(page, { progress: progress({ matches, streak: { count: 3, lastDay: TODAY } }) })
+      await tab(page, 'Portfolio').click()
+      await expect(page.locator('.tile-new')).toHaveCount(1)
+    },
+  },
+  {
     name: 'portfolio, one neighborhood',
     go: async (page) => {
       await open(page, { progress: threeMatches })

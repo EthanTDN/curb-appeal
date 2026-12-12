@@ -306,6 +306,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
           <Portfolio
             state={state}
             buildings={buildings}
+            now={now}
             onOpen={setProfile}
             hasProfile={!!player}
             onProfile={() => {

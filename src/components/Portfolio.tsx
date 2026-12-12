@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import type { Building, Rarity } from '../data/schema'
 import { LAND_USE_LABEL, RARITY_LABEL } from '../data/schema'
-import type { GameState } from '../game/game'
+import { daySummary, type GameState } from '../game/game'
 import { filterChips, inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats, rarestFirst } from '../game/portfolio'
 import { BuildingArt } from './BuildingArt'
 import { Dialog } from './Dialog'
 
 const ORDER: Rarity[] = ['landmark', 'rare', 'uncommon', 'common']
 
-export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true, onProfile = () => {}, savedToAccount = false, onSignIn }: {
+const realNow = () => new Date()
+
+export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true, onProfile = () => {}, savedToAccount = false, onSignIn, now = realNow }: {
   state: GameState
   buildings: Building[]
   onOpen: (b: Building) => void
@@ -20,6 +22,8 @@ export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true,
   /** Opens sign-in; given only when this build has sign-in and nobody is signed in. */
   onSignIn?: () => void
   onBack: () => void
+  /** Injected in tests. */
+  now?: () => Date
 }) {
   const [picked, setPicked] = useState<string | null>(null)
   const [choosing, setChoosing] = useState(false)
@@ -28,6 +32,8 @@ export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true,
   // Forget a filter whose neighborhood is no longer in the portfolio (e.g. after a reset).
   const hood = picked !== null && hoods.some((h) => h.name === picked) ? picked : null
   const shown = rarestFirst(inNeighborhood(matched, hood))
+  // Today's matches wear a "New" tag until the day rolls over.
+  const fresh = new Set(daySummary(state, now()).matched)
   // With many neighborhoods the row keeps the biggest, and "More" opens the full list.
   const chips = filterChips(hoods, hood)
   const choose = (name: string | null) => {
@@ -130,6 +136,7 @@ export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true,
                 <button type="button" className="tile" onClick={() => onOpen(b)} data-land-use={b.landUse}>
                   <span className="tile-top">
                     <BuildingArt building={b} className="tile-art" lazy />
+                    {fresh.has(b.id) && <span className="tile-new">New</span>}
                     <span className={`rarity rarity-${b.rarity}`}>{RARITY_LABEL[b.rarity]}</span>
                   </span>
                   <span className="tile-name">{b.name}</span>
