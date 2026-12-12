@@ -32,6 +32,8 @@ export default defineConfig({
   base: './',
   plugins: [react(), preloadBuildings()],
   test: {
+    // Unit tests only; the Playwright checks in e2e/ run with `npm run e2e`.
+    include: ['src/**/*.test.{ts,tsx}', 'worker/**/*.test.ts'],
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,

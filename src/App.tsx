@@ -89,12 +89,17 @@ export default function App({ buildings, storage, rand = Math.random, now = real
         </button>
         <div className="status">
           <span className="swipes-left" aria-live="polite">
-            {left} {left === 1 ? 'approval' : 'approvals'}<span className="left-word"> left</span>
+            <span className="status-main">{left} {left === 1 ? 'approval' : 'approvals'}</span>
+            <span className="status-extra"> left</span>
           </span>
           {streak > 0 && (
             <span className={`streak${streakSafe ? '' : ' is-pending'}`}>
-              <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 .8c.4 2.3 2 3.4 3.2 5A4.6 4.6 0 0 1 6 13.2a4.6 4.6 0 0 1-3.2-7.9c.2 1.3.8 2 1.6 2.4C4 5.5 4.6 2.6 6 .8Z" /></svg>
-              {streak}-day<span className="streak-word"> streak</span>{streakSafe ? '' : <span className="visually-hidden">, swipe today to keep it</span>}
+              <span className="status-main">
+                <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 .8c.4 2.3 2 3.4 3.2 5A4.6 4.6 0 0 1 6 13.2a4.6 4.6 0 0 1-3.2-7.9c.2 1.3.8 2 1.6 2.4C4 5.5 4.6 2.6 6 .8Z" /></svg>
+                {streak}-day
+              </span>
+              <span className="status-extra"> streak</span>
+              {streakSafe ? null : <span className="visually-hidden">, swipe today to keep it</span>}
             </span>
           )}
         </div>

@@ -162,3 +162,18 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - The top bar's portfolio count now counts only buildings still in the game, the same as the portfolio page.
 - IMPORTING.md: ids are permanent, how to register a new building, and how to retire one. The sample buildings get retired this way once real ones are in.
 - Tests: every rule, registering, and an app test with a saved match for a removed building. Also ran check-data by hand against a rename, a registration, a retirement and a reuse.
+
+## 2026-12-12: T038 Real-browser checks in the repo
+- New dev dependency: @playwright/test, pinned to 1.63.0. Why: the checks that found the last few layout and contrast bugs were one-off scripts outside the repo, and they need a real browser, which the unit tests' jsdom is not.
+- 'npm run e2e' builds the app, serves the production build and runs e2e/:
+  - layout: no screen scrolls sideways at 320, 360, 390 and 430px, and the top bar fits at every width from 320 to 430px on the swipe, portfolio and profile pages with a 365-day streak and a two-digit portfolio count.
+  - a11y: axe with colour contrast on all 16 screens listed in e2e/screens.ts.
+  - play: a first visit through a match and a reload; denying is free; retrying after the building list fails to download.
+  - offline: everything the page uses is in the offline cache, and the game loads with the network off.
+- Bugs these checks found, fixed here:
+  - Offline right after a first visit failed on hosts that send 'Vary: Origin' (vite preview does). The page's requests carry an Origin header and the precache's don't, so the service worker's cache lookups missed. Lookups now ignore Vary; built files have hashed names, so the address is enough.
+  - The portfolio page scrolled sideways at 320px, because its 'Swipe' button is wider than the portfolio icon.
+  - With a long streak the top bar's contents were up to 17px wider than the bar in several width bands. They spilled into the page margin, which the earlier sweep (page width only) didn't catch.
+- Top bar: 'left' and 'streak' now drop out on their own when space is tight (they wrap onto a second row that isn't shown) instead of at fixed breakpoints, and the name scales smoothly below 390px. Screen readers still get the full text.
+- Vitest now only picks up tests under src/ and worker/, so it leaves e2e/ alone.
+- AGENTS.md: run npm run e2e before committing; every new screen gets an entry in e2e/screens.ts.

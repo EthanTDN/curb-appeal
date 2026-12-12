@@ -13,10 +13,12 @@ These apply to Claude, Codex and Gemini alike. Read GOAL.md first.
 - `npm run check-data` (validates src/data/buildings.json; building ids are permanent, see IMPORTING.md)
 - `npm test`
 - `npm run build`
+- `npm run e2e` (real-browser checks of layout, accessibility and offline; run `npx playwright install chromium` once per machine)
 
 ## Code style
 - Keep game rules and logic separate from UI, so the rules can be unit tested.
 - Every new rule or feature gets a test.
+- Every new screen gets an entry in e2e/screens.ts, so the layout and accessibility checks cover it.
 - No new dependencies unless the task needs them; note why in LOG.md.
 
 ## Safety

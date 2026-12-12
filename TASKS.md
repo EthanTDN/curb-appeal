@@ -74,7 +74,7 @@
   Done when: buildings.json is no longer baked into the main script: the build gives it its own hashed file, index.html preloads it, the app fetches it at start with a loading state and a retry if it fails, it is in the offline cache after the first visit, and tests cover the loader.
 - [x] T037: Permanent building ids
   Done when: src/data/building-ids.json lists every id that has ever shipped as active or retired, `npm run check-data` fails on an unregistered, renamed, deleted or reused id (`-- --register` adds new ones), the rules are a tested pure function, the app ignores saved matches with retired buildings, and IMPORTING.md explains adding and removing buildings.
-- [ ] T038: Real-browser checks in the repo
+- [x] T038: Real-browser checks in the repo
   Done when: `npm run e2e` runs Playwright against the production build and checks that no screen scrolls sideways at phone widths (including every width from 320 to 430px for the top bar), an axe accessibility run with colour contrast on every main screen, a play-through that survives a reload, and that the game loads offline after the first visit.
 - [ ] T039: Run the checks on every pull request
   Done when: a GitHub Actions workflow runs check-data, the unit tests, the build and the browser checks on every pull request and on main, and AGENTS.md says the pull request must be green.

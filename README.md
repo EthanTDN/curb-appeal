@@ -12,6 +12,7 @@ npm run dev      # local dev server
 npm test         # unit and component tests
 npm run check-data  # validate building data
 npm run build    # production build in dist/
+npm run e2e      # real-browser checks (first: npx playwright install chromium)
 ```
 
 Project plan: GOAL.md (vision), ROADMAP.md (milestones), TASKS.md (next tasks), LOG.md (history).
