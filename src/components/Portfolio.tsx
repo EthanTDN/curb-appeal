@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import type { Building, Rarity } from '../data/schema'
 import { RARITY_LABEL } from '../data/schema'
+import type { AccountState } from '../auth/useAccount'
 import type { GameState } from '../game/game'
 import { Facade } from './Facade'
 
 const ORDER: Rarity[] = ['landmark', 'rare', 'uncommon', 'common']
 
-export function Portfolio({ state, buildings, onOpen, onBack, onReset }: {
+export function Portfolio({ state, buildings, onOpen, onBack, onReset, account = { status: 'off' }, onAccount = () => {} }: {
   state: GameState
   buildings: Building[]
   onOpen: (b: Building) => void
+  account?: AccountState
+  onAccount?: () => void
   onBack: () => void
   onReset: () => void
 }) {
@@ -23,6 +26,22 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset }: {
         <h1 id="portfolio-title" className="page-title">Your portfolio</h1>
         <p className="portfolio-count">{matched.length} of {buildings.length} buildings</p>
       </div>
+
+      {account.status !== 'off' && (
+        <div className="account-row">
+          {account.status === 'signed-in' ? (
+            <>
+              <p>Signed in as <strong>{account.user.displayName || account.user.email}</strong></p>
+              <button type="button" className="btn btn-small" onClick={onAccount}>Account</button>
+            </>
+          ) : (
+            <>
+              <p>Have a BuildSD account? Sign in to save your portfolio.</p>
+              <button type="button" className="btn btn-small btn-primary" onClick={onAccount}>Sign in</button>
+            </>
+          )}
+        </div>
+      )}
 
       {matched.length === 0 ? (
         <div className="empty">

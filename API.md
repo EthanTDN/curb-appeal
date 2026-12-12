@@ -1,6 +1,7 @@
 # Swipe tallies and leaderboards: API design
 
-**Status: proposal for a human to approve. No code yet.**
+**Status: proposal, partly approved. No code yet.** Decided so far: no public "most denied"
+board (see Decisions). Retention and leaderboard period are still open.
 
 ## Goal
 
@@ -9,7 +10,9 @@ Count approvals and denials across all players, anonymously, to power:
 1. Public leaderboards: most-loved buildings, neighborhoods and building types.
 2. A private view for the BuildSD team: what readers respond to, to help pick future stories.
 
-Players never sign in, and nothing collected identifies a person.
+Playing never needs an account. Players who choose to sign in with their BuildSD account (see
+ACCOUNTS.md) can also sync their progress; see "Signed-in players" below. Nothing in the tallies
+identifies a person.
 
 ## Architecture
 
@@ -64,7 +67,8 @@ Computed with SQL and cached at the edge for 10 minutes, so traffic spikes don't
 
 ### `GET /api/team-stats` (BuildSD team only)
 
-The same numbers plus denials, match rates and trends over time. Protected by Cloudflare
+The same numbers plus denials, match rates and trends over time. **Denials only appear here,
+never on a public board.** Protected by Cloudflare
 Access (team members sign in with their email), not by anything in the app.
 
 ## Data stored
@@ -107,13 +111,60 @@ Buildings with fewer than 20 swipes in the period are left off public boards.
 - If someone scripts fake devices anyway: add Cloudflare Turnstile (invisible challenge) to
   the first request from a new device. Not needed at launch.
 
+## Signed-in players
+
+Players signed in with a BuildSD account send their Firebase ID token with each request:
+`Authorization: Bearer <token>`. The app gets a fresh token from Firebase (`getIdToken()`), so
+it's never more than an hour old. Requests without a token work exactly as described above.
+
+### Verifying the token in the Worker
+
+No Firebase Admin SDK or service account is needed. The Worker checks the token itself (for
+example with the `jose` library):
+
+- Signature: RS256, against Google's public keys at
+  `https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com`
+  (cached for as long as the response's `Cache-Control` says).
+- `aud` is BuildSD's Firebase project id, and `iss` is `https://securetoken.google.com/<project id>`.
+- `exp` is in the future, `iat` and `auth_time` are in the past, and `sub` (the user id) is not empty.
+
+A token that fails any check is treated as no token: the request still counts anonymously.
+
+### What changes when signed in
+
+- **Swipes:** stored under `HMAC-SHA256(uid, server secret)` instead of the device hash. The
+  10-a-day cap then applies per account across all of a player's devices, which also makes
+  ballot stuffing harder. The raw uid and the email are never stored.
+- **Progress sync:**
+  - `GET /api/progress` returns the saved portfolio and today's swipes, or `{}` if none.
+  - `PUT /api/progress` sends the device's progress. The server merges it with what's saved
+    (portfolio: union of matches, keeping the earliest match date; today's swipes: union, capped
+    at the daily limit; older days dropped) and returns the merged result, which the device keeps.
+  - `DELETE /api/progress` deletes everything stored for the account, for players who want out.
+
+  The merge rules live in one pure function shared by the app and the Worker, so both agree.
+
+```sql
+CREATE TABLE progress (
+  account_hash TEXT PRIMARY KEY,  -- HMAC-SHA256(uid, server secret)
+  data         TEXT NOT NULL,     -- JSON: matches and today's swipes, nothing else
+  updated_at   TEXT NOT NULL
+);
+```
+
+Curb Appeal stores nothing in BuildSD's own Firebase project (no Firestore writes), so it can't
+affect buildsd.org.
+
+## Decisions
+
+1. **No public "most denied" board** (decided 2026-12-12). These are real projects and real
+   developers, and a public "most hated" list could read as BuildSD taking sides. Denials stay in
+   the team view.
+
 ## Open questions for you
 
-1. **Public "most denied" board?** Recommendation: no. These are real projects and real
-   developers, and a public "most hated" list could read as BuildSD taking sides. Keep denials
-   in the team view.
-2. **Retention:** is 90 days of raw swipes right, or should only daily totals be kept?
-3. **Period:** weekly boards (fresh, good for Discord posts) or monthly?
+1. **Retention:** is 90 days of raw swipes right, or should only daily totals be kept?
+2. **Period:** weekly boards (fresh, good for Discord posts) or monthly?
 
 ## Later: chatting with matches
 

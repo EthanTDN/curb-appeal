@@ -14,7 +14,9 @@
 - [ ] Anonymous swipe tallies (Cloudflare Worker + D1)
 - [ ] Leaderboards page
 - [ ] Share-card images, installable PWA, hosted on Cloudflare Pages
+- [x] Optional sign-in with a BuildSD account
+- [ ] Portfolio sync across devices for signed-in players
 
 ## M4: Stretch
 - [ ] Pre-written in-character chat with matches
-- [ ] Sign in with Discord; reader-suggested buildings
+- [ ] Reader-suggested buildings

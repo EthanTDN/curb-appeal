@@ -339,6 +339,46 @@ p, h1, h2, h3 { margin: 0; }
 .reset.is-confirming { color: var(--deny); font-weight: 700; }
 .reset { align-self: flex-start; background: none; border: 0; padding: 4px 0; text-decoration: underline; color: var(--ink-soft); font-size: 0.85rem; }
 
+/* ---------- Account ---------- */
+.account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--wall);
+  font-size: 0.95rem;
+}
+.btn-small { min-height: 40px; padding: 0 14px; font-size: 0.95rem; box-shadow: 0 3px 0 var(--ink); flex: none; }
+.account-sheet .sheet-body { padding-top: 18px; }
+.account-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sheet-title { font-weight: 900; font-stretch: 62%; font-size: 2.2rem; line-height: 1; }
+.close-inline { position: static; flex: none; }
+.account-note { font-family: var(--serif); font-size: 1.05rem; line-height: 1.4; }
+.account-who { font-size: 1.05rem; }
+.account-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.account-form { display: flex; flex-direction: column; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 0.9rem; }
+.field input {
+  font: inherit;
+  font-weight: 500;
+  font-size: 16px; /* 16px stops iOS from zooming in */
+  min-height: 48px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+}
+.text-button { align-self: flex-start; background: none; border: 0; padding: 6px 0; text-decoration: underline; color: var(--ink); font-weight: 600; }
+.account-signup { font-size: 0.95rem; color: var(--ink-soft); }
+.account-signup a { color: var(--ink); font-weight: 700; }
+.form-error { color: var(--deny); font-weight: 700; }
+.form-error:empty, .form-notice:empty { display: none; }
+.form-notice { color: var(--approve); font-weight: 700; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

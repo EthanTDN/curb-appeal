@@ -27,10 +27,13 @@ so a link in Discord is all anyone needs.
   time. A live AI chatbot needs a paid API key with cost limits (the personal subscriptions
   can't power a public app), so it comes last.
 - More buildings from public data (e.g. city permit data), plus readers suggesting buildings.
-- Sign in with Discord to sync collections across devices.
+- Sync your portfolio across devices for players signed in with their BuildSD account.
 
 ## Not in scope (for now)
-- Accounts and passwords, payments, native app store apps.
+- Accounts of our own. Players can optionally sign in with their existing BuildSD account
+  (buildsd.org's Firebase login, see ACCOUNTS.md); Curb Appeal never creates accounts or
+  handles passwords itself.
+- Payments, native app store apps.
 - Collecting personal data. Analytics are anonymous swipe counts only.
 
 ## Taste and constraints

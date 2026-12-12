@@ -17,4 +17,5 @@ Project plan: GOAL.md (vision), ROADMAP.md (milestones), TASKS.md (next tasks), 
 Agents follow AGENTS.md.
 
 Other docs: CONTENT-GUIDE.md (writing building profiles), IMPORTING.md (adding a real
-building), DEPLOY.md (hosting on Cloudflare Pages), API.md (proposed leaderboard API).
+building), DEPLOY.md (hosting on Cloudflare Pages), API.md (proposed leaderboard API), ACCOUNTS.md
+(signing in with a BuildSD account).

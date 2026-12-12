@@ -51,3 +51,13 @@ Agents append an entry after each session: date, task, what was done, notes for 
 ## 2026-12-12: T018 API design
 - API.md: anonymous swipe tallies on a Cloudflare Worker + D1. Random device id (stored only as an HMAC), batched idempotent POST /api/swipes, 10-per-device-per-day cap mirroring the game, smoothed leaderboard scores, team-only stats behind Cloudflare Access, no IPs or cookies stored. Open questions for a human: public "most denied" board (recommend no), retention, leaderboard period.
 - Added T019-T022 to TASKS.md.
+
+## 2026-12-12: Decision on denials
+- The owner decided: no public "most denied" board. Denials stay in the team-only view. Recorded in API.md (Decisions); retention and leaderboard period are still open.
+
+## 2026-12-12: T023 BuildSD sign-in
+- New dependency: firebase (Auth only), because BuildSD's accounts are Firebase Auth. It's split into its own chunk and loaded only when a player opens sign-in, or at launch if the device was signed in last time (flag `curb-appeal:signed-in` in storage). Players who never sign in don't download it.
+- Email and password sign-in, sign-out and password reset. No sign-up: new players are linked to buildsd.org, since buildsd.org may set up profile data when an account is created there.
+- Settings come from VITE_FIREBASE_* env vars (.env.example). Without them sign-in is hidden, so the phone preview and local builds are unchanged. Setup steps for the BuildSD team are in ACCOUNTS.md.
+- The UI talks to an AuthService interface (src/auth/auth.ts); tests use a fake, so they never touch Firebase. Wrong-password and unknown-email errors share one message, matching Firebase's email enumeration protection.
+- Nothing is stored in the account yet. API.md now describes sync through the Worker using verified Firebase ID tokens, keyed by HMAC(uid). Added T024 (merge rules) and T025 (token verification).
