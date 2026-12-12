@@ -64,7 +64,7 @@
   Done when: a "You" page, reachable from the top bar, lets players create and edit their profile: name, one of at least 8 drawn SVG avatars (no photo uploads), prompt answers and "looking for" picks. It saves on the device. The portfolio invites players without a profile to make one. Component tests and an axe check cover it; checked at 320 and 390px wide.
 - [x] T032: Buildings that are your type are more likely to approve you back
   Done when: a pure function scores how well a building fits the player's "looking for" (0 to 1), and the match chance goes up by at most 25% at a perfect fit (common 60% to 75%); buildings that don't fit are never less likely than without a profile, and no profile means today's odds. Tests cover each preference, the cap and no profile. The full profile sheet says "You're their type" when the fit is high, and the intro's odds screen mentions the bonus.
-- [ ] T033: Buildings react to your profile when you match
+- [x] T033: Buildings react to your profile when you match
   Done when: the match screen can add one line about the player's profile ("Jacaranda Flats liked your answer about bike lanes"), picked by a pure function from pre-written lines in src/data/reactions.ts, keyed by prompt answers and "looking for" picks and following CONTENT-GUIDE.md; there's no line without a profile; the same building and profile always give the same line; tests cover it.
 - [ ] T034: Share your profile as an image
   Done when: the You page has a Share button that makes a profile card image (avatar, name, prompt answers, what they're looking for) using the same share code as matches (Web Share API, download fallback), with the layout unit tested like the match card.

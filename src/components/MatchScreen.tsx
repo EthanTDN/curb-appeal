@@ -6,8 +6,10 @@ import { makeShareImage } from '../share/shareCard'
 import { Dialog } from './Dialog'
 import { Facade } from './Facade'
 
-export function MatchScreen({ building, onKeepSwiping, onPortfolio, share = shareMatch }: {
+export function MatchScreen({ building, reaction, onKeepSwiping, onPortfolio, share = shareMatch }: {
   building: Building
+  /** What the building says about the player's profile, if they have one. */
+  reaction?: string | null
   onKeepSwiping: () => void
   onPortfolio: () => void
   /** Injected in tests. */
@@ -34,6 +36,7 @@ export function MatchScreen({ building, onKeepSwiping, onPortfolio, share = shar
       <p className="match-text">
         {building.name} approved you back. {RARITY_LABEL[building.rarity]} find, added to your portfolio.
       </p>
+      {reaction && <p className="match-reaction">“{reaction}”</p>}
       <div className="match-actions">
         <button type="button" className="btn btn-primary" onClick={onKeepSwiping}>Keep swiping</button>
         <div className="match-row">

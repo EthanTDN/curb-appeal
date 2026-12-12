@@ -147,3 +147,21 @@ describe('your type', () => {
     expect(screen.getByRole('dialog')).not.toHaveTextContent('their type')
   })
 })
+
+describe('match reactions', () => {
+  it('the building says something about your profile when you match', async () => {
+    const user = userEvent.setup()
+    render(<App storage={withProfile()} now={now} rand={() => 0} auth={null} />)
+    const name = screen.getByRole('article').querySelector('h2')!.textContent!
+    await user.click(screen.getByRole('button', { name: `Approve ${name}` }))
+    const reaction = screen.getByRole('dialog', { name: "It's a match" }).querySelector('.match-reaction')
+    expect(reaction?.textContent).toMatch(new RegExp(`^“${name} .+”$`))
+  })
+
+  it('no reaction without a profile', async () => {
+    const user = userEvent.setup()
+    render(<App storage={memoryStorage({ [INTRO_KEY]: '1' })} now={now} rand={() => 0} auth={null} />)
+    await user.click(screen.getAllByRole('button', { name: /^Approve / })[0])
+    expect(screen.getByRole('dialog', { name: "It's a match" }).querySelector('.match-reaction')).toBeNull()
+  })
+})

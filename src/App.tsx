@@ -5,6 +5,7 @@ import { buildings as allBuildings } from './data/buildings'
 import type { Building } from './data/schema'
 import { currentStreak, deck, isMatched, streakDoneToday, swipe, swipesLeft, type Direction } from './game/game'
 import { isTheirType, matchChance } from './game/fit'
+import { reactionLine } from './game/reaction'
 import { clearProfile, loadProfile, saveProfile, type PlayerProfile } from './game/profile'
 import { browserStorage, clearState, loadState, markIntroSeen, saveState, shouldShowIntro, type KeyValue } from './game/storage'
 import { AccountSheet } from './components/AccountSheet'
@@ -157,7 +158,7 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
       {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} theirType={isTheirType(profile, player)} onClose={closeProfile} />}
       {accountOpen && auth && <AccountSheet state={account.state} service={auth} onClose={closeAccount} />}
       {intro && <Intro onDone={finishIntro} />}
-      {match && <MatchScreen building={match} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} />}
+      {match && <MatchScreen building={match} reaction={reactionLine(match, player)} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} />}
     </div>
   )
 }

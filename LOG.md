@@ -124,3 +124,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - swipe() takes an optional chance, defaulting to the rarity chance; the app passes matchChance for the player's profile. Game rules stay independent of profiles.
 - The full profile sheet says "You're their type, so they're a little more likely to approve you back" when it fits. The intro's odds screen mentions the profile bonus.
 - Tests cover each preference, partial extras, averaging, the 25% cap, never-lower, no profile, the threshold, and an app test that the note shows only for a fitting building.
+
+## 2026-12-12: T033 Buildings react to your profile when you match
+- src/data/reactions.ts: lines for particular answers, three templates that use an answer's topic, and trait lines for building type, height, stage and extras.
+- src/game/reaction.ts: reactionCandidates and reactionLine. Trait lines are only candidates when the building's data really has that trait, so no made-up facts. The pick uses a hash of the building and the profile's answers and preferences, so the same building and profile always give the same line (name and avatar don't change it). No profile, no line.
+- The match screen shows the line in quotes under the match text.
+- CONTENT-GUIDE.md: new section on profile prompts and reaction lines (feelings, not facts; under about 90 characters).
+- Tests: stable picks, variety across buildings, trait lines only when true, every line starts with the building and fits a phone, line keys match real answers, and app tests for the match screen with and without a profile.
