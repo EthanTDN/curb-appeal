@@ -491,12 +491,21 @@ describe('share', () => {
     render(<MatchScreen building={order[0]} link={`${SITE}?b=${order[0].id}`} onKeepSwiping={() => {}} onPortfolio={() => {}} share={share} />)
     await user.click(screen.getByRole('button', { name: 'Share' }))
     // The link that opens the building goes out with the image.
-    expect(share).toHaveBeenCalledWith(order[0], expect.any(Function), `${SITE}?b=${order[0].id}`)
+    expect(share).toHaveBeenCalledWith(order[0], expect.any(Function), `${SITE}?b=${order[0].id}`, false)
     expect(screen.getByRole('status')).toHaveTextContent('Image saved')
   })
 })
 
 describe('building of the day', () => {
+  it('is named on the match screen when you match with it, and only then', async () => {
+    const { user } = setup({ rand: always })
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    expect(within(screen.getByRole('dialog', { name: "It's a match" })).getByText('Building of the day')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Keep swiping' }))
+    await user.click(screen.getByRole('button', { name: `Approve ${order[1].name}` }))
+    expect(within(screen.getByRole('dialog', { name: "It's a match" })).queryByText('Building of the day')).not.toBeInTheDocument()
+  })
+
   const featured = buildingOfTheDay(buildings, '2026-12-12')!
   const card = (name: string) => screen.getByRole('article', { name })
 

@@ -142,7 +142,7 @@
   Done when: an error thrown while any screen is being drawn shows "Something broke" with a "Reload the game" button and the line that progress is saved, instead of an empty page; a unit test covers it and the screen is in e2e/screens.ts.
 - [x] T071: A phone held sideways, and tablets
   Done when: the main screens have been looked at on a phone on its side (844×390, 667×375) and on a tablet both ways (768×1024, 1024×768); a phone on its side, where the card is cut off and the buttons fall off the screen, is asked to turn upright and finds the game as it was when it does; tablets and short computer windows keep the game; browser checks cover both.
-- [ ] T072: Say so when a match is the building of the day
+- [x] T072: Say so when a match is the building of the day
   Done when: matching with today's building of the day shows "Building of the day" on the match screen and on the "It's a match" share image, and the share text starts "I matched with today's building of the day"; a match with any other building is unchanged; the rule is in src/game or src/share with tests, and a match screen in e2e/screens.ts shows it.
 - [ ] T073: Streak milestones
   Done when: on the day a streak reaches 7, 30, 100 or 365 days, the end-of-day streak line says so (for example "7 days in a row. A full week.") and the 'success' sound plays once when that screen first shows; on every other day the line reads as it does now; which days are milestones and the line for each is a tested function in src/game; nothing new is saved.

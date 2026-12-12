@@ -103,17 +103,28 @@ export const SCREENS: Screen[] = [
   {
     name: 'match',
     go: async (page) => {
+      // The day's first card is the building of the day, so this match wears its tag.
       await open(page, { alwaysMatch: true })
       await approve(page).click()
-      await expect(page.getByRole('dialog', { name: "It's a match" })).toBeVisible()
+      const match = page.getByRole('dialog', { name: "It's a match" })
+      await expect(match).toBeVisible()
+      const tag = match.getByText('Building of the day')
+      await expect(tag).toBeVisible()
+      // A small tab at the foot of the picture, not something that covers it.
+      expect((await tag.boundingBox())!.height).toBeLessThan(40)
+      expect((await match.locator('.match-art > svg, .match-art > img').first().boundingBox())!.height).toBeGreaterThan(150)
     },
   },
   {
     name: 'match, with a line about your profile',
     go: async (page) => {
+      // The second building of the day, so this match is an ordinary one, without the tag.
       await open(page, { alwaysMatch: true, profile: PROFILE })
+      await page.getByRole('button', { name: /^Deny / }).click()
       await approve(page).click()
-      await expect(page.getByRole('dialog', { name: "It's a match" })).toBeVisible()
+      const match = page.getByRole('dialog', { name: "It's a match" })
+      await expect(match).toBeVisible()
+      await expect(match.getByText('Building of the day')).toHaveCount(0)
     },
   },
   {

@@ -347,7 +347,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
       {accountOpen && auth && <AccountSheet state={account.state} service={auth} saving={saved.status} onClose={closeAccount} />}
       {/* Someone who followed a link to a building sees it first; the intro waits until it closes. */}
       {intro && !profile && <Intro onDone={finishIntro} />}
-      {match && <MatchScreen building={match} reaction={reactionLine(match, player)} link={linkTo(match)} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} />}
+      {match && <MatchScreen building={match} reaction={reactionLine(match, player)} link={linkTo(match)} ofTheDay={match.id === featured} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} />}
     </div>
     </SoundProvider>
   )

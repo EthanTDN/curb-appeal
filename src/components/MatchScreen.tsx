@@ -5,6 +5,7 @@ import { OUTCOME_MESSAGE, shareMatch, type ShareOutcome } from '../share/share'
 import { useSound } from '../sound/SoundContext'
 import { Dialog } from './Dialog'
 import { BuildingArt } from './BuildingArt'
+import { DayTag } from './ProfileCard'
 
 /** Rarer finds get a bigger shower of confetti. */
 const CONFETTI: Record<Rarity, number> = { common: 12, uncommon: 16, rare: 22, landmark: 30 }
@@ -31,12 +32,14 @@ function Confetti({ pieces }: { pieces: number }) {
   )
 }
 
-export function MatchScreen({ building, reaction, link, onKeepSwiping, onPortfolio, share = shareMatch }: {
+export function MatchScreen({ building, reaction, link, ofTheDay = false, onKeepSwiping, onPortfolio, share = shareMatch }: {
   building: Building
   /** What the building says about the player's profile, if they have one. */
   reaction?: string | null
   /** The web address that opens this building's profile; it goes out with the shared image. */
   link?: string
+  /** This is today's building of the day: the screen, the shared image and its text say so. */
+  ofTheDay?: boolean
   onKeepSwiping: () => void
   onPortfolio: () => void
   /** Injected in tests. */
@@ -51,7 +54,7 @@ export function MatchScreen({ building, reaction, link, onKeepSwiping, onPortfol
     setBusy(true)
     // The code that draws the image loads when someone first shares, not with the game.
     const facade = art.current?.querySelector('svg') ?? null
-    const result = await share(building, () => import('../share/shareCard').then((m) => m.makeShareImage(building, facade)), link)
+    const result = await share(building, () => import('../share/shareCard').then((m) => m.makeShareImage(building, facade, ofTheDay)), link, ofTheDay)
     setOutcome(result)
     setBusy(false)
     if (result === 'failed') sound.play('error')
@@ -64,6 +67,7 @@ export function MatchScreen({ building, reaction, link, onKeepSwiping, onPortfol
       <div className="match-art" data-land-use={building.landUse} ref={art}>
         <BuildingArt building={building} keepDrawing />
         <span className="stamp stamp-approve stamp-static" aria-hidden="true">Approved</span>
+        {ofTheDay && <DayTag />}
       </div>
       <h2 className="match-title">It's a match</h2>
       <p className="match-text">

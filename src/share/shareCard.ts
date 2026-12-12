@@ -44,8 +44,8 @@ export function wrapText(measure: (s: string) => number, text: string, maxWidth:
   return lines
 }
 
-/** Everything to draw, top to bottom. */
-export function shareCardLayout(b: Building, measure: Measure): Op[] {
+/** Everything to draw, top to bottom. The building of the day wears its tag, as on its card. */
+export function shareCardLayout(b: Building, measure: Measure, ofTheDay = false): Op[] {
   const pad = 72
   const card = { x: pad, y: 150, w: SHARE_W - pad * 2, h: 1060 }
   const art = { x: card.x, y: card.y, w: card.w, h: 560 }
@@ -65,6 +65,13 @@ export function shareCardLayout(b: Building, measure: Measure): Op[] {
     { kind: 'text', text: 'APPROVED', x: art.x + art.w / 2, y: art.y + art.h / 2 + 44, font: `700 136px ${STAMP}`, fill: COLOR.green, align: 'center', rotate: -0.22, stamp: true },
     { kind: 'text', text: "It's a match", x: card.x + 48, y: art.y + art.h + 88, font: `600 44px ${TEXT}`, fill: INK_SOFT },
   ]
+  if (ofTheDay) {
+    // A tab rising from the ground line of the picture, bottom left.
+    const tagFont = `700 36px ${TEXT}`
+    const tag = { text: 'Building of the day', h: 68 }
+    ops.push({ kind: 'rect', x: art.x, y: art.y + art.h - tag.h, w: Math.ceil(measure(tag.text, tagFont)) + 56, h: tag.h, fill: INK })
+    ops.push({ kind: 'text', text: tag.text, x: art.x + 28, y: art.y + art.h - 22, font: tagFont, fill: CARD })
+  }
   nameLines.forEach((line, i) => {
     ops.push({ kind: 'text', text: line, x: card.x + 48, y: art.y + art.h + 190 + i * 96, font: nameFont, fill: INK })
   })
@@ -167,6 +174,6 @@ export async function renderShareImage(
 }
 
 /** The match image as a PNG. Browser only. */
-export function makeShareImage(b: Building, facade: SVGSVGElement | null): Promise<Blob> {
-  return renderShareImage((measure) => shareCardLayout(b, measure), facade)
+export function makeShareImage(b: Building, facade: SVGSVGElement | null, ofTheDay = false): Promise<Blob> {
+  return renderShareImage((measure) => shareCardLayout(b, measure, ofTheDay), facade)
 }

@@ -370,7 +370,8 @@ test('a match shared from a phone carries the link to its building', async ({ pa
   const shared = await page.evaluate(() => (window as unknown as { shared: { text: string; files: number } }).shared)
   expect(shared.files).toBe(1)
   const [text, link] = shared.text.split('\n')
-  expect(text).toBe(`I matched with ${name} on Curb Appeal`)
+  // The day's first card is the building of the day, and the text says so.
+  expect(text).toBe(`I matched with today's building of the day, ${name}, on Curb Appeal`)
   expect(link).toMatch(new RegExp(`^${baseURL!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?b=[a-z0-9-]+$`))
 
   // And the link really opens that building.

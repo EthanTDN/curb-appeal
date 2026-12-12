@@ -2,9 +2,13 @@ import type { Building } from '../data/schema'
 
 export type ShareOutcome = 'shared' | 'downloaded' | 'cancelled' | 'failed'
 
-/** What goes with a shared match image; `link` opens the building's profile. */
-export function shareText(b: Building, link?: string): string {
-  return `I matched with ${b.name} on Curb Appeal${link ? `\n${link}` : ''}`
+/**
+ * What goes with a shared match image; `link` opens the building's profile. A match with the
+ * building of the day says so.
+ */
+export function shareText(b: Building, link?: string, ofTheDay = false): string {
+  const who = ofTheDay ? `today's building of the day, ${b.name},` : b.name
+  return `I matched with ${who} on Curb Appeal${link ? `\n${link}` : ''}`
 }
 
 export function fileName(b: Building): string {
@@ -53,8 +57,8 @@ export async function shareImage(
 }
 
 /** "I matched with ___", with a link that opens the building. */
-export function shareMatch(b: Building, makeImage: () => Promise<Blob>, link?: string): Promise<ShareOutcome> {
-  return shareImage({ fileName: fileName(b), text: shareText(b, link) }, makeImage)
+export function shareMatch(b: Building, makeImage: () => Promise<Blob>, link?: string, ofTheDay = false): Promise<ShareOutcome> {
+  return shareImage({ fileName: fileName(b), text: shareText(b, link, ofTheDay) }, makeImage)
 }
 
 export type LinkOutcome = 'shared' | 'copied' | 'cancelled' | 'failed'

@@ -160,3 +160,31 @@ describe('shareLink', () => {
     expect(await shareLink(b, link, false)).toBe('failed')
   })
 })
+
+describe('a match with the building of the day', () => {
+  const texts = (ops: Op[]) => ops.filter((o): o is Extract<Op, { kind: 'text' }> => o.kind === 'text').map((o) => o.text)
+
+  it('says so in the text that goes with the image', () => {
+    expect(shareText(b, undefined, true)).toBe(`I matched with today's building of the day, ${b.name}, on Curb Appeal`)
+    expect(shareText(b, 'https://curb-appeal.test/?b=x', true)).toBe(`I matched with today's building of the day, ${b.name}, on Curb Appeal\nhttps://curb-appeal.test/?b=x`)
+    // Any other match reads as before.
+    expect(shareText(b)).toBe(`I matched with ${b.name} on Curb Appeal`)
+  })
+
+  it('wears its tag on the image, inside the picture, and no other match does', () => {
+    const plain = shareCardLayout(b, measure)
+    const day = shareCardLayout(b, measure, true)
+    expect(texts(plain)).not.toContain('Building of the day')
+    expect(texts(day)).toContain('Building of the day')
+    // One tag: a black tab and its words, and nothing else moves.
+    expect(day).toHaveLength(plain.length + 2)
+    const image = day.find((o) => o.kind === 'image')!
+    const tab = day[day.findIndex((o) => o.kind === 'text' && o.text === 'Building of the day') - 1]
+    expect(tab.kind).toBe('rect')
+    if (tab.kind !== 'rect' || image.kind !== 'image') throw new Error('unexpected layout')
+    // Bottom left of the picture, as wide as its words plus padding.
+    expect(tab.x).toBe(image.x)
+    expect(tab.y + tab.h).toBe(image.y + image.h)
+    expect(tab.w).toBe(measure('Building of the day') + 56)
+  })
+})

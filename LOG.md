@@ -520,3 +520,13 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - A portfolio tile for a building matched today wears a green 'New' tag at the top left, opposite the rarity tag, until
   midnight. It uses the same rule as the end-of-day screen's list of today's matches (daySummary), so nothing new is saved.
 - The order stays rarest first. Three tests with a fixed clock, and a screen in e2e/screens.ts. Seen at 390px.
+
+## 2026-12-12: T072 Say so when a match is the building of the day
+- Matching with today's building of the day shows its 'Building of the day' tab on the match screen and on the shared
+  'It's a match' image, and the share text reads 'I matched with today's building of the day, <name>, on Curb Appeal'.
+  Any other match is unchanged.
+- Caught by looking at it: the tab's small star was stretched to fill the match picture, because the picture's style
+  applied to every drawing inside it. The style now applies to the picture only, and the 'match' screen check measures
+  the tab and the picture.
+- Tests for the text, the image layout, the match screen and the app; the share-sheet browser check now expects the new
+  text for the day's first card. Seen at 390px, and the downloaded image was opened.
