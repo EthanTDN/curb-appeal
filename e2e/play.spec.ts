@@ -601,3 +601,12 @@ test('a quick flick decides a card from closer in than a slow drag has to go', a
   await page.mouse.up()
   await expect(page.getByRole('dialog', { name: "It's a match" })).toBeVisible()
 })
+
+test('on a slow connection the illustration stands in until the photo arrives', async ({ page }) => {
+  await openWithPhotos(page, {}, 1500)
+  const card = page.locator('.slot-top')
+  const illustration = card.getByRole('img', { name: /^Illustration of Sample Point/ })
+  await expect(illustration).toBeVisible()
+  await expect(card.getByRole('img', { name: 'A pale tower under a blue sky' })).toBeVisible()
+  await expect(illustration).toBeHidden()
+})

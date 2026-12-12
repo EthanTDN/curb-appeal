@@ -75,7 +75,7 @@ export const PHOTOS = { loads: ['sample-point', 'jacaranda-flats'], missing: 'lo
  * deck on the checks' fixed day) has one that loads and one that doesn't; Lorem Lofts' only
  * photo is missing, so the app has to fall back to its illustration.
  */
-export async function openWithPhotos(page: Page, start: Start = {}) {
+export async function openWithPhotos(page: Page, start: Start = {}, holdPhotosMs = 0) {
   const photo = (file: string, alt: string) => ({ src: `photos/${file}`, alt, credit: 'Made up for the checks' })
   await page.route(/buildings-[\w-]+\.json$/, async (route) => {
     const list = (await (await route.fetch()).json()) as { id: string; photos: object[] }[]
@@ -86,7 +86,11 @@ export async function openWithPhotos(page: Page, start: Start = {}) {
     }
     await route.fulfill({ json: list })
   })
-  await page.route(/photos\/e2e-(tower|flats)\.jpg$/, (route) => route.fulfill({ path: new URL('./fixtures/photo.jpg', import.meta.url).pathname, contentType: 'image/jpeg' }))
+  await page.route(/photos\/e2e-(tower|flats)\.jpg$/, async (route) => {
+    // A slow connection: the photos take this long to arrive.
+    if (holdPhotosMs) await new Promise((r) => setTimeout(r, holdPhotosMs))
+    await route.fulfill({ path: new URL('./fixtures/photo.jpg', import.meta.url).pathname, contentType: 'image/jpeg' })
+  })
   await page.route(/photos\/e2e-missing\.jpg$/, (route) => route.fulfill({ status: 404, body: 'not found' }))
   await open(page, start)
 }

@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
-import { BuildingArt } from './BuildingArt'
+import { BuildingArt, PHOTO_PATIENCE_MS } from './BuildingArt'
 import { MatchScreen } from './MatchScreen'
 import { Portfolio } from './Portfolio'
 import { newState } from '../game/game'
@@ -49,6 +49,55 @@ describe('BuildingArt', () => {
     expect(container.querySelector('span[hidden] svg')).toBeInTheDocument()
     // Hidden from everyone: the photo is the picture.
     expect(screen.getAllByRole('img')).toHaveLength(1)
+  })
+})
+
+describe('a photo on a slow connection', () => {
+  afterEach(() => vi.useRealTimers())
+  const illustration = () => screen.queryByRole('img', { name: /^Illustration of Jacaranda Flats/ })
+  const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+
+  it('lets the illustration stand in once the photo has taken a while, then shows the photo', () => {
+    vi.useFakeTimers()
+    const { container } = render(<BuildingArt building={photographed} className="tile-art" />)
+    const img = container.querySelector('img')!
+    wait(PHOTO_PATIENCE_MS - 1)
+    expect(illustration()).not.toBeInTheDocument()
+    wait(1)
+    // The illustration takes the photo's place; the photo stays in the page, unseen, still loading.
+    expect(illustration()).toHaveClass('tile-art')
+    expect(container.querySelector('img')).toBe(img)
+    expect(img).not.toBeVisible()
+    fireEvent.load(img)
+    expect(illustration()).not.toBeInTheDocument()
+    expect(img).toBeVisible()
+  })
+
+  it('never shows the illustration first when the photo is quick', () => {
+    vi.useFakeTimers()
+    const { container } = render(<BuildingArt building={photographed} />)
+    wait(40)
+    fireEvent.load(container.querySelector('img')!)
+    wait(PHOTO_PATIENCE_MS * 4)
+    expect(illustration()).not.toBeInTheDocument()
+    expect(container.querySelector('img')).toBeVisible()
+  })
+
+  it('keeps the illustration when a slow photo fails in the end', () => {
+    vi.useFakeTimers()
+    const { container } = render(<BuildingArt building={photographed} />)
+    wait(PHOTO_PATIENCE_MS)
+    fireEvent.error(container.querySelector('img')!)
+    expect(container.querySelector('img')).toBeNull()
+    expect(illustration()).toBeInTheDocument()
+  })
+
+  it("does not time a photo in a long list, which waits until it is near the screen", () => {
+    vi.useFakeTimers()
+    const { container } = render(<BuildingArt building={photographed} lazy />)
+    wait(PHOTO_PATIENCE_MS * 4)
+    expect(illustration()).not.toBeInTheDocument()
+    expect(container.querySelector('img')).toBeVisible()
   })
 })
 
