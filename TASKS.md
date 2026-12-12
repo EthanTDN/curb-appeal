@@ -176,6 +176,8 @@
   Done when: the browser tab's title names the open building's profile, else the page (Your portfolio, Leaderboards, You, Team stats), then "Curb Appeal", and is just "Curb Appeal" while swiping, so the browser's history and tab list say where each entry goes; the rule is a tested function and the app sets it; the site serves a real robots.txt (a Lighthouse audit found the game's page being served in its place) that allows the site and keeps crawlers out of /api/.
 - [x] T088: A matched building's profile says when you matched
   Done when: under the name, a matched building's profile reads "<neighborhood>, matched today", "matched yesterday", "matched Dec 3", or "matched Dec 3, 2025" for another year, by the player's own calendar days; an unreadable saved date falls back to "in your portfolio"; the wording is a tested function in src/game/portfolio.ts and an app test opens a profile from the portfolio.
+- [x] T089: Room for a thumb on everything tappable
+  Done when: on every screen in e2e/screens.ts, each button, link, chip and switch answers a touch 19px either side of its middle, across and down (a 38px target or better; links inside a sentence excepted), checked by touching those points in a real browser, not by measuring the drawn size; controls that are drawn smaller (the game's name in the top bar, filter and answer chips, text buttons, Undo, the install tip's close) keep their look and get an invisible margin that takes the touch.
 
 ## Waiting on the owner (not for agents to start)
 

@@ -621,3 +621,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - src/game/portfolio.ts: matchedWhen(state, id, now) gives 'today', 'yesterday', 'Dec 3', or 'Dec 3, 2025' for another year, by the player's own calendar days; null when the building isn't matched or the saved date can't be read.
 - ProfileSheet shows '<neighborhood>, matched <when>' under the name; with no readable date it still says 'in your portfolio'.
 - Tests: 3 unit tests for the wording, 2 app tests (a match from nine days ago opened from the portfolio; a match made just now).
+
+## 2026-12-12: T089 Room for a thumb on everything tappable
+- New browser check e2e/targets.spec.ts: on every screen at phone size, each button, link, chip and switch has to answer a touch 19px above, below and beside its middle (a 38px target or better). It touches those points with elementFromPoint instead of measuring the drawn size, so an invisible touch margin counts and a neighbour that steals the touch is caught. Links inside a sentence are exempt.
+- It found these drawn small with no margin: the game's name in the top bar (25px tall), neighborhood and answer chips (33px), text buttons like 'See the leaderboards' (31px), 'Reset progress' and the leaderboards' link buttons (25px), the install tip's close (36px), and Undo (38px with its old margin).
+- Fix: those keep their look and get an invisible ::after strip 44px tall (44px square for the tip's close). The neighborhood row has room inside it for the strips (a scrolling row clips what sticks out); answer chips sit 10px apart down the page; the end-of-day rows sit 10px apart so the link and Undo don't take each other's touches.
+- Looked at the portfolio, the profile editor and the end-of-day screen at 390px: nothing has moved visibly except those few pixels of spacing.

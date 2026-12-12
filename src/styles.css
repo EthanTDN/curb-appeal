@@ -362,10 +362,12 @@ p, h1, h2, h3 { margin: 0; }
   animation: undo-in 200ms ease-out;
 }
 /* Easier to hit than it looks. */
-.undo::before { content: ''; position: absolute; inset: -6px -8px; }
+.undo::before { content: ''; position: absolute; inset: -9px -8px; }
 .undo svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .undo:active { background: var(--tan); }
 .empty-actions .undo { flex: 0 1 auto; align-self: flex-start; min-height: 32px; padding: 3px 12px 3px 9px; }
+/* Taller here, so a smaller margin: it must not take touches meant for the link above it. */
+.empty-actions .undo::before { inset: -6px -8px; }
 @keyframes undo-in { from { opacity: 0; transform: translateX(-6px); } }
 /* The building Undo brought back flies in from where it was thrown. */
 .slot-top.is-returning { animation: card-return 300ms cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -541,7 +543,7 @@ p, h1, h2, h3 { margin: 0; }
 
 /* The end of the day: a closing stamp, today's numbers, today's matches, the streak. */
 .day-over { gap: 12px; padding: 16px 6px; }
-.day-over .empty-actions { align-items: center; gap: 6px 18px; margin-top: 4px; }
+.day-over .empty-actions { align-items: center; gap: 10px 18px; margin-top: 4px; }
 .day-over .text-button { align-self: center; font-size: 1.02rem; }
 .closed-stamp {
   align-self: flex-start;
@@ -705,7 +707,7 @@ p, h1, h2, h3 { margin: 0; }
 }
 .choice:has(.choice-input:checked) { border-color: var(--ink); background: var(--ink); color: var(--card); }
 .choice:has(.choice-input:focus-visible), .chip-check:has(.choice-input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
-.chip-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-options { display: flex; flex-wrap: wrap; gap: 10px 8px; }
 /* An answer chip may take two lines when the text is very large; the neighborhood chips scroll instead. */
 .chip-check { position: relative; cursor: pointer; }
 .chip.chip-check { flex: 0 1 auto; white-space: normal; }
@@ -740,8 +742,9 @@ p, h1, h2, h3 { margin: 0; }
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  margin: 0 -14px;
-  padding: 2px 14px 4px;
+  /* Room inside the row for the chips' touch margins (a scrolling row clips what sticks out). */
+  margin: -4px -14px -2px;
+  padding: 6px 14px;
   scrollbar-width: none;
 }
 .hood-filter::-webkit-scrollbar { display: none; }
@@ -1048,6 +1051,21 @@ button.board-row:active { transform: translateY(3px); box-shadow: none; }
 }
 @keyframes hint-approve { 0%, 44%, 100% { opacity: 0; } 20% { opacity: 0.95; } }
 @keyframes hint-deny { 0%, 56%, 100% { opacity: 0; } 80% { opacity: 0.95; } }
+
+/* ---------- Room for a thumb ---------- */
+/* Small controls stay small to look at, but answer a touch over a strip 44px tall: an invisible
+   margin above and below takes it. e2e/targets.spec.ts probes every screen for this. */
+.wordmark, .text-button, .reset, .link-btn, .chip, .install-tip-hide { position: relative; }
+.wordmark::after, .text-button::after, .reset::after, .link-btn::after, .chip::after, .install-tip-hide::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 44px;
+  translate: 0 -50%;
+}
+.install-tip-hide::after { left: 50%; right: auto; width: 44px; translate: -50% -50%; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
