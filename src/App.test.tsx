@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import raw from './data/buildings.json'
 import type { Building } from './data/schema'
 import App from './App'
-import { DAILY_SWIPES, deck, newState } from './game/game'
+import { DAILY_APPROVALS, DAILY_SEEN, deck, newState } from './game/game'
 import { INTRO_KEY, STORAGE_KEY, memoryStorage, type KeyValue } from './game/storage'
 
 const buildings = raw as Building[]
@@ -23,13 +23,25 @@ function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[
   return { user, storage, ...utils }
 }
 
+/**
+ * Matches the innermost element whose whole text is `text`. The top bar wraps "left" and
+ * "streak" in their own spans (hidden on narrow phones), which a plain getByText can't see through.
+ */
+function whole(text: string | RegExp) {
+  const hit = (el: Element) => {
+    const t = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+    return typeof text === 'string' ? t === text : text.test(t)
+  }
+  return (_: string, el: Element | null) => !!el && hit(el) && !Array.from(el.children).some(hit)
+}
+
 const topCardName = () => within(screen.getByRole('article', { name: order[0].name })).getByRole('heading')
 
 describe('swiping', () => {
   it('shows the first building of the day', () => {
     setup()
     expect(topCardName()).toHaveTextContent(order[0].name)
-    expect(screen.getByText(`${DAILY_SWIPES} swipes left`)).toBeInTheDocument()
+    expect(screen.getByText(whole(`${DAILY_APPROVALS} approvals left`))).toBeInTheDocument()
   })
 
   it('approve and deny buttons advance the stack and save each decision', async () => {
@@ -40,7 +52,7 @@ describe('swiping', () => {
     const saved = JSON.parse(storage.get(STORAGE_KEY)!)
     expect(saved.seenToday).toEqual([order[0].id, order[1].id])
     expect(saved.totals).toEqual({ approved: 1, denied: 1 })
-    expect(screen.getByText(`${DAILY_SWIPES - 2} swipes left`)).toBeInTheDocument()
+    expect(screen.getByText(whole(`${DAILY_APPROVALS - 1} approvals left`))).toBeInTheDocument()
   })
 
   it('arrow keys swipe too', async () => {
@@ -80,12 +92,37 @@ describe('matches', () => {
 })
 
 describe('limits', () => {
-  it('shows a countdown when out of swipes', async () => {
-    const list = Array.from({ length: DAILY_SWIPES + 2 }, (_, i) => ({ ...buildings[0], id: `b-${i}`, name: `Building ${i}` }))
-    const { user } = setup({ list })
-    for (let i = 0; i < DAILY_SWIPES; i++) await user.keyboard('{ArrowLeft}')
-    expect(screen.getByText("That's all your swipes for today")).toBeInTheDocument()
+  const lots = (n: number) => Array.from({ length: n }, (_, i) => ({ ...buildings[0], id: `b-${i}`, name: `Building ${i}` }))
+
+  it('denying is free, and the card counter keeps track', async () => {
+    const { user } = setup({ list: lots(DAILY_SEEN + 10) })
+    expect(screen.getByText(`Building 1 of ${DAILY_SEEN} today. Denying is free.`)).toBeInTheDocument()
+    for (let i = 0; i < 12; i++) await user.keyboard('{ArrowLeft}')
+    expect(screen.getByText(whole(`${DAILY_APPROVALS} approvals left`))).toBeInTheDocument()
+    expect(screen.getByText(`Building 13 of ${DAILY_SEEN} today. Denying is free.`)).toBeInTheDocument()
+  })
+
+  it('ends the day with a countdown when approvals run out', async () => {
+    const { user } = setup({ list: lots(DAILY_APPROVALS + 5) })
+    for (let i = 0; i < DAILY_APPROVALS - 1; i++) await user.keyboard('{ArrowRight}')
+    expect(screen.getByText(whole('1 approval left'))).toBeInTheDocument()
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('heading', { name: "That's all your approvals for today" })).toBeInTheDocument()
     expect(screen.getByText('15h 0m')).toBeInTheDocument()
+    expect(screen.getByText(whole('0 approvals left'))).toBeInTheDocument()
+  })
+
+  it('ends the day after the daily number of buildings, and says how many approvals went unused', async () => {
+    const { user } = setup({ list: lots(DAILY_SEEN + 10) })
+    await user.keyboard('{ArrowRight}')
+    for (let i = 1; i < DAILY_SEEN; i++) await user.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('heading', { name: `You've seen today's ${DAILY_SEEN} buildings` })).toBeInTheDocument()
+    expect(screen.getByText(/You had 9 approvals left\. They don't carry over/)).toBeInTheDocument()
+  })
+
+  it('counts up to the buildings available when there are fewer than the daily limit', () => {
+    setup({ list: lots(6) })
+    expect(screen.getByText('Building 1 of 6 today. Denying is free.')).toBeInTheDocument()
   })
 
   it('says so when every building has been seen', async () => {
@@ -116,7 +153,7 @@ describe('reset', () => {
     await user.click(screen.getByRole('button', { name: 'Reset progress' }))
     expect(screen.getByRole('button', { name: new RegExp(order[0].name) })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Tap again to remove all matches' }))
-    expect(screen.getByText(`${DAILY_SWIPES} swipes left`)).toBeInTheDocument()
+    expect(screen.getByText(whole(`${DAILY_APPROVALS} approvals left`))).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Portfolio 0' })).toBeInTheDocument()
   })
 })
@@ -132,7 +169,8 @@ describe('first-visit intro', () => {
     expect(intro).toHaveTextContent('It has to approve you back')
     expect(intro).toHaveTextContent('Landmark 10%')
     await first.user.click(within(intro).getByRole('button', { name: 'Next' }))
-    expect(intro).toHaveTextContent(`${DAILY_SWIPES} swipes a day`)
+    expect(intro).toHaveTextContent(`${DAILY_APPROVALS} approvals a day`)
+    expect(intro).toHaveTextContent(`up to ${DAILY_SEEN} buildings a day`)
     expect(within(intro).queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument()
     await first.user.click(within(intro).getByRole('button', { name: 'Start swiping' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -146,12 +184,12 @@ describe('first-visit intro', () => {
   it('can be skipped, and swiping keys wait until it is closed', async () => {
     const { user, storage } = setup({ storage: memoryStorage() })
     await user.keyboard('{ArrowLeft}')
-    expect(screen.getByText(`${DAILY_SWIPES} swipes left`)).toBeInTheDocument()
+    expect(screen.getByText(whole(`${DAILY_APPROVALS} approvals left`))).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Skip' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(storage.get(INTRO_KEY)).toBe('1')
-    await user.keyboard('{ArrowLeft}')
-    expect(screen.getByText(`${DAILY_SWIPES - 1} swipes left`)).toBeInTheDocument()
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByText(whole(`${DAILY_APPROVALS - 1} approvals left`))).toBeInTheDocument()
   })
 
   it('closes with Escape and counts as seen', async () => {
@@ -173,21 +211,21 @@ describe('streak', () => {
 
   it('shows nothing before the first swipe, then a 1-day streak', async () => {
     const { user } = setup()
-    expect(screen.queryByText(/day streak/)).not.toBeInTheDocument()
+    expect(screen.queryByText(whole(/day streak/))).not.toBeInTheDocument()
     await user.keyboard('{ArrowLeft}')
-    expect(screen.getByText(/1-day streak/)).toBeInTheDocument()
+    expect(screen.getByText(whole(/1-day streak/))).toBeInTheDocument()
   })
 
   it('grows when swiping the day after, with a reminder until then', async () => {
     const { user } = setup({ storage: saved({ count: 2, lastDay: '2026-12-11' }) })
-    expect(screen.getByText(/2-day streak/)).toHaveTextContent('swipe today to keep it')
+    expect(screen.getByText(whole(/2-day streak/))).toHaveTextContent('swipe today to keep it')
     await user.keyboard('{ArrowLeft}')
-    expect(screen.getByText(/3-day streak/)).not.toHaveTextContent('keep it')
+    expect(screen.getByText(whole(/3-day streak/))).not.toHaveTextContent('keep it')
   })
 
   it('is gone after a skipped day', () => {
     setup({ storage: saved({ count: 5, lastDay: '2026-12-10' }) })
-    expect(screen.queryByText(/day streak/)).not.toBeInTheDocument()
+    expect(screen.queryByText(whole(/day streak/))).not.toBeInTheDocument()
   })
 })
 

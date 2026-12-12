@@ -12,11 +12,13 @@ interface Props {
   cards: Building[]
   onDecide: (building: Building, direction: Direction) => void
   onOpen: (building: Building) => void
+  /** Which of today's buildings the top card is, e.g. 12 of 40. */
+  position?: { n: number; of: number }
   /** Turn off the arrow-key shortcuts, e.g. while a dialog is open. */
   keysEnabled: boolean
 }
 
-export function Deck({ cards, onDecide, onOpen, keysEnabled }: Props) {
+export function Deck({ cards, onDecide, onOpen, position, keysEnabled }: Props) {
   const [dx, setDx] = useState(0)
   const [dy, setDy] = useState(0)
   const [dragging, setDragging] = useState(false)
@@ -100,6 +102,8 @@ export function Deck({ cards, onDecide, onOpen, keysEnabled }: Props) {
           </div>
         )}
       </div>
+
+      {position && <p className="deck-count">Building {position.n} of {position.of} today. Denying is free.</p>}
 
       <div className="actions">
         <button type="button" className="act act-deny" onClick={() => decide('deny')} aria-label={`Deny ${top?.name ?? ''}`}>

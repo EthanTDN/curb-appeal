@@ -47,8 +47,9 @@ after a dropped connection never double-counts.
 Server checks, silently dropping events that fail:
 - `building` is in the current building list (bundled into the Worker at deploy time).
 - `direction` is `approve` or `deny`; `day` is within one day of the server's date.
-- At most 10 events per device per day, the same as the game's limit, so nobody can stuff
-  the ballot from one device.
+- At most 40 events per device per day, of which at most 10 are approvals. These are the
+  game's own limits (`DAILY_SEEN` and `DAILY_APPROVALS` in `src/game/game.ts`), so nobody can
+  stuff the ballot from one device.
 - At most 50 events per request.
 
 ### `GET /api/leaderboard?period=week|month|all&which=current|previous`
@@ -104,6 +105,12 @@ Not stored: IP addresses, user agents, cookies, locations, or anything typed by 
 
 ## Ranking
 
+Approvals are limited to 10 a day and denials are free, so the two don't mean the same thing.
+An approval says "this was one of my picks today". A denial often just means "not a top pick
+today", not dislike. Expect approval rates of about 25% or less, and read the team view's
+denial counts with that in mind. The game shows each player the buildings they haven't seen
+first, which spreads swipes evenly across buildings.
+
 A building with 1 approval out of 1 swipe shouldn't outrank one with 400 out of 500. Scores use
 a smoothed approval rate:
 
@@ -115,7 +122,8 @@ Buildings with fewer than 20 swipes in the period are left off public boards.
 
 ## Rate limiting and abuse
 
-- Per device: the 10-per-day cap, enforced by the database.
+- Per device: the daily caps (40 events, 10 approvals), checked by the Worker against that
+  day's rows before it inserts.
 - Per connection: a Cloudflare rate-limiting rule on `/api/swipes` (e.g. 30 requests a minute).
   Handled by Cloudflare at the edge, and the Worker never sees or stores IPs.
 - If someone scripts fake devices anyway: add Cloudflare Turnstile (invisible challenge) to
@@ -144,13 +152,13 @@ A token that fails any check is treated as no token: the request still counts an
 ### What changes when signed in
 
 - **Swipes:** stored under `HMAC-SHA256(uid, server secret)` instead of the device hash. The
-  10-a-day cap then applies per account across all of a player's devices, which also makes
+  daily caps then apply per account across all of a player's devices, which also makes
   ballot stuffing harder. The raw uid and the email are never stored.
 - **Progress sync:**
   - `GET /api/progress` returns the saved portfolio and today's swipes, or `{}` if none.
   - `PUT /api/progress` sends the device's progress. The server merges it with what's saved
     (portfolio: union of matches, keeping the earliest match date; today's swipes: union, capped
-    at the daily limit; older days dropped; all-time totals: the larger of each; streak: from the
+    at the daily limits, approvals first; older days dropped; all-time totals: the larger of each; streak: from the
     most recent swipe) and returns the merged result, which the device keeps.
   - `DELETE /api/progress` deletes everything stored for the account, for players who want out.
 

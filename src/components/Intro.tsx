@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { RARITIES, RARITY_LABEL } from '../data/schema'
-import { DAILY_SWIPES, MATCH_CHANCE } from '../game/game'
+import { DAILY_APPROVALS, DAILY_SEEN, MATCH_CHANCE } from '../game/game'
 import { Dialog } from './Dialog'
 
 interface Step {
@@ -34,12 +34,12 @@ const STEPS: Step[] = [
     ),
   },
   {
-    title: `${DAILY_SWIPES} swipes a day`,
-    body: 'Your swipes refill at midnight. Swipe at least once a day to build a streak.',
+    title: `${DAILY_APPROVALS} approvals a day`,
+    body: `Denying is free, so save your approvals for the buildings you really want. You’ll see up to ${DAILY_SEEN} buildings a day, and approvals refill at midnight. Swipe every day to build a streak.`,
     art: (
       <div className="intro-big" aria-hidden="true">
-        <strong>{DAILY_SWIPES}</strong>
-        <span>swipes<br />a day</span>
+        <strong>{DAILY_APPROVALS}</strong>
+        <span>approvals<br />a day</span>
       </div>
     ),
   },

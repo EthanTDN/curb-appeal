@@ -113,9 +113,19 @@ describe('accessibility (axe)', () => {
     expect(await axeProblems()).toEqual([])
   })
 
-  it('out of swipes', async () => {
-    const state = { ...newState(fixed), swipesToday: 10 }
+  it('out of approvals', async () => {
+    const ids = order.slice(0, 10).map((b) => b.id)
+    const state = { ...newState(fixed), swipesToday: 10, seenToday: ids, approvedToday: ids }
     setup(memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify(state) }))
+    screen.getByRole('heading', { name: "That's all your approvals for today" })
+    expect(await axeProblems()).toEqual([])
+  })
+
+  it('seen today’s buildings', async () => {
+    const ids = Array.from({ length: 40 }, (_, i) => `seen-${i}`)
+    const state = { ...newState(fixed), swipesToday: 40, seenToday: ids, approvedToday: ids.slice(0, 4) }
+    setup(memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify(state) }))
+    screen.getByRole('heading', { name: "You've seen today's 40 buildings" })
     expect(await axeProblems()).toEqual([])
   })
 })

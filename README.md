@@ -1,7 +1,8 @@
 # Curb Appeal
 
 A dating-app parody for San Diego buildings. Swipe right to approve, left to deny. If the
-building approves you back, it's a match and goes into your portfolio. 10 swipes a day.
+building approves you back, it's a match and goes into your portfolio. You get 10 approvals a day; denying is free, and
+you can see up to 40 buildings a day.
 
 Working title for "Building Tinder", a fun project for the BuildSD community. See GOAL.md.
 
