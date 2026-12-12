@@ -412,3 +412,13 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Each tile wears its rarity tag, like the cards in the deck. The stats box above already counts each rarity.
 - On 320px phones the count drops under 'Your portfolio' whole; before, both broke onto two lines.
 - Found by looking at pictures of all 34 screens at 390px, a sample at 320px and at desktop width. Nothing else needed fixing.
+
+## 2026-12-12: T063 Tests that don't depend on the real building list
+- 20 test files imported src/data/buildings.json, and the browser checks played it. Replacing the samples with real
+  buildings would have failed dozens of checks (counts like 'Building 1 of 10', sample names, neighborhoods).
+- Tests now import src/test/buildings.json, a fixed copy of the ten samples. The browser checks build with
+  FIXTURE_BUILDINGS=1 (playwright.config.ts), which makes vite.config.ts ship that file in place of the real list.
+  A real deploy never sets it; the build prints a line when it is set, and every fixture building is marked as a sample.
+- src/data/schema.test.ts and ids.test.ts still check the real list (valid, ids agree with building-ids.json).
+- Proved by swapping in 60 different buildings with all ten samples retired: check-data, 576 unit tests, the build and
+  102 browser checks all passed. The real list was then restored unchanged.

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import raw from '../data/buildings.json'
+import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
 import type { Leaderboard, LoadLeaderboard, Period, Which } from '../api/leaderboard'
 import { axeProblems } from '../test/axe'

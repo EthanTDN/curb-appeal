@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import raw from '../data/buildings.json'
+import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
 import {
   DAILY_APPROVALS, DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, dayKey, daySummary, deck, extendStreak, formatCountdown, msUntilReset,

@@ -1,22 +1,46 @@
 import { describe, expect, it } from 'vitest'
 import raw from './buildings.json'
-import { validateBuilding, validateBuildings } from './schema'
+import fixture from '../test/buildings.json'
+import { validateBuilding, validateBuildings, type Building } from './schema'
 
-const good = raw[0]
+const good = fixture[0]
 
+// The real list. Everything else in the tests uses the fixed samples in src/test/buildings.json,
+// so these few checks are the only ones that change when buildings are added.
 describe('buildings.json', () => {
   it('every building is valid and ids are unique', () => {
     expect(validateBuildings(raw)).toEqual([])
   })
 
-  it('has at least 10 buildings', () => {
-    expect(raw.length).toBeGreaterThanOrEqual(10)
+  it('has at least one building', () => {
+    expect(raw.length).toBeGreaterThanOrEqual(1)
   })
 
   it('sample buildings are clearly marked as made up', () => {
-    for (const b of raw.filter((x) => x.placeholder)) {
+    for (const b of (raw as Building[]).filter((x) => x.placeholder)) {
       expect(b.address).toMatch(/sample/i)
     }
+  })
+})
+
+describe('the test buildings (src/test/buildings.json)', () => {
+  it('are valid', () => {
+    expect(validateBuildings(fixture)).toEqual([])
+  })
+
+  it('are all marked as made up, so they can never be mistaken for real ones', () => {
+    for (const b of fixture) {
+      expect(b.placeholder).toBe(true)
+      expect(b.address).toMatch(/sample/i)
+      expect(b.articleUrl).toBe('https://example.com/')
+    }
+  })
+
+  it('are still the ten the tests were written against', () => {
+    expect(fixture.map((b) => b.id)).toEqual([
+      'jacaranda-flats', 'the-placeholder', 'lorem-lofts', 'ipsum-commons', 'sample-point',
+      'mockingbird-market-hall', 'draft-plaza-library', 'test-fit-terrace', 'the-stand-in', 'old-example-bank',
+    ])
   })
 })
 

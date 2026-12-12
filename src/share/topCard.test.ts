@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import raw from '../data/buildings.json'
+import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
 import { LAND_USE_COLOR } from '../theme'
 import { SHARE_H, SHARE_W, type Op } from './shareCard'

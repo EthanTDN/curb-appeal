@@ -30,6 +30,8 @@ export default defineConfig({
     // Made-up Firebase settings, so the build has sign-in. Nothing reaches Google: the checks
     // answer Firebase's requests themselves (mockSignIn in e2e/helpers.ts).
     env: {
+      // The checks play the fixed sample buildings in src/test/buildings.json, not the real list.
+      FIXTURE_BUILDINGS: '1',
       VITE_FIREBASE_API_KEY: 'e2e-not-a-real-key',
       VITE_FIREBASE_AUTH_DOMAIN: 'e2e.firebaseapp.test',
       VITE_FIREBASE_PROJECT_ID: 'e2e-project',

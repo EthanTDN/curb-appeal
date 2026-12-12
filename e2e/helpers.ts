@@ -6,8 +6,10 @@ export const NOW = new Date('2026-12-12T10:00:00-08:00')
 export const TODAY = '2026-12-12'
 export const YESTERDAY = '2026-12-11'
 
+// The browser checks play a fixed list of made-up buildings (src/test/buildings.json), which the
+// build swaps in for the real list when FIXTURE_BUILDINGS is set (see vite.config.ts).
 export const BUILDING_IDS = (
-  JSON.parse(readFileSync(new URL('../src/data/buildings.json', import.meta.url), 'utf8')) as { id: string }[]
+  JSON.parse(readFileSync(new URL('../src/test/buildings.json', import.meta.url), 'utf8')) as { id: string }[]
 ).map((b) => b.id)
 
 const KEYS = { progress: 'curb-appeal:v1', profile: 'curb-appeal:profile', intro: 'curb-appeal:intro-seen' }
@@ -64,7 +66,7 @@ export async function open(page: Page, start: Start = {}, path = './') {
   await page.goto(path)
 }
 
-const BUILDINGS = JSON.parse(readFileSync(new URL('../src/data/buildings.json', import.meta.url), 'utf8')) as { id: string; neighborhood: string }[]
+const BUILDINGS = JSON.parse(readFileSync(new URL('../src/test/buildings.json', import.meta.url), 'utf8')) as { id: string; neighborhood: string }[]
 
 /** A made-up reply from GET /api/leaderboard with every list full and four-digit counts. */
 export function leaderboardReply(period = 'week', which = 'current') {

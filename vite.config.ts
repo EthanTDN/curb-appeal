@@ -5,6 +5,28 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 /**
+ * The browser checks (`npm run e2e`) play a fixed list of made-up buildings, so they keep
+ * passing whatever is in the real list. With FIXTURE_BUILDINGS set, the build ships
+ * src/test/buildings.json in place of src/data/buildings.json. Never set it for a real deploy:
+ * every building in that file is a sample.
+ */
+function fixtureBuildings(): Plugin {
+  const fixture = resolve(process.cwd(), 'src/test/buildings.json')
+  return {
+    name: 'fixture-buildings',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (!process.env.FIXTURE_BUILDINGS || !importer) return null
+      if (!/[\\/]src[\\/]data[\\/]buildings\.ts$/.test(importer.split('?')[0]) || !source.startsWith('./buildings.json')) return null
+      return fixture + source.slice('./buildings.json'.length) // keeps the "?url"
+    },
+    buildStart() {
+      if (process.env.FIXTURE_BUILDINGS) console.log('\nFIXTURE_BUILDINGS is set: building with the made-up test buildings, not the real list.\n')
+    },
+  }
+}
+
+/**
  * The building list ships as its own hashed file (see src/data/buildings.ts). This adds a
  * preload link for it to index.html, so it downloads alongside the script instead of after
  * it, and so the service worker, which caches what index.html refers to, keeps it for offline.
@@ -122,6 +144,7 @@ export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [
     react(),
+    fixtureBuildings(),
     preloadBuildings(),
     preloadFonts(),
     linkPreview(loadEnv(mode, process.cwd(), 'VITE_').VITE_SITE_URL || DEFAULT_SITE_URL),

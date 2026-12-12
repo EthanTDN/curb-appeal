@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LAND_USE_COLOR } from '../theme'
-import raw from '../data/buildings.json'
+import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
 import { PROFILE_FILE_NAME, PROFILE_SHARE_TEXT, fileName, shareLink, shareMatch, shareProfile, shareText, shareTop } from './share'
 import { SHARE_H, SHARE_W, drawShareCard, shareCardLayout, wrapText, type Op } from './shareCard'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import raw from '../data/buildings.json'
+import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
 import { newState, swipe } from './game'
 import { STORAGE_KEY, clearState, loadState, memoryStorage, saveState } from './storage'

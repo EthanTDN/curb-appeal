@@ -1,0 +1,194 @@
+[
+  {
+    "id": "jacaranda-flats",
+    "name": "Jacaranda Flats",
+    "neighborhood": "North Park",
+    "address": "Sample address (not a real building)",
+    "landUse": "residential",
+    "status": "under-construction",
+    "stats": { "stories": 6, "heightFt": 70, "homes": 88, "affordableHomes": 9, "parkingSpaces": 40, "year": 2027 },
+    "architect": "Studio Placeholder",
+    "photos": [],
+    "articleUrl": "https://example.com/",
+    "bio": "5-over-1 and proud of it. Wood frame on a concrete podium, a courtyard with one ambitious olive tree, and a ground-floor coffee shop opening soon. Probably.",
+    "prompts": [
+      { "question": "My love language", "answer": "Walkability. Hold my hand to the bus stop." },
+      { "question": "Green flags", "answer": "Bike room on the ground floor, not hidden behind three key-card doors." },
+      { "question": "Dealbreaker", "answer": "If you call me a box. I'm a rectangle with feelings." }
+    ],
+    "rarity": "common",
+    "placeholder": true
+  },
+  {
+    "id": "the-placeholder",
+    "name": "The Placeholder",
+    "neighborhood": "East Village",
+    "address": "Sample address (not a real building)",
+    "landUse": "mixed-use",
+    "status": "proposed",
+    "stats": { "stories": 24, "heightFt": 280, "homes": 312, "affordableHomes": 31, "commercialSqft": 9000, "parkingSpaces": 120, "year": 2029 },
+    "architect": "Studio Placeholder",
+    "photos": [],
+    "articleUrl": "https://example.com/",
+    "bio": "Tall, glassy, and emotionally available on the ground floor. Rooftop pool, and I promise I won't mention it more than twice per date.",
+    "prompts": [
+      { "question": "Looking for", "answer": "Someone who loves me for my ground-floor retail, not just my views." },
+      { "question": "Two truths and a lie", "answer": "I have a dog run. I have a sky lounge. I'll break ground on schedule." },
+      { "question": "Typical Sunday", "answer": "Casting a long shadow over Petco Park and thinking about my choices." }
+    ],
+    "rarity": "rare",
+    "placeholder": true
+  },
+  {
+    "id": "lorem-lofts",
+    "name": "Lorem Lofts",
+    "neighborhood": "Barrio Logan",
+    "address": "Sample address (not a real building)",
+    "landUse": "residential",
+    "status": "complete",
+    "stats": { "stories": 4, "heightFt": 48, "homes": 36, "affordableHomes": 36, "year": 2024 },
+    "architect": "Ipsum & Dolor Architects",
+    "photos": [],
+    "articleUrl": "https://example.com/",
+    "bio": "100% affordable and 100% here for it. Murals on my side, a community room inside, and neighbors who wave.",
+    "prompts": [
+      { "question": "My most irrational fear", "answer": "Parking minimums. They haunt my dreams." },
+      { "question": "We'll get along if", "answer": "You like tamales on Saturday and arguing about the trolley on Sunday." }
+    ],
+    "rarity": "uncommon",
+    "placeholder": true
+  },
+  {
+    "id": "ipsum-commons",
+    "name": "Ipsum Commons",
+    "neighborhood": "Hillcrest",
+    "address": "Sample address (not a real building)",
+    "landUse": "mixed-use",
+    "status": "approved",
+    "stats": { "stories": 8, "heightFt": 95, "homes": 140, "affordableHomes": 14, "commercialSqft": 6500, "parkingSpaces": 70, "year": 2028 },
+    "architect": "Studio Placeholder",
+    "photos": [],
+    "articleUrl": "https://example.com/",
+    "bio": "Just got my permits and I'm feeling myself. Corner lot, wide sidewalks, and a ground-floor space that is legally required to become a boba shop.",
+    "prompts": [
+      { "question": "Green flags", "answer": "Street trees every 25 feet. I counted." },
+      { "question": "Looking for", "answer": "A long-term tenant. Or several hundred." }
+    ],
+    "rarity": "common",
+    "placeholder": true
+  },
+  {
+    "id": "sample-point",
+    "name": "Sample Point",
+    "neighborhood": "Little Italy",
+    "address": "Sample address (not a real building)",
+    "landUse": "residential",
+    "status": "proposed",
+    "stats": { "stories": 37, "heightFt": 420, "homes": 455, "affordableHomes": 46, "parkingSpaces": 210, "year": 2030 },
+    "architect": "Mock Associates",
+    "photos": [],
+    "articleUrl": "https://example.com/",
+    "bio": "Looking to be the tallest thing in Little Italy. The flight path and I are in a complicated situation.",
+    "prompts": [
+      { "question": "Two truths and a lie", "answer": "I'm slender. I'm elegant. The FAA loves me." },
+      { "question": "Dealbreaker", "answer": "If you call my crown 'a hat'. It's a lantern, and it lights up." }
+    ],
+    "rarity": "rare",
+    "placeholder": true
+  },
+  {
+    "id": "mockingbird-market-hall",
+    "name": "Mockingbird Market Hall",
+    "neighborhood": "Point Loma",
+    "address": "Sample address (not a real building)",
+    "landUse": "commercial",
+    "status": "complete",
+    "stats": { "stories": 2, "heightFt": 34, "commercialSqft": 42000, "parkingSpaces": 180, "year": 2019 },
+    "architect": "Ipsum & Dolor Architects",
+    "photos": [],
+    "articleUrl": "https://example.com/",
+    "bio": "Old warehouse, new tricks. Fish tacos, natural wine, a guy selling $14 candles. I contain multitudes, and a really big parking lot.",
+    "prompts": [
+      { "question": "My love language", "answer": "Communal tables and the smell of tortillas." },
+      { "question": "My most irrational fear", "answer": "Someone proposing housing on my parking lot. Actually... go on." }
+    ],
+    "rarity": "common",
+    "placeholder": true
+  },
+  {
+    "id": "draft-plaza-library",
+    "name": "Draft Plaza Library",
+    "neighborhood": "City Heights",
+    "address": "Sample address (not a real building)",
+    "landUse": "civic",
+    "status": "complete",
+    "stats": { "stories": 3, "heightFt": 52, "year": 2021 },
+    "architect": "Mock Associates",
+    "photos": [],
+    "articleUrl": "https://example.com/",
+    "bio": "Free to love, free to borrow. I have air conditioning, a teen room, and the best restrooms in the neighborhood. Yes, I'm bragging.",
+    "prompts": [
+      { "question": "We'll get along if", "answer": "You return things on time. Emotionally and literally." },
+      { "question": "Typical Sunday", "answer": "Story time at 10, chess club at 2, a quiet existential moment at closing." }
+    ],
+    "rarity": "uncommon",
+    "placeholder": true
+  },
+  {
+    "id": "test-fit-terrace",
+    "name": "Test Fit Terrace",
+    "neighborhood": "Clairemont",
+    "address": "Sample address (not a real building)",
+    "landUse": "residential",
+    "status": "proposed",
+    "stats": { "stories": 3, "heightFt": 38, "homes": 12, "year": 2028 },
+    "architect": "Studio Placeholder",
+    "photos": [],
+    "articleUrl": "https://example.com/",
+    "bio": "Missing middle, finally found. Twelve townhomes where one house used to be. Some of the neighbors are still processing it.",
+    "prompts": [
+      { "question": "Looking for", "answer": "Someone who's ready for something between a starter home and a skyscraper." },
+      { "question": "Green flags", "answer": "I passed design review on the first try. First try!" }
+    ],
+    "rarity": "common",
+    "placeholder": true
+  },
+  {
+    "id": "the-stand-in",
+    "name": "The Stand-In",
+    "neighborhood": "Mission Valley",
+    "address": "Sample address (not a real building)",
+    "landUse": "mixed-use",
+    "status": "under-construction",
+    "stats": { "stories": 12, "heightFt": 140, "homes": 260, "affordableHomes": 52, "commercialSqft": 15000, "parkingSpaces": 300, "year": 2027 },
+    "architect": "Mock Associates",
+    "photos": [],
+    "articleUrl": "https://example.com/",
+    "bio": "I live next to a trolley stop and I never let anyone forget it. Former parking lot, current glow-up.",
+    "prompts": [
+      { "question": "My love language", "answer": "Transit-oriented development. Say it slowly." },
+      { "question": "Dealbreaker", "answer": "People who drive to the trolley stop that's 90 seconds from my lobby." }
+    ],
+    "rarity": "uncommon",
+    "placeholder": true
+  },
+  {
+    "id": "old-example-bank",
+    "name": "Old Example Bank",
+    "neighborhood": "Gaslamp Quarter",
+    "address": "Sample address (not a real building)",
+    "landUse": "civic",
+    "status": "complete",
+    "stats": { "stories": 5, "heightFt": 80, "year": 1912 },
+    "architect": "Unknown (the records burned, very dramatic)",
+    "photos": [],
+    "articleUrl": "https://example.com/",
+    "bio": "Historic, ornate, and a little high-maintenance. I've survived three recessions and one very ill-advised 1970s remodel.",
+    "prompts": [
+      { "question": "Two truths and a lie", "answer": "I have a vault. I have a ghost. I'm up to current seismic code." },
+      { "question": "We'll get along if", "answer": "You appreciate terracotta detailing and don't ask about my plumbing." }
+    ],
+    "rarity": "landmark",
+    "placeholder": true
+  }
+]
