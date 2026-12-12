@@ -11,10 +11,31 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Curb Appeal</title>
+    <!-- Without scripts nothing will ever load, so the first screen's "Loading" line gives way to the note below it. -->
+    <noscript><style>#root .boot { display: none; }</style></noscript>
     <meta name="claude:search" content="A mobile swiping game where San Diego buildings have dating profiles. Swipe right to approve a building or left to deny it; matches are collected in a portfolio. Players get 10 approvals a day and denying is free. Cards look like posted development notices in land-use map colors, in the cream, green and typefaces of buildsd.org. A parody of dating apps for urbanism fans." />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- The first screen, drawn before the game's code arrives. The game draws the same
+           screen when it takes over (src/components/BuildingsLoader.tsx), so nothing jumps. -->
+      <div class="app">
+        <header class="topbar">
+          <h1 class="wordmark">Curb Appeal</h1>
+        </header>
+        <main class="main">
+          <section class="empty loading boot">
+            <p class="empty-text" role="status">Loading buildings…</p>
+          </section>
+          <noscript>
+            <section class="empty">
+              <h2 class="empty-big">Curb Appeal needs JavaScript</h2>
+              <p class="empty-text">Turn it on in your browser’s settings, then reload this page.</p>
+            </section>
+          </noscript>
+        </main>
+      </div>
+    </div>
     <!-- Takes the game's place on a phone held sideways ("Sideways phone" in src/styles.css). -->
     <div class="sideways">
       <svg viewBox="0 0 64 64" aria-hidden="true">

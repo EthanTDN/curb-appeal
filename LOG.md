@@ -546,3 +546,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Deck: on a computer the Up arrow opens the top card's full profile (Escape already closes it), with the same tap sound as tapping the card. A held key opens it once, and the key does nothing while a card is flying away or a dialog is open.
 - The 'Full profile' button shows an ↑ keycap wherever Deny and Approve show theirs; it is not part of the button's name.
 - Tests: opening and closing, held key, a card in flight (with motion switched on for that test), the keycap; one more step in the 'on a computer' browser check. Looked at 1280px.
+
+## 2026-12-12: T078 A first screen before the game's code arrives
+- index.html draws the top bar's 'Curb Appeal' and a 'Loading buildings…' line itself, styled by the game's stylesheet, so a slow connection shows the game's name instead of an empty page.
+- It is the same screen as BuildingsLoader's loading state (a unit test compares the two), so nothing jumps when the game takes over. If the line was already showing, the game's copy does not fade in a second time (BuildingsLoader's 'waited').
+- While loading, the name is the screen's heading (the accessibility sweep asked for one); a failed load keeps its own heading.
+- With scripts off: 'Curb Appeal needs JavaScript', and no loading line.
+- Browser checks: the script held back for 1.5 s, JavaScript off at 320px, and the first screen is in e2e/screens.ts (layout and accessibility). Looked at 390 and 320px.

@@ -191,6 +191,37 @@ test("a page that can't be fetched says so, and loads on a second try", async ({
   await expect(page.getByRole('heading', { name: 'You', exact: true })).toBeVisible()
 })
 
+test("the game's name is on screen while its code is still downloading", async ({ page }) => {
+  // Hold the game's script back for a moment, as a slow connection would.
+  await page.route(/\/assets\/index-[\w-]+\.js$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500))
+    await route.continue()
+  })
+  const opening = open(page)
+  await expect(page.locator('#root .topbar .wordmark')).toHaveText('Curb Appeal')
+  await expect(page.locator('#root .boot').getByRole('status')).toHaveText('Loading buildings…')
+  await expect(page.getByRole('button', { name: approve })).toHaveCount(0)
+  await opening
+  // The game takes the first screen's place.
+  await expect(page.getByRole('button', { name: approve })).toBeVisible()
+  await expect(page.locator('.boot')).toHaveCount(0)
+  await expect(page.locator('.wordmark')).toHaveCount(1)
+})
+
+test('with JavaScript switched off the page says what it needs', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 568 } })
+  const page = await context.newPage()
+  await page.goto('./')
+  await expect(page.locator('.wordmark')).toHaveText('Curb Appeal')
+  await expect(page.getByRole('heading', { name: 'Curb Appeal needs JavaScript' })).toBeVisible()
+  // Nothing is loading, so nothing says it is.
+  await expect(page.getByText('Loading buildings…')).toBeHidden()
+  const heading = await page.getByRole('heading', { name: 'Curb Appeal needs JavaScript' }).boundingBox()
+  expect(heading!.x).toBeGreaterThanOrEqual(0)
+  expect(heading!.x + heading!.width).toBeLessThanOrEqual(320)
+  await context.close()
+})
+
 test('a failed download of the building list can be retried', async ({ page }) => {
   await page.route(/buildings-[\w-]+\.json$/, (route) => route.abort())
   await open(page)

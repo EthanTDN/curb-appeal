@@ -451,6 +451,16 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: "the first screen, before the game's code arrives",
+    go: async (page) => {
+      // The script never arrives, so index.html's own screen stays up.
+      await page.route(/\/assets\/index-[\w-]+\.js$/, (route) => route.abort())
+      await open(page)
+      await expect(page.locator('#root .boot').getByRole('status')).toHaveText('Loading buildings…')
+      await expect(page.locator('.wordmark')).toHaveText('Curb Appeal')
+    },
+  },
+  {
     name: 'building list failed to load',
     go: async (page) => {
       await page.route(/buildings-[\w-]+\.json$/, (route) => route.abort())

@@ -577,6 +577,8 @@ p, h1, h2, h3 { margin: 0; }
 .day-streak svg { flex: none; width: 16px; height: 19px; fill: var(--flame); stroke: var(--ink); stroke-width: 0.9; }
 /* The building list usually arrives with the page, so only show "Loading" if it's slow. */
 .loading { animation: appear 0.2s 0.5s both; }
+/* Taking over from index.html's first screen, whose line was already showing. */
+.loading.is-shown { animation: none; }
 @keyframes appear { from { opacity: 0; } }
 
 /* ---------- Portfolio ---------- */

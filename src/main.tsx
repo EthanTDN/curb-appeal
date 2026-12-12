@@ -33,10 +33,14 @@ const sound = createSoundPlayer({ kv: storage })
 // Created now, not when it is first shown: the browser's offer to install arrives soon after the page loads.
 const installer = browserInstaller()
 
+// index.html draws a first screen whose "Loading" line fades in after half a second. If that
+// has happened by now, the game's own loading screen must not fade it in again.
+const waited = performance.now() > 700
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <BuildingsLoader load={loadBuildings}>{(buildings) => <App buildings={buildings} storage={storage} auth={auth} sender={sender} leaderboards={leaderboards} teamStats={teamStats} progressSync={progressSync} sound={sound} installer={installer} />}</BuildingsLoader>
+      <BuildingsLoader load={loadBuildings} waited={waited}>{(buildings) => <App buildings={buildings} storage={storage} auth={auth} sender={sender} leaderboards={leaderboards} teamStats={teamStats} progressSync={progressSync} sound={sound} installer={installer} />}</BuildingsLoader>
     </ErrorBoundary>
   </StrictMode>,
 )
