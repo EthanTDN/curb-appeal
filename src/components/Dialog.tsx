@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useBackCloses, useBackStack } from '../back/BackContext'
 
-/** Minimal accessible modal: focuses itself, closes on Escape, restores focus after. */
+/** Minimal accessible modal: focuses itself, closes on Escape or the phone's Back button, restores focus after. */
 export function Dialog({ label, onClose, className, children }: {
   label: string
   onClose: () => void
@@ -8,6 +9,7 @@ export function Dialog({ label, onClose, className, children }: {
   children: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  useBackCloses(useBackStack(), onClose)
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
     ref.current?.focus()

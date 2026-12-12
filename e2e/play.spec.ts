@@ -191,6 +191,62 @@ test("a page that can't be fetched says so, and loads on a second try", async ({
   await expect(page.getByRole('heading', { name: 'You', exact: true })).toBeVisible()
 })
 
+test("the phone's Back button closes what is open, and never needs a second press", async ({ page }) => {
+  await open(page, { progress: progress({ matches: matchesWith(BUILDING_IDS.slice(0, 3)) }) })
+  const top = page.locator('.slot-top .building-name')
+  const first = await top.innerText()
+  /** How many of the game's own entries the browser's history is on top of. */
+  const depth = () => page.evaluate(() => (history.state as { curbAppealDepth?: number } | null)?.curbAppealDepth ?? 0)
+
+  // A profile over the deck.
+  await page.getByRole('button', { name: 'Full profile', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: `${first} profile` })).toBeVisible()
+  await expect.poll(depth).toBe(1)
+  expect(page.url()).toContain('?b=')
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(top).toHaveText(first)
+  expect(page.url()).not.toContain('?b=')
+
+  // A profile over another page: Back closes the profile, then leaves the page.
+  await tab(page, 'Portfolio').click()
+  await page.locator('.tile').first().click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect.poll(depth).toBe(2)
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(tab(page, 'Portfolio')).toHaveAttribute('aria-current', 'page')
+  await page.goBack()
+  await expect(tab(page, 'Swipe')).toHaveAttribute('aria-current', 'page')
+  await expect(top).toHaveText(first)
+
+  // Going from tab to tab is one step, not one each.
+  await tab(page, 'Portfolio').click()
+  await tab(page, 'You').click()
+  await expect.poll(depth).toBe(1)
+  await page.goBack()
+  await expect(tab(page, 'Swipe')).toHaveAttribute('aria-current', 'page')
+
+  // Closed with Escape, a profile leaves nothing behind: the next Back leaves the game.
+  await page.getByRole('button', { name: 'Full profile', exact: true }).click()
+  await expect.poll(depth).toBe(1)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect.poll(depth).toBe(0)
+  await page.goBack()
+  expect(page.url()).toBe('about:blank')
+})
+
+test("Back closes a building's profile opened by a link", async ({ page }) => {
+  await open(page, {}, `./?b=${BUILDING_IDS[4]}`)
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => (history.state as { curbAppealDepth?: number } | null)?.curbAppealDepth ?? 0)).toBe(1)
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: approve })).toBeVisible()
+  await expect.poll(() => page.url()).not.toContain('?b=')
+})
+
 test("the game's name is on screen while its code is still downloading", async ({ page }) => {
   // Hold the game's script back for a moment, as a slow connection would.
   await page.route(/\/assets\/index-[\w-]+\.js$/, async (route) => {

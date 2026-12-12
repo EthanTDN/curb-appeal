@@ -9,6 +9,7 @@ import { apiEnabled } from './api/settings'
 import { createSync } from './api/sync'
 import { teamStatsLoader } from './api/team'
 import { SIGNED_IN_HINT, firebaseAuthService, firebaseSettings } from './auth/auth'
+import { browserBackStack } from './back/backStack'
 import { BuildingsLoader } from './components/BuildingsLoader'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { loadBuildings } from './data/buildings'
@@ -32,6 +33,7 @@ if (sender) sendOnLifecycle(sender)
 const sound = createSoundPlayer({ kv: storage })
 // Created now, not when it is first shown: the browser's offer to install arrives soon after the page loads.
 const installer = browserInstaller()
+const backStack = browserBackStack()
 
 // index.html draws a first screen whose "Loading" line fades in after half a second. If that
 // has happened by now, the game's own loading screen must not fade it in again.
@@ -40,7 +42,7 @@ const waited = performance.now() > 700
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <BuildingsLoader load={loadBuildings} waited={waited}>{(buildings) => <App buildings={buildings} storage={storage} auth={auth} sender={sender} leaderboards={leaderboards} teamStats={teamStats} progressSync={progressSync} sound={sound} installer={installer} />}</BuildingsLoader>
+      <BuildingsLoader load={loadBuildings} waited={waited}>{(buildings) => <App buildings={buildings} storage={storage} auth={auth} sender={sender} leaderboards={leaderboards} teamStats={teamStats} progressSync={progressSync} sound={sound} installer={installer} backStack={backStack} />}</BuildingsLoader>
     </ErrorBoundary>
   </StrictMode>,
 )

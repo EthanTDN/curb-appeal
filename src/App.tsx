@@ -6,6 +6,8 @@ import type { LoadTeamStats } from './api/team'
 import { useProgressSync } from './api/useProgressSync'
 import { useTeamAccess } from './api/useTeamAccess'
 import type { AuthService } from './auth/auth'
+import { BackProvider, useBackCloses } from './back/BackContext'
+import type { BackStack } from './back/backStack'
 import { useAccount } from './auth/useAccount'
 import type { Building } from './data/schema'
 import { approvalsLeft, currentStreak, dayEnd, dayKey, daySummary, deckPosition, isMatched, newState, rollover, streakDoneToday, streakMilestone, swipe, todaysDeck, undo, undoable, type Direction, type GameState } from './game/game'
@@ -65,11 +67,13 @@ interface Props {
   address?: Address
   /** Offers "Add to Home Screen" where the browser allows it; without one it is never offered. */
   installer?: Installer | null
+  /** Makes the phone's Back button close what is open; without one Back does what the browser does. */
+  backStack?: BackStack | null
 }
 
 const realNow = () => new Date()
 
-export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = null, sender = null, leaderboards = null, teamStats = null, progressSync = null, sound = null, address = browserAddress, installer = null }: Props) {
+export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = null, sender = null, leaderboards = null, teamStats = null, progressSync = null, sound = null, address = browserAddress, installer = null, backStack = null }: Props) {
   const kv = useMemo(() => storage ?? browserStorage(), [storage])
   const sfx = sound ?? SILENT
   const [state, setState] = useState(() => loadState(kv, now()))
@@ -90,6 +94,10 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     setStartInEditor(false)
     setView(to)
   }
+  // The phone's Back button: from any other page to Swipe, and from the team's page to You,
+  // where it was opened. (Sheets handle their own, in Dialog.)
+  useBackCloses(backStack, () => go('swipe'), view !== 'swipe')
+  useBackCloses(backStack, () => go('you'), view === 'team')
   const [player, setPlayer] = useState(() => loadProfile(kv))
   // The building whose full profile is open. A link (?b=<id>) opens one straight away; an id
   // this copy of the game doesn't know (mistyped, or retired) is ignored.
@@ -100,9 +108,14 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   // The address follows the open profile, so it can be copied and posted, and is clean again
   // once the profile closes.
   useEffect(() => {
-    const here = address.href()
-    const next = withBuilding(here, profile?.id ?? null)
-    if (next !== here) address.replace(next)
+    const follow = () => {
+      const here = address.href()
+      const next = withBuilding(here, profile?.id ?? null)
+      if (next !== here) address.replace(next)
+    }
+    follow()
+    // Back and Forward land on entries with addresses of their own; the open profile still decides.
+    return address.onMove?.(follow)
   }, [profile, address])
   const linkTo = (b: Building) => buildingLink(address.href(), b.id)
   const [match, setMatch] = useState<Building | null>(null)
@@ -254,6 +267,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   const tab: Tab = view === 'team' ? 'you' : view
 
   return (
+    <BackProvider value={backStack}>
     <SoundProvider value={sfx}>
     <div className="app" onClickCapture={(e) => soundForClick(e, sfx)} onPointerDownCapture={sfx.unlock}>
       <header className="topbar">
@@ -355,5 +369,6 @@ export default function App({ buildings, storage, rand = Math.random, now = real
       {match && <MatchScreen building={match} reaction={reactionLine(match, player)} link={linkTo(match)} ofTheDay={match.id === featured} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} />}
     </div>
     </SoundProvider>
+    </BackProvider>
   )
 }

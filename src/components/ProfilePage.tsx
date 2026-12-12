@@ -7,6 +7,7 @@ import {
   type LookingFor, type PlayerProfile,
 } from '../game/profile'
 import { OUTCOME_MESSAGE, shareProfile, type ShareOutcome } from '../share/share'
+import { useBackCloses, useBackStack } from '../back/BackContext'
 import { useSound } from '../sound/SoundContext'
 import { AVATAR_BG, Avatar } from './Avatar'
 
@@ -25,6 +26,8 @@ export function ProfilePage({ profile, onSave, onDelete, share = shareProfile, s
   children?: ReactNode
 }) {
   const [editing, setEditing] = useState(startInEditor)
+  // The phone's Back button leaves the editor the way Cancel does.
+  useBackCloses(useBackStack(), () => setEditing(false), editing)
   if (editing) {
     return (
       <ProfileForm

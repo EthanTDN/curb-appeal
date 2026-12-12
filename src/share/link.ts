@@ -36,6 +36,8 @@ export function buildingLink(pageUrl: string, id: string): string {
 export interface Address {
   href(): string
   replace(url: string): void
+  /** Calls `fn` when the browser has moved through its history (Back, Forward). Returns how to stop. */
+  onMove?(fn: () => void): () => void
 }
 
 export const browserAddress: Address = {
@@ -46,5 +48,9 @@ export const browserAddress: Address = {
     } catch {
       // Some embedded frames refuse; the game works the same, the address just doesn't follow.
     }
+  },
+  onMove(fn) {
+    window.addEventListener('popstate', fn)
+    return () => window.removeEventListener('popstate', fn)
   },
 }

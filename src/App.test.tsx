@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import raw from './test/buildings.json'
 import type { Building } from './data/schema'
 import App, { preloadPages } from './App'
 import type { LoadLeaderboard } from './api/leaderboard'
 import type { SwipeSender } from './api/sender'
+import type { BackStack } from './back/backStack'
 import { buildingOfTheDay } from './game/featured'
 import { DAILY_APPROVALS, DAILY_SEEN, deck, newState } from './game/game'
 import { INTRO_KEY, STORAGE_KEY, memoryStorage, type KeyValue } from './game/storage'
@@ -35,10 +36,10 @@ function fakeAddress(start = SITE): Address {
   return { href: () => url, replace: (next) => void (url = next) }
 }
 
-function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[]; sender?: SwipeSender; leaderboards?: LoadLeaderboard; sound?: SoundPlayer; address?: Address; installer?: Installer } = {}) {
+function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[]; sender?: SwipeSender; leaderboards?: LoadLeaderboard; sound?: SoundPlayer; address?: Address; installer?: Installer; backStack?: BackStack } = {}) {
   const storage = opts.storage ?? seenIntro()
   const user = userEvent.setup()
-  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} sender={opts.sender} leaderboards={opts.leaderboards} sound={opts.sound} address={opts.address ?? fakeAddress()} installer={opts.installer} />)
+  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} sender={opts.sender} leaderboards={opts.leaderboards} sound={opts.sound} address={opts.address ?? fakeAddress()} installer={opts.installer} backStack={opts.backStack} />)
   return { user, storage, ...utils }
 }
 
@@ -176,6 +177,123 @@ describe('leaderboards', () => {
     expect(screen.queryByRole('button', { name: /leaderboards/i })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'See your portfolio' }))
     expect(screen.queryByRole('button', { name: /leaderboards/i })).not.toBeInTheDocument()
+  })
+})
+
+describe("the phone's Back button", () => {
+  /** Stands in for the browser's history: what is open, in the order it opened, and a Back press. */
+  function phone() {
+    const open: (() => void)[] = []
+    const backStack: BackStack = {
+      add(close) {
+        open.push(close)
+        return () => void open.splice(open.indexOf(close), 1)
+      },
+    }
+    return { backStack, open, back: () => act(() => open.at(-1)?.()) }
+  }
+  const tab = () => within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('button').find((t) => t.getAttribute('aria-current') === 'page')!.textContent
+
+  it('has nothing to close on the swiping page', () => {
+    const { backStack, open } = phone()
+    setup({ backStack })
+    expect(open).toHaveLength(0)
+  })
+
+  it("closes a building's profile", async () => {
+    const { backStack, open, back } = phone()
+    const { user } = setup({ backStack })
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    expect(open).toHaveLength(1)
+    back()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(open).toHaveLength(0)
+    expect(topCardName()).toBeInTheDocument()
+  })
+
+  it('leaves nothing behind when a profile is closed with Escape', async () => {
+    const { backStack, open } = phone()
+    const { user } = setup({ backStack })
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    await user.keyboard('{Escape}')
+    expect(open).toHaveLength(0)
+  })
+
+  it('closes the match screen, and the intro on a first visit', async () => {
+    const { backStack, open, back } = phone()
+    const { user } = setup({ backStack, rand: always, storage: memoryStorage() })
+    expect(screen.getByRole('dialog', { name: 'How to play' })).toBeInTheDocument()
+    back()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    expect(screen.getByRole('dialog', { name: "It's a match" })).toBeInTheDocument()
+    back()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(open).toHaveLength(0)
+  })
+
+  it('goes from another page to Swipe, however many tabs were visited', async () => {
+    const { backStack, open, back } = phone()
+    const { user } = setup({ backStack })
+    await user.click(screen.getByRole('button', { name: 'Portfolio' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    expect(open).toHaveLength(1)
+    back()
+    expect(tab()).toBe('Swipe')
+    expect(open).toHaveLength(0)
+  })
+
+  it('closes a sheet first, then leaves the page under it', async () => {
+    const { backStack, open, back } = phone()
+    const storage = memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify({ ...newState(fixed), matches: [{ id: order[0].id, at: '2026-12-10T18:00:00.000Z' }] }) })
+    const { user } = setup({ backStack, storage })
+    await user.click(screen.getByRole('button', { name: 'Portfolio 1' }))
+    await user.click(await screen.findByRole('button', { name: new RegExp(order[0].name) }))
+    expect(screen.getByRole('dialog', { name: `${order[0].name} profile` })).toBeInTheDocument()
+    expect(open).toHaveLength(2)
+    back()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(tab()).toBe('Portfolio 1')
+    back()
+    expect(tab()).toBe('Swipe')
+  })
+
+  it('leaves the profile editor the way Cancel does, then the You page', async () => {
+    const { backStack, open, back } = phone()
+    const { user } = setup({ backStack })
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    await user.click(await screen.findByRole('button', { name: 'Make your profile' }))
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    expect(open).toHaveLength(2)
+    back()
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Make your profile' })).toBeInTheDocument()
+    back()
+    expect(tab()).toBe('Swipe')
+  })
+
+  it('keeps the address in step when Back or Forward lands on an entry with a building in it', () => {
+    let url = SITE
+    let moved = () => {}
+    const address: Address = { href: () => url, replace: (next) => void (url = next), onMove: (fn) => ((moved = fn), () => {}) }
+    setup({ address })
+    // Forward, onto the entry a closed profile left behind.
+    url = `${SITE}?b=${order[2].id}`
+    act(() => moved())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(url).toBe(SITE)
+  })
+
+  it('closes a profile opened by a link, then has nothing more to close', () => {
+    const { backStack, open, back } = phone()
+    const address = fakeAddress(`https://curb-appeal.test/?b=${order[3].id}`)
+    setup({ backStack, address })
+    expect(screen.getByRole('dialog', { name: `${order[3].name} profile` })).toBeInTheDocument()
+    back()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(open).toHaveLength(0)
+    expect(address.href()).toBe('https://curb-appeal.test/')
   })
 })
 

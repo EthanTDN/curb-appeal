@@ -553,3 +553,12 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - While loading, the name is the screen's heading (the accessibility sweep asked for one); a failed load keeps its own heading.
 - With scripts off: 'Curb Appeal needs JavaScript', and no loading line.
 - Browser checks: the script held back for 1.5 s, JavaScript off at 320px, and the first screen is in e2e/screens.ts (layout and accessibility). Looked at 390 and 320px.
+
+## 2026-12-12: T079 The phone's Back button closes what is open
+- src/back/backStack.ts: each open thing (a page other than Swipe, a sheet over it) gets one history entry of its own, added when it opens. Back takes the top one off and the game closes the topmost open thing. Closing it another way (its button, Escape, the backdrop) steps back over its entry, so Back never needs a second press.
+- Entries are only added after a tap, never by themselves after a Back press: Chrome skips entries a page adds without the player touching it. For the same reason a profile opened straight from a link may let Back leave the game in Chrome on a phone; the browser check (page.goBack) cannot see that rule.
+- Dialog registers itself, so every sheet (profile, match, sign-in, intro, neighborhood list) is covered, and so is the profile editor. From Portfolio, Leaderboards or You, Back returns to Swipe; from the team page, to You.
+- The address stays in step when Back or Forward lands on an entry with a building in it (Address.onMove).
+- Where the browser refuses history changes (some embedded frames) it switches itself off.
+- History changes settle at the end of the task that opened or closed something. A first version waited for a timer, and its late step back cancelled a reload in an existing browser check.
+- Tests: 11 for the history rules against a small fake browser, 3 for the hook, 9 in the app; two browser checks with page.goBack(), including 'closed with Escape, then one Back leaves the game'. Checked that a scrolled Portfolio does not jump when a sheet closes either way.
