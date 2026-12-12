@@ -48,5 +48,5 @@
   Done when: a sign-in sheet on the Portfolio page signs in, signs out and sends password resets through an AuthService interface, Firebase loads only on demand, sign-in is hidden without the VITE_FIREBASE_* settings, new players are linked to buildsd.org to sign up, and tests cover each path with a fake AuthService. ACCOUNTS.md explains the setup.
 - [x] T024: Progress merge rules for syncing between devices
   Done when: a pure function in src/game/ merges two saved progress states as described under "Signed-in players" in API.md (portfolio union keeping the earliest match date, today's swipes union capped at the daily limit, older days dropped), with tests including the same building matched on two devices and two devices that together swiped more than the limit.
-- [ ] T025: Firebase ID token verification for the future API Worker
+- [x] T025: Firebase ID token verification for the future API Worker
   Done when: a standalone module (e.g. worker/verifyIdToken.ts) checks a token's RS256 signature against a supplied key set, plus issuer, audience, expiry, issued-at and subject, as listed in API.md; tests use a locally generated key pair and never hit the network; any new dependency (such as jose) is noted in LOG.md. Do not build the rest of the Worker until a human approves API.md.

@@ -119,14 +119,15 @@ it's never more than an hour old. Requests without a token work exactly as descr
 
 ### Verifying the token in the Worker
 
-No Firebase Admin SDK or service account is needed. The Worker checks the token itself (for
-example with the `jose` library):
+No Firebase Admin SDK, service account or extra library is needed. `worker/verifyIdToken.ts`
+already does these checks with Web Crypto (tested, not yet deployed anywhere):
 
 - Signature: RS256, against Google's public keys at
   `https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com`
   (cached for as long as the response's `Cache-Control` says).
 - `aud` is BuildSD's Firebase project id, and `iss` is `https://securetoken.google.com/<project id>`.
-- `exp` is in the future, `iat` and `auth_time` are in the past, and `sub` (the user id) is not empty.
+- `exp` is in the future, `iat` and `auth_time` are in the past (30 seconds of clock difference
+  allowed), and `sub` (the user id) is 1 to 128 characters.
 
 A token that fails any check is treated as no token: the request still counts anonymously.
 
