@@ -180,6 +180,23 @@ describe('leaderboards', () => {
   })
 })
 
+describe("the browser tab's title", () => {
+  it('follows the page and an open profile', async () => {
+    const { user } = setup()
+    expect(document.title).toBe('Curb Appeal')
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    expect(document.title).toBe(`${order[0].name} | Curb Appeal`)
+    await user.click(screen.getByRole('button', { name: 'Close profile' }))
+    expect(document.title).toBe('Curb Appeal')
+    await user.click(screen.getByRole('button', { name: 'Portfolio' }))
+    expect(document.title).toBe('Your portfolio | Curb Appeal')
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    expect(document.title).toBe('You | Curb Appeal')
+    await user.click(screen.getByRole('button', { name: 'Swipe' }))
+    expect(document.title).toBe('Curb Appeal')
+  })
+})
+
 describe("the phone's Back button", () => {
   /** Stands in for the browser's history: what is open, in the order it opened, and a Back press. */
   function phone() {

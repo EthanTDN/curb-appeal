@@ -32,6 +32,7 @@ import { lazyPage } from './components/lazyPage'
 import { MatchScreen } from './components/MatchScreen'
 import { ProfileSheet } from './components/ProfileSheet'
 import { TabBar, type Tab } from './components/TabBar'
+import { pageTitle } from './pageTitle'
 
 // The pages behind the other tabs load on demand, so the deck can start with less to download.
 // They are fetched as soon as the deck is up (see the effect in App), so a tab opens at once.
@@ -185,6 +186,11 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     setSaid(announceUndo(b))
   }
   // The keyboard shortcuts (arrows to decide, Z to undo) are off while a dialog is open.
+  // The tab's title says where the player is: it's what the browser's history and tab list show.
+  const profileName = profile?.name
+  useEffect(() => {
+    document.title = pageTitle(view, profileName)
+  }, [view, profileName])
   const keys = !profile && !match && !accountOpen && !intro
   const second = undoBuilding ? { name: undoBuilding.name, onUndo: takeBack, keys } : undefined
 

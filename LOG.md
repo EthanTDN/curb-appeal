@@ -610,3 +610,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - New browser check in e2e/layout.spec.ts runs every screen at 125% (320 and 430px), 150% (360 and 430px) and 200% (390px). npm run shots takes SHOTS_TEXT=<px>.
 - Looked at 24 of the 47 screens at 150% on a 390px phone: nothing overlapping or clipped.
 - Not covered: iOS Safari's page zoom (it shrinks the page's width instead, below the 320px these checks start at), and whether Android Chrome's text scaling behaves like a larger root font on a real phone.
+
+## 2026-12-12: T087 The tab's title follows the page, and a robots.txt
+- src/pageTitle.ts: pageTitle(view, open building's name). 'Lorem Lofts | Curb Appeal' with a profile open, 'Your portfolio | Curb Appeal' and so on per page, plain 'Curb Appeal' while swiping. App sets document.title from it, so each entry the Back button steps through has a name in the browser's history.
+- public/robots.txt allows the site and disallows /api/.
+- Why: a Lighthouse run on the production build (phone settings) scored performance 98, accessibility 100, best practices 100, SEO 91. The one failed SEO audit was robots.txt: with no such file the host serves the game's page in its place. Also noted and left alone: about half of the main script is unused on first load (React and the game's later screens), and the 8.5 kB stylesheet blocks first paint by about 150ms.
+- Tests: 3 unit tests for the rule, 1 app test that walks a profile and three pages.

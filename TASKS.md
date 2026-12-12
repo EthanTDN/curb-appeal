@@ -172,6 +172,8 @@
   Done when: letting go of a card decides it when it is past the distance it needs today, or when it was flicked quickly that way from closer in (at least 36px, moving 0.5px per ms or faster, more sideways than down); flicking a card back toward the middle from past that distance cancels; a drag the phone takes over is never a flick; the rule and the speed measurement are tested pure functions in src/components/swipeFeel.ts, and a browser check flicks a card each way and lets a slow short drag spring back.
 - [x] T086: The game holds up with the text size turned up
   Done when: with the browser's text size at 125%, 150% and 200%, no screen in e2e/screens.ts has anything cut off or wider than a phone (320 to 430px); the bars, buttons and stamps grow with the setting only as far as they still fit, and everything meant for reading (bios, prompts, explanations) grows all the way; a browser check runs every screen at those sizes; `npm run shots` can take its pictures at a text size (SHOTS_TEXT), and the screens have been looked at at 150%.
+- [x] T087: The tab's title follows the page, and a robots.txt
+  Done when: the browser tab's title names the open building's profile, else the page (Your portfolio, Leaderboards, You, Team stats), then "Curb Appeal", and is just "Curb Appeal" while swiping, so the browser's history and tab list say where each entry goes; the rule is a tested function and the app sets it; the site serves a real robots.txt (a Lighthouse audit found the game's page being served in its place) that allows the site and keeps crawlers out of /api/.
 
 ## Waiting on the owner (not for agents to start)
 
