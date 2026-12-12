@@ -575,3 +575,11 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - You page, Settings: a 'Share Curb Appeal' row. On a phone it opens the share sheet with one line about the game and the game's address; on a computer, or where there is no share sheet, it copies the address and says 'Link copied'.
 - The address is the game's own with nothing on it (src/share/link.ts, gameLink): no building, nothing about the player.
 - Tests: the share helper with a fake share sheet and a fake clipboard; the app copying the plain address while the address bar is on a building; the You page screen in e2e/screens.ts expects the row. Looked at 320 and 390px, and read the copied address back in a real browser.
+
+## 2026-12-12: T082 Windows high-contrast mode
+- Looked at all 47 screens with forced colours on (SHOTS_CONTRAST=1 npm run shots, new). Text, borders, buttons, stamps, focus rings and the drawings all survive it. What vanished was every 'chosen' state that was shown by a filled background alone: pressed filter chips (Portfolio, Leaderboards), the chosen row in the neighborhood list, the current tab, chosen answers and 'looking for' options in the profile editor, the chosen avatar's ring (a shadow), the sound switch when on, and the 'looking for' tags (dark pills that became bare text).
+- src/styles.css, one block at the end: chosen things take the system's highlight colours, the chosen avatar gets an outline, tags get a border, and a carousel's bars show which photo is up.
+- The land-use colour edge on cards and leaderboard rows is dropped by this mode; it was decoration, and the type is always written out as well.
+- Browser check: with forced colours on, the current tab, a pressed chip and a chosen answer differ from their neighbours, and the chosen avatar is outlined.
+- Full-page screenshots drop forced colours in Chromium, so the pictures were taken with a tall window (SHOTS_HEIGHT) instead.
+- Not checked on a real Windows machine.

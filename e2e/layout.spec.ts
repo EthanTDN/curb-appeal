@@ -126,3 +126,32 @@ test('a tablet on its side, and a short window on a computer, keep the game', as
   await expect(tablet.getByRole('heading', { name: 'Turn your phone upright' })).toBeHidden()
   await context.close()
 })
+
+test('in Windows high-contrast mode the chosen tab, a pressed chip and a chosen answer still stand out', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await open(page, { progress: progress({ matches: matchesWith(BUILDING_IDS.slice(0, 3)) }) })
+  const fill = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor)
+
+  // The tab bar: the current page's icon is filled, the others are not.
+  await tab(page, 'Portfolio').click()
+  await expect(page.getByRole('heading', { name: 'Your portfolio' })).toBeVisible()
+  expect(await fill(".tab[aria-current='page'] .tab-icon")).not.toBe(await fill('.tab:not([aria-current]) .tab-icon'))
+
+  // The neighborhood filter: "All" starts pressed; pressing another moves the fill.
+  const chips = page.getByRole('group', { name: 'Filter by neighborhood' }).getByRole('button')
+  expect(await fill(".chip[aria-pressed='true']")).not.toBe(await fill(".chip[aria-pressed='false']"))
+  await chips.nth(1).click()
+  await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  expect(await chips.nth(1).evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(await chips.nth(0).evaluate((el) => getComputedStyle(el).backgroundColor))
+
+  // The profile editor: the chosen avatar is ringed and a chosen answer is filled.
+  await tab(page, 'You').click()
+  await page.getByRole('button', { name: 'Make your profile' }).click()
+  const answer = page.locator('.choice').first()
+  const before = await answer.evaluate((el) => getComputedStyle(el).backgroundColor)
+  await answer.click()
+  await expect.poll(() => answer.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(before)
+  const ring = await page.locator('.avatar-choice:has(.choice-input:checked)').evaluate((el) => getComputedStyle(el).outlineStyle)
+  expect(ring).toBe('solid')
+  expect(await page.locator('.avatar-choice:not(:has(.choice-input:checked))').first().evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none')
+})

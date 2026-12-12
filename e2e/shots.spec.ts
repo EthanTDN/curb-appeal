@@ -6,18 +6,21 @@ import { SCREENS } from './screens'
 // Run: npm run shots            (phone size, into shots/)
 //      SHOTS=1280 npm run shots (any other width)
 //      SHOTS=375 SHOTS_HEIGHT=553 npm run shots (a short screen; the picture is what fits on it)
+//      SHOTS_CONTRAST=1 npm run shots (Windows high-contrast mode: the browser's forced colours)
 const width = Number(process.env.SHOTS) || 390
 const height = Number(process.env.SHOTS_HEIGHT) || (width > 600 ? 800 : 844)
+const contrast = !!process.env.SHOTS_CONTRAST
 
 test.describe('pictures of every screen', () => {
   for (const [i, screen] of SCREENS.entries()) {
     test(screen.name, async ({ page }) => {
       await page.setViewportSize({ width, height })
+      if (contrast) await page.emulateMedia({ forcedColors: 'active' })
       await screen.go(page)
       await page.waitForTimeout(150)
       mkdirSync('shots', { recursive: true })
       const file = `${String(i + 1).padStart(2, '0')}-${screen.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`
-      const size = process.env.SHOTS_HEIGHT ? `${width}x${height}` : `${width}`
+      const size = `${process.env.SHOTS_HEIGHT ? `${width}x${height}` : width}${contrast ? '-contrast' : ''}`
       await page.screenshot({ path: `shots/${file}-${size}.png`, fullPage: !process.env.SHOTS_HEIGHT })
     })
   }

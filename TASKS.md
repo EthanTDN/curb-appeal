@@ -162,7 +162,7 @@
   Done when: the link the game's Share buttons post for a building previews with that building's name and the start of its bio where chat apps read them (og:title, og:description, og:url, twitter:title, twitter:description), and with its first photo when it has one at a full web address; the link opens the game with that building's profile showing; an unknown id opens the game's front page; the game's own page is still served as a plain file, with no Function in front of it; names and bios are escaped; the page is a pure tested function behind a Pages Function; DEPLOY.md says how to try it, and it has been fetched from Cloudflare's local runtime.
 - [x] T081: Tell a friend about the game
   Done when: the You page has a "Share Curb Appeal" row that opens the phone's share sheet with a line about the game and its address (no building, nothing about the player), and copies the address where there is no share sheet, saying "Link copied"; it is tested with a fake share sheet and a fake clipboard, and the You page screens in e2e/screens.ts show it.
-- [ ] T082: Windows high-contrast mode
+- [x] T082: Windows high-contrast mode
   Done when: every screen in e2e/screens.ts has been looked at with forced colours on (Playwright's forcedColors: 'active'); anything that vanished is fixed (stamp outlines, the chosen tab, pressed chips, keyboard focus, the land-use edge of a card) with real borders or the system colours; a browser check keeps the chosen tab and a pressed chip telling apart from the rest in that mode.
 
 ## Waiting on the owner (not for agents to start)
