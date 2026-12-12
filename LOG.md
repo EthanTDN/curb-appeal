@@ -405,3 +405,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
   landscape; mobile-web-app-capable added for Android home-screen installs.
 - Tests that render <App> preload the pages first (preloadPages). Two layout checks now wait for the page before measuring it.
 - Not checked on a real phone.
+
+## 2026-12-12: T062 A portfolio grid without gaps
+- The portfolio used one row group per rarity. With a few matches that left a column of single tiles with the right half empty.
+  It is now one grid, rarest first and the newest match first within a rarity (rarestFirst in src/game/portfolio.ts).
+- Each tile wears its rarity tag, like the cards in the deck. The stats box above already counts each rarity.
+- On 320px phones the count drops under 'Your portfolio' whole; before, both broke onto two lines.
+- Found by looking at pictures of all 34 screens at 390px, a sample at 320px and at desktop width. Nothing else needed fixing.

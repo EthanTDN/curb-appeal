@@ -122,3 +122,5 @@
   Done when: the game starts and plays in a frame that refuses storage, service workers and address changes (embedded previews work like this) with no uncaught error, there is a unit test for the service-worker registration, and a real-browser check plays a few swipes inside such a frame.
 - [x] T061: Room in the main script, and two phone fixes
   Done when: the pages behind the Portfolio, Leaderboards and You tabs load on demand and are fetched as soon as the deck is up (so a tab still opens at once, and they work offline), a page whose code can't be fetched says so and offers to try again instead of taking the app down, the main script is at least 4 kB (gzipped) under where it was, tapping Deny or Approve twice quickly can't zoom the page on a phone, and all of it is covered by tests.
+- [x] T062: A portfolio grid without gaps
+  Done when: the portfolio shows its matches as one grid, rarest first and the newest match first within a rarity (a tested rule in src/game/portfolio.ts), every tile carries its rarity, a small portfolio no longer leaves half-empty rows, and on a 320px phone the title and the count each stay on one line.

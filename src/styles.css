@@ -579,7 +579,9 @@ p, h1, h2, h3 { margin: 0; }
 
 /* ---------- Portfolio ---------- */
 .portfolio { display: flex; flex-direction: column; gap: 18px; padding-top: 6px; }
-.portfolio-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+/* On the narrowest phones the count drops under the title whole, so neither has to break in two. */
+.portfolio-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.portfolio-head .page-title, .portfolio-count { white-space: nowrap; }
 .page-title { font-size: 1.95rem; line-height: 1.05; }
 .portfolio-count { color: var(--ink-soft); font-weight: 600; font-variant-numeric: tabular-nums; }
 /* First-visit intro */
@@ -748,7 +750,7 @@ p, h1, h2, h3 { margin: 0; }
 .stats { background: var(--card); border: 2px solid var(--ink); border-radius: 12px; padding: 12px 12px 10px; }
 .stats-rarity { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; }
 .stats-rarity > div { display: flex; flex-direction: column-reverse; align-items: flex-start; }
-.stats-rarity dt { font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); }
+.stats-rarity dt { font-size: clamp(0.72rem, 3.4vw, 0.8rem); font-weight: 600; color: var(--ink-soft); }
 .stats-rarity dd { margin: 0; font-family: var(--cond); font-weight: 700; font-size: 1.75rem; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .stats-of { font-size: 1.05rem; color: var(--ink-soft); }
 .stats-rarity .is-none dd { color: var(--ink-soft); }
@@ -772,10 +774,12 @@ p, h1, h2, h3 { margin: 0; }
   transition: transform 80ms ease, box-shadow 80ms ease;
 }
 .tile:active { transform: translateY(4px); box-shadow: none; }
+.tile-top { position: relative; display: block; }
 .tile-art { width: 100%; aspect-ratio: 5 / 4; display: block; border-bottom: 3px solid var(--ink); }
+.tile .rarity { top: 7px; right: 7px; padding: 2px 7px; font-size: 0.74rem; }
+.tile .rarity-landmark { box-shadow: 2px 2px 0 var(--ink); }
 .tile-name { font-size: 1.12rem; line-height: 1.08; padding: 8px 10px 2px; }
 .tile-meta { font-size: 0.88rem; color: var(--ink-soft); padding: 0 10px; }
-.rarity-group:first-of-type .group-title.rarity-text-landmark { text-decoration: underline 3px var(--residential); text-underline-offset: 4px; }
 .totals { font-size: 0.92rem; color: var(--ink-soft); }
 .reset.is-confirming { color: var(--deny-text); font-weight: 700; }
 .reset { align-self: flex-start; background: none; border: 0; padding: 4px 0; text-decoration: underline; color: var(--ink-soft); font-size: 0.88rem; }

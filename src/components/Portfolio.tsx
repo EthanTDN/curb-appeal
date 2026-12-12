@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Building, Rarity } from '../data/schema'
 import { LAND_USE_LABEL, RARITY_LABEL } from '../data/schema'
 import type { GameState } from '../game/game'
-import { inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats } from '../game/portfolio'
+import { inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats, rarestFirst } from '../game/portfolio'
 import { Facade } from './Facade'
 
 const ORDER: Rarity[] = ['landmark', 'rare', 'uncommon', 'common']
@@ -25,7 +25,7 @@ export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true,
   const hoods = neighborhoodCounts(matched)
   // Forget a filter whose neighborhood is no longer in the portfolio (e.g. after a reset).
   const hood = picked !== null && hoods.some((h) => h.name === picked) ? picked : null
-  const shown = inNeighborhood(matched, hood)
+  const shown = rarestFirst(inNeighborhood(matched, hood))
   const stats = portfolioStats(shown, inNeighborhood(buildings, hood))
 
   return (
@@ -82,26 +82,22 @@ export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true,
             </ul>
           </section>
 
-          {ORDER.map((rarity) => {
-          const group = shown.filter((b) => b.rarity === rarity)
-          if (!group.length) return null
-          return (
-            <div key={rarity} className="rarity-group">
-              <h2 className={`group-title rarity-text-${rarity}`}>{RARITY_LABEL[rarity]} <span>{group.length}</span></h2>
-              <ul className="tiles">
-                {group.map((b) => (
-                  <li key={b.id}>
-                    <button type="button" className="tile" onClick={() => onOpen(b)} data-land-use={b.landUse}>
-                      <Facade building={b} className="tile-art" />
-                      <span className="tile-name">{b.name}</span>
-                      <span className="tile-meta">{b.neighborhood}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )
-          })}
+          {/* One grid, rarest first: a group per rarity left half-empty rows while a portfolio is small. */}
+          <h2 className="visually-hidden">{hood ? `Your matches in ${hood}` : 'Your matches'}</h2>
+          <ul className="tiles">
+            {shown.map((b) => (
+              <li key={b.id}>
+                <button type="button" className="tile" onClick={() => onOpen(b)} data-land-use={b.landUse}>
+                  <span className="tile-top">
+                    <Facade building={b} className="tile-art" />
+                    <span className={`rarity rarity-${b.rarity}`}>{RARITY_LABEL[b.rarity]}</span>
+                  </span>
+                  <span className="tile-name">{b.name}</span>
+                  <span className="tile-meta">{b.neighborhood}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </>
       )}
 

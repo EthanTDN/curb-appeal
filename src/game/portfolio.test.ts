@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
 import { newState } from './game'
-import { inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats } from './portfolio'
+import { inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats, rarestFirst } from './portfolio'
 
 const all = raw as Building[]
 const b = (id: string, over: Partial<Building>): Building => ({ ...all[0], id, ...over })
@@ -19,6 +19,24 @@ describe('matchedBuildings', () => {
   it('lists matches in the order they happened and skips removed buildings', () => {
     const state = { ...newState(new Date()), matches: [{ id: 'c', at: '1' }, { id: 'gone', at: '2' }, { id: 'a', at: '3' }] }
     expect(matchedBuildings(state, pool).map((x) => x.id)).toEqual(['c', 'a'])
+  })
+})
+
+describe('rarestFirst', () => {
+  it('puts landmarks first and commons last', () => {
+    expect(rarestFirst([a, e, c, d]).map((x) => x.id)).toEqual(['d', 'c', 'e', 'a'])
+  })
+
+  it('shows the newest match first within a rarity', () => {
+    const [, b2] = pool
+    // Matched in the order a, c, b: of the two commons, b is the newer.
+    expect(rarestFirst([a, c, b2]).map((x) => x.id)).toEqual(['c', 'b', 'a'])
+  })
+
+  it('leaves the list it was given alone', () => {
+    const matched = [a, d]
+    rarestFirst(matched)
+    expect(matched.map((x) => x.id)).toEqual(['a', 'd'])
   })
 })
 

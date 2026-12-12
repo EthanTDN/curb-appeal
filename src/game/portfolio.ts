@@ -34,6 +34,13 @@ export function neighborhoodCounts(matched: readonly Building[]): { name: string
   return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
 
+/** The order the portfolio shows them in: rarest first, and within a rarity the newest match first. */
+export function rarestFirst(matched: readonly Building[]): Building[] {
+  const rank = (b: Building) => RARITIES.length - RARITIES.indexOf(b.rarity)
+  // `matched` is oldest first, so reversing it puts the newest first; the sort keeps that order within a rarity.
+  return [...matched].reverse().sort((a, b) => rank(a) - rank(b))
+}
+
 /** Buildings in one neighborhood, or all of them when `neighborhood` is null. */
 export function inNeighborhood<T extends { neighborhood: string }>(list: readonly T[], neighborhood: string | null): T[] {
   return neighborhood === null ? [...list] : list.filter((b) => b.neighborhood === neighborhood)

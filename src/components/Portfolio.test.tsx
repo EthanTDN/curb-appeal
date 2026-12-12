@@ -40,6 +40,23 @@ describe('portfolio stats', () => {
   })
 })
 
+describe('the grid of matches', () => {
+  it('is one list, rarest first, with each tile naming its rarity', () => {
+    show(['a', 'c', 'b', 'd'])
+    const tiles = within(screen.getByRole('heading', { level: 2, name: 'Your matches' }).nextElementSibling as HTMLElement).getAllByRole('button')
+    expect(tiles.map((t) => t.querySelector('.tile-name')!.textContent)).toEqual(['Building d', 'Building c', 'Building b', 'Building a'])
+    expect(tiles.map((t) => t.querySelector('.rarity')!.textContent)).toEqual(['Landmark', 'Rare', 'Common', 'Common'])
+    expect(tiles[0]).toHaveAccessibleName(/Building d/)
+    expect(tiles[0]).toHaveAccessibleName(/Landmark/)
+  })
+
+  it('names the neighborhood in its heading when filtered', async () => {
+    const user = show(['a', 'c'])
+    await user.click(screen.getByRole('button', { name: 'Hillcrest 1' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Your matches in Hillcrest' })).toBeInTheDocument()
+  })
+})
+
 describe('neighborhood filter', () => {
   it('filters the tiles and stats to one neighborhood, and back to all', async () => {
     const user = show(['a', 'b', 'c', 'd'])
