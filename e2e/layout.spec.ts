@@ -20,7 +20,7 @@ test.describe('no screen scrolls sideways', () => {
 test('the top bar and the tab bar fit at every width from 320 to 430px with their longest contents', async ({ page }) => {
   // A three-digit streak that still needs today's swipe, and a two-digit portfolio count.
   await open(page, { progress: progress({ matches: matchesWith(BUILDING_IDS.slice(0, 10)), streak: { count: 365, lastDay: YESTERDAY } }) })
-  await page.getByText('365-day').waitFor()
+  await page.getByText('365-day', { exact: true }).waitFor()
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('button')).toHaveText(['Swipe', 'Portfolio 10', 'Leaderboards', 'You'])
   const sweep = async (view: string) => {
     for (let width = 320; width <= 430; width++) {
@@ -33,6 +33,31 @@ test('the top bar and the tab bar fit at every width from 320 to 430px with thei
   await sweep('portfolio')
   await tab(page, 'You').click()
   await sweep('You')
+})
+
+test('the deck fits the narrowest phone even before the web fonts have loaded', async ({ page }) => {
+  // On a slow connection the page shows its fallback fonts first, and those are wider.
+  await page.route(/\.woff2$/, (route) => route.abort())
+  await page.setViewportSize({ width: 320, height: 568 })
+  await open(page, { progress: progress({ streak: { count: 128, lastDay: YESTERDAY } }) })
+  await page.getByRole('button', { name: /^Approve / }).waitFor()
+  await expectFitsWidth(page, 'the deck with fallback fonts')
+})
+
+test('a card flying off the side does not make the page scroll sideways', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, timezoneId: 'America/Los_Angeles', locale: 'en-US', reducedMotion: 'no-preference', serviceWorkers: 'block' })
+  const page = await context.newPage()
+  await open(page)
+  const top = page.locator('.slot-top')
+  const first = await top.getAttribute('class')
+  expect(first).toBeTruthy()
+  await page.getByRole('button', { name: /^Approve / }).click()
+  // Part-way through its flight the card is past the right edge, and the page is no wider.
+  await expect.poll(async () => ((await top.boundingBox())?.x ?? 0) > 200 || (await page.getByText(/^Building 2 of/).count()) > 0).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await expect(page.getByText(/^Building 2 of/)).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await context.close()
 })
 
 test('the tab bar stays at the bottom of the screen on a long page', async ({ page }) => {

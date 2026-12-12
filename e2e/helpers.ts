@@ -231,6 +231,8 @@ export async function mockTeamStats(page: Page, onTeam: boolean, reply: (period:
  * the parts of the bar that must always show (the approvals count and the streak length) are cut off.
  */
 export async function expectFitsWidth(page: Page, what: string) {
+  // Measure the real layout: before the web fonts arrive the fallback fonts are wider.
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
   const m = await page.evaluate(() => {
     const bar = document.querySelector('.topbar')
     const clipped = [...document.querySelectorAll('.status-main')].filter((el) => {
@@ -246,16 +248,31 @@ export async function expectFitsWidth(page: Page, what: string) {
         return r.left < box.left - 0.5 || r.right > box.right + 0.5
       })
     })
+    // Anything drawn past the screen's edges. The page itself can't scroll sideways (.app clips),
+    // so this is what catches content that would be cut off.
+    const scrollsSideways = (el: Element) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowX)
+    const cutOff = [...document.querySelectorAll<HTMLElement>('.app *')].filter((el) => {
+      if (!(el instanceof HTMLElement)) return false // not the insides of drawings
+      const r = el.getBoundingClientRect()
+      if (r.width === 0 || r.height === 0) return false
+      if (r.left >= -0.5 && r.right <= window.innerWidth + 0.5) return false
+      if (el.closest('.visually-hidden, .slot-next, .confetti')) return false
+      if (getComputedStyle(el).opacity === '0') return false // the deck's stamps before a drag
+      for (let p = el.parentElement; p; p = p.parentElement) if (scrollsSideways(p)) return false // a row meant to scroll
+      return true
+    })
     return {
       view: window.innerWidth,
       page: document.documentElement.scrollWidth,
       barOverflow: bar ? bar.scrollWidth - bar.clientWidth : 0,
       clipped: clipped.map((el) => el.textContent),
       crowded: crowded.map((el) => el.textContent),
+      cutOff: cutOff.map((el) => `${el.tagName.toLowerCase()}.${el.className} "${(el.textContent ?? '').trim().slice(0, 30)}"`),
     }
   })
   expect(m.page, `${what}: the page is wider than the ${m.view}px screen`).toBeLessThanOrEqual(m.view)
   expect(m.barOverflow, `${what}: the top bar's contents are wider than the bar at ${m.view}px`).toBeLessThanOrEqual(0)
   expect(m.clipped, `${what}: cut off in the top bar at ${m.view}px`).toEqual([])
   expect(m.crowded, `${what}: too wide for its tab at ${m.view}px`).toEqual([])
+  expect(m.cutOff, `${what}: drawn past the edge of the ${m.view}px screen`).toEqual([])
 }

@@ -1,8 +1,67 @@
 import { useEffect, useState } from 'react'
-import { DAILY_SEEN, formatCountdown, msUntilReset, type DayEnd } from '../game/game'
+import type { Building } from '../data/schema'
+import { DAILY_SEEN, formatCountdown, msUntilReset, type DayEnd, type DaySummary } from '../game/game'
+import { Facade } from './Facade'
+
+/** How many of today's matches get a picture before the rest are counted as "+3". */
+const MATCHES_SHOWN = 5
+
+interface TodayProps {
+  /** What the player did today. */
+  summary: DaySummary
+  buildings: readonly Building[]
+  /** The streak including today, or 0 when there is none or today hasn't counted towards it yet. */
+  streak: number
+  onOpen: (b: Building) => void
+}
+
+/** Today's numbers, the buildings matched today, and the streak. */
+function Today({ summary, buildings, streak, onOpen }: TodayProps) {
+  const matched = summary.matched.flatMap((id) => buildings.find((b) => b.id === id) ?? [])
+  const more = matched.length - MATCHES_SHOWN
+  return (
+    <>
+      <section className="day" aria-labelledby="day-title">
+        <h2 id="day-title" className="day-title">Today</h2>
+        <dl className="stat-strip day-stats">
+          <div><dt>approved</dt><dd>{summary.approved}</dd></div>
+          <div><dt>denied</dt><dd>{summary.denied}</dd></div>
+          <div><dt>{matched.length === 1 ? 'match' : 'matches'}</dt><dd>{matched.length}</dd></div>
+        </dl>
+        {matched.length > 0 && (
+          <ul className="day-matches" aria-label="Today's matches">
+            {matched.slice(0, MATCHES_SHOWN).map((b) => (
+              <li key={b.id}>
+                <button type="button" className="day-match" data-land-use={b.landUse} onClick={() => onOpen(b)} aria-label={b.name}>
+                  <Facade building={b} />
+                </button>
+              </li>
+            ))}
+            {more > 0 && <li className="day-more">+{more}<span className="visually-hidden"> more</span></li>}
+          </ul>
+        )}
+      </section>
+      {streak > 0 && (
+        <p className="day-streak">
+          <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 .8c.4 2.3 2 3.4 3.2 5A4.6 4.6 0 0 1 6 13.2a4.6 4.6 0 0 1-3.2-7.9c.2 1.3.8 2 1.6 2.4C4 5.5 4.6 2.6 6 .8Z" /></svg>
+          <span><strong>{streak}-day streak.</strong> Swipe tomorrow to make it {streak + 1}.</span>
+        </p>
+      )}
+    </>
+  )
+}
+
+function Actions({ onPortfolio, onLeaderboards }: { onPortfolio: () => void; onLeaderboards?: () => void }) {
+  return (
+    <div className="empty-actions">
+      <button type="button" className="btn btn-primary" onClick={onPortfolio}>See your portfolio</button>
+      {onLeaderboards && <button type="button" className="text-button" onClick={onLeaderboards}>See the leaderboards</button>}
+    </div>
+  )
+}
 
 /** Shown when today's swiping is over: out of approvals, or shown the daily number of buildings. */
-export function DayOver({ reason, approvalsLeft, now, onPortfolio, onLeaderboards }: {
+export function DayOver({ reason, approvalsLeft, now, onPortfolio, onLeaderboards, ...today }: TodayProps & {
   reason: DayEnd
   approvalsLeft: number
   now: () => Date
@@ -17,7 +76,8 @@ export function DayOver({ reason, approvalsLeft, now, onPortfolio, onLeaderboard
   }, [now])
   const countdown = <strong>{formatCountdown(left)}</strong>
   return (
-    <section className="empty">
+    <section className="empty day-over">
+      <span className="closed-stamp" aria-hidden="true">Closed for today</span>
       {reason === 'out-of-approvals' ? (
         <>
           <h1 className="empty-big">That's all your approvals for today</h1>
@@ -32,23 +92,20 @@ export function DayOver({ reason, approvalsLeft, now, onPortfolio, onLeaderboard
           </p>
         </>
       )}
-      <div className="empty-actions">
-        <button type="button" className="btn btn-primary" onClick={onPortfolio}>See your portfolio</button>
-        {onLeaderboards && <button type="button" className="btn" onClick={onLeaderboards}>See the leaderboards</button>}
-      </div>
+      <Today {...today} />
+      <Actions onPortfolio={onPortfolio} onLeaderboards={onLeaderboards} />
     </section>
   )
 }
 
-export function AllCaughtUp({ onPortfolio, onLeaderboards }: { onPortfolio: () => void; onLeaderboards?: () => void }) {
+export function AllCaughtUp({ onPortfolio, onLeaderboards, ...today }: TodayProps & { onPortfolio: () => void; onLeaderboards?: () => void }) {
   return (
-    <section className="empty">
+    <section className="empty day-over">
+      <span className="closed-stamp" aria-hidden="true">Closed for today</span>
       <h1 className="empty-big">You've seen every building for today</h1>
       <p className="empty-text">Buildings you didn't match with come back tomorrow, and new ones get added as BuildSD covers them.</p>
-      <div className="empty-actions">
-        <button type="button" className="btn btn-primary" onClick={onPortfolio}>See your portfolio</button>
-        {onLeaderboards && <button type="button" className="btn" onClick={onLeaderboards}>See the leaderboards</button>}
-      </div>
+      <Today {...today} />
+      <Actions onPortfolio={onPortfolio} onLeaderboards={onLeaderboards} />
     </section>
   )
 }

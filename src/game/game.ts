@@ -118,6 +118,24 @@ export function dayEnd(state: GameState, now: Date): DayEnd | null {
   return null
 }
 
+export interface DaySummary {
+  approved: number
+  denied: number
+  /** Ids of the buildings matched today, oldest first. */
+  matched: string[]
+}
+
+/** What the player did today, for the end-of-day screen. */
+export function daySummary(state: GameState, now: Date): DaySummary {
+  const today = rollover(state, now)
+  const approved = approvedToday(today).length
+  return {
+    approved,
+    denied: Math.max(0, today.seenToday.length - approved),
+    matched: state.matches.filter((m) => dayKey(new Date(m.at)) === today.day).map((m) => m.id),
+  }
+}
+
 export function isMatched(state: GameState, id: string): boolean {
   return state.matches.some((m) => m.id === id)
 }

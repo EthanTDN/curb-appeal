@@ -151,6 +151,18 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: 'out of approvals, after a good day',
+    go: async (page) => {
+      // Seven matches made this morning (two more than get a picture), on a long streak.
+      const matches = BUILDING_IDS.slice(0, 7).map((id) => ({ id, at: `${TODAY}T17:30:00.000Z` }))
+      await open(page, {
+        progress: progress({ swipesToday: 10, seenToday: BUILDING_IDS.slice(0, 10), approvedToday: BUILDING_IDS.slice(0, 10), matches, totals: { approved: 10, denied: 0 }, streak: { count: 128, lastDay: TODAY } }),
+      })
+      await expect(page.getByRole('list', { name: "Today's matches" }).getByRole('button')).toHaveCount(5)
+      await expect(page.getByText('128-day streak.')).toBeVisible()
+    },
+  },
+  {
     name: "seen today's buildings",
     go: async (page) => {
       await open(page, { progress: progress({ swipesToday: 40, seenToday: fortyShown, approvedToday: fortyShown.slice(0, 1) }) })

@@ -107,7 +107,8 @@ test('swipes are sent to the API in batches, and when the app is hidden', async 
   expect(batches[1].device).toBe(batches[0].device)
   expect(batches[1].events).toHaveLength(1)
   expect(batches[1].events[0].direction).toBe('approve')
-  expect(await page.evaluate(() => localStorage.getItem('curb-appeal:outbox'))).toBeNull()
+  // The app forgets the batch once the API's reply has arrived, a moment after the request.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('curb-appeal:outbox'))).toBeNull()
 })
 
 test('swipes wait on the device while the API is unreachable, and go out at the next launch', async ({ page }) => {

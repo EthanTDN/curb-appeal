@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
 import {
-  DAILY_APPROVALS, DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, dayKey, deck, extendStreak, formatCountdown, msUntilReset,
+  DAILY_APPROVALS, DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, dayKey, daySummary, deck, extendStreak, formatCountdown, msUntilReset,
   newState, previousDay, rollover, seenLeft, streakDoneToday, swipe, type GameState,
 } from './game'
 import { seededRandom } from './random'
@@ -179,6 +179,28 @@ describe('matching', () => {
     let s = must(swipe(newState(morning), buildings[0], 'approve', morning, never))
     s = must(swipe(s, buildings[1], 'deny', morning))
     expect(s.totals).toEqual({ approved: 1, denied: 1 })
+  })
+})
+
+describe('the day so far', () => {
+  it('counts today\'s approvals and denials, and lists the buildings matched today', () => {
+    let state = newState(morning)
+    state = must(swipe(state, buildings[0], 'approve', at('2026-12-12T09:01:00'), always))
+    state = must(swipe(state, buildings[1], 'deny', at('2026-12-12T09:02:00'), always))
+    state = must(swipe(state, buildings[2], 'approve', at('2026-12-12T09:03:00'), never))
+    state = must(swipe(state, buildings[3], 'approve', at('2026-12-12T23:59:00'), always))
+    expect(daySummary(state, at('2026-12-12T23:59:30'))).toEqual({ approved: 3, denied: 1, matched: [buildings[0].id, buildings[3].id] })
+  })
+
+  it('starts again at midnight: yesterday\'s matches stay in the portfolio but not in today', () => {
+    const state = must(swipe(newState(morning), buildings[0], 'approve', at('2026-12-12T23:59:00'), always))
+    expect(state.matches).toHaveLength(1)
+    expect(daySummary(state, at('2026-12-13T00:00:30'))).toEqual({ approved: 0, denied: 0, matched: [] })
+  })
+
+  it('treats a save from before approvals were recorded as all approvals, and ignores a bad date', () => {
+    const old: GameState = { version: 1, day: '2026-12-12', swipesToday: 2, seenToday: ['a', 'b'], matches: [{ id: 'a', at: 'not a date' }], totals: { approved: 2, denied: 0 } }
+    expect(daySummary(old, morning)).toEqual({ approved: 2, denied: 0, matched: [] })
   })
 })
 

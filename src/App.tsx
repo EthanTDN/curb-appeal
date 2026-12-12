@@ -8,7 +8,7 @@ import { useTeamAccess } from './api/useTeamAccess'
 import type { AuthService } from './auth/auth'
 import { useAccount } from './auth/useAccount'
 import type { Building } from './data/schema'
-import { DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, deck, isMatched, newState, rollover, seenLeft, streakDoneToday, swipe, type Direction, type GameState } from './game/game'
+import { DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, daySummary, deck, isMatched, newState, rollover, seenLeft, streakDoneToday, swipe, type Direction, type GameState } from './game/game'
 import { isTheirType, matchChance } from './game/fit'
 import { mergeProgress } from './game/merge'
 import { matchedBuildings } from './game/portfolio'
@@ -143,6 +143,9 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     go('portfolio')
   }
   const goLeaderboards = leaderboards ? () => go('leaderboards') : undefined
+  // For the end-of-day screens.
+  // The streak line promises tomorrow, so it only shows once today's swipe has kept the streak.
+  const today = { summary: daySummary(state, now()), buildings, streak: streakSafe ? streak : 0, onOpen: setProfile }
   const signedOut = account.state.status !== 'off' && account.state.status !== 'signed-in'
   // The team page is reached from the You page, so that tab stays lit while it shows.
   const tab: Tab = view === 'team' ? 'you' : view
@@ -213,9 +216,9 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             onSignIn={signedOut ? openAccount : undefined}
           />
         ) : end ? (
-          <DayOver reason={end} approvalsLeft={left} now={now} onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} />
+          <DayOver reason={end} approvalsLeft={left} now={now} onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} {...today} />
         ) : cards.length === 0 ? (
-          <AllCaughtUp onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} />
+          <AllCaughtUp onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} {...today} />
         ) : (
           <Deck
             cards={cards}

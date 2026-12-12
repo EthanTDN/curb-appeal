@@ -317,3 +317,11 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Main script: 96.4 kB gzipped before, 93.9 kB after (budget 100 kB). Measured with the build's source map: react-dom is about 206 kB of the script's 299 kB before compression, the app's own code about 80 kB.
 - The new files are in the service worker's install list, so they work offline from the first visit. e2e/offline.spec.ts shares a match with the network off and gets its image.
 - DEPLOY.md notes which code loads on demand.
+
+## 2026-12-12: T057 End-of-day screens that sum up the day
+- src/game/game.ts: daySummary() gives today's approvals, denials and the buildings matched today. It starts again at midnight, and a save from before approvals were recorded counts every swipe as an approval.
+- The three end-of-day screens now show a 'Closed for today' stamp, today's figures, pictures of up to five of today's matches (each opens that building's profile; the rest are counted as '+N'), and the streak with what tomorrow makes it. The streak line only shows once today's swipe has kept the streak.
+- 'See the leaderboards' is a quiet link under the main button, so the screen fits a 360x640 phone without scrolling. On a 320x568 phone it scrolls a little.
+- e2e/screens.ts: a day that ends with seven matches and a 128-day streak.
+- Found while running the checks: on a 320px screen the deck was 17px too wide until the web fonts loaded (the fallback fonts are wider), and a card flying off the side made the page briefly wider. The page now clips sideways overflow, the stamps scale with the screen, and the three action buttons tighten up under 340px. The layout check waits for fonts, looks for anything drawn past the screen's edges, and has a case with the fonts blocked.
+- A check on sending swipes read the saved batch a moment too early; it now waits for the app to clear it.

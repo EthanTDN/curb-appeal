@@ -291,6 +291,49 @@ describe('limits', () => {
     expect(screen.getByText(whole('0 approvals left'))).toBeInTheDocument()
   })
 
+  it("sums up the day when it ends: approvals, denials, today's matches and the streak", async () => {
+    // Every approval matches here, so the day ends with ten matches after two denials.
+    const { user } = setup({ rand: always })
+    await user.keyboard('{ArrowLeft}{ArrowLeft}')
+    const leftAfterDenials = buildings.length - 2
+    for (let i = 0; i < Math.min(DAILY_APPROVALS, leftAfterDenials); i++) {
+      await user.click(screen.getByRole('button', { name: /^Approve / }))
+      await user.click(screen.getByRole('button', { name: 'Keep swiping' }))
+    }
+    const today = within(screen.getByRole('region', { name: 'Today' }))
+    const figure = (label: string) => within(today.getByText(label, { selector: 'dt' }).parentElement!).getByRole('definition')
+    expect(figure('approved')).toHaveTextContent(String(leftAfterDenials))
+    expect(figure('denied')).toHaveTextContent('2')
+    expect(figure('matches')).toHaveTextContent(String(leftAfterDenials))
+    // Five of today's matches get a picture; the rest are counted.
+    const matches = within(today.getByRole('list', { name: "Today's matches" }))
+    expect(matches.getAllByRole('button')).toHaveLength(5)
+    expect(matches.getByText(`+${leftAfterDenials - 5}`)).toBeInTheDocument()
+    expect(screen.getByText('1-day streak.')).toBeInTheDocument()
+    expect(screen.getByText(/Swipe tomorrow to make it 2\./)).toBeInTheDocument()
+
+    // A match's picture opens that building's profile.
+    await user.click(matches.getByRole('button', { name: order[2].name }))
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: order[2].name })).toBeInTheDocument()
+  })
+
+  it("doesn't promise tomorrow's streak when there was nothing left to swipe today", () => {
+    // Every building is already matched, so today can't count towards yesterday's streak.
+    const state = { ...newState(fixed), matches: buildings.map((b) => ({ id: b.id, at: '2026-12-10T18:00:00.000Z' })), streak: { count: 4, lastDay: '2026-12-11' } }
+    setup({ storage: memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify(state) }) })
+    expect(screen.getByRole('heading', { name: "You've seen every building for today" })).toBeInTheDocument()
+    expect(screen.queryByText(/Swipe tomorrow/)).not.toBeInTheDocument()
+  })
+
+  it('has no pictures or streak line on a day with no matches and no streak', () => {
+    const ids = order.slice(0, DAILY_APPROVALS).map((b) => b.id)
+    const state = { ...newState(fixed), seenToday: ids, approvedToday: ids, swipesToday: ids.length }
+    setup({ storage: memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify(state) }) })
+    expect(screen.getByRole('region', { name: 'Today' })).toHaveTextContent('approved10denied0matches0')
+    expect(screen.queryByRole('list', { name: "Today's matches" })).not.toBeInTheDocument()
+    expect(screen.queryByText(/streak\./)).not.toBeInTheDocument()
+  })
+
   it('ends the day after the daily number of buildings, and says how many approvals went unused', async () => {
     const { user } = setup({ list: lots(DAILY_SEEN + 10) })
     await user.keyboard('{ArrowRight}')
