@@ -394,3 +394,14 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - src/registerServiceWorker.ts now catches that. Unit tests cover it (and fail without the fix).
 - e2e/sandbox.spec.ts plays intro, deny, undo, full profile, approve and the portfolio tab inside such a frame and fails on any uncaught error. It leaves service workers on in the test browser, since the other checks' 'block' setting hides the real refusal. Checked that it fails without the fix; 12 of 12 runs pass with it.
 - Storage and address changes were already handled: nothing is remembered and the address doesn't follow the open profile, but the game plays.
+
+## 2026-12-12: T061 Room in the main script, and two phone fixes
+- The Portfolio, Leaderboards and You pages now load on demand (src/components/lazyPage.tsx), like the team page already did.
+  The main script drops from 97.5 kB to 92.8 kB gzipped, against the 100 kB budget.
+- The game fetches those pages 800 ms after the deck appears, so a tab still opens without a wait. Offline play still works:
+  the browser check now opens Portfolio and You with the network off.
+- If a page can't be fetched, the player sees 'Couldn't load this page' with Try again, then 'Reload the game' on a second failure.
+- Phone fixes: touch-action: manipulation stops double-tap zoom on fast taps; text-size-adjust: 100% stops iOS enlarging text in
+  landscape; mobile-web-app-capable added for Android home-screen installs.
+- Tests that render <App> preload the pages first (preloadPages). Two layout checks now wait for the page before measuring it.
+- Not checked on a real phone.

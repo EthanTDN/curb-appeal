@@ -120,3 +120,5 @@
   Done when: in a wide window with a mouse, the Deny and Approve buttons each show the arrow key that does the same thing, phones and touch tablets never see the hints, the hints are not part of the buttons' accessible names, and a browser check covers both sizes and that the key works.
 - [x] T060: Play inside a sandboxed frame
   Done when: the game starts and plays in a frame that refuses storage, service workers and address changes (embedded previews work like this) with no uncaught error, there is a unit test for the service-worker registration, and a real-browser check plays a few swipes inside such a frame.
+- [x] T061: Room in the main script, and two phone fixes
+  Done when: the pages behind the Portfolio, Leaderboards and You tabs load on demand and are fetched as soon as the deck is up (so a tab still opens at once, and they work offline), a page whose code can't be fetched says so and offers to try again instead of taking the app down, the main script is at least 4 kB (gzipped) under where it was, tapping Deny or Approve twice quickly can't zoom the page on a phone, and all of it is covered by tests.

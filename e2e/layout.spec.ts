@@ -30,8 +30,10 @@ test('the top bar and the tab bar fit at every width from 320 to 430px with thei
   }
   await sweep('swiping')
   await tab(page, 'Portfolio').click()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await sweep('portfolio')
   await tab(page, 'You').click()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await sweep('You')
 })
 
@@ -63,6 +65,8 @@ test('a card flying off the side does not make the page scroll sideways', async 
 test('the tab bar stays at the bottom of the screen on a long page', async ({ page }) => {
   await open(page, { progress: progress({ matches: matchesWith(BUILDING_IDS) }) })
   await tab(page, 'Portfolio').click()
+  // The page's code loads on demand, so wait for the page itself before measuring it.
+  await expect(page.getByRole('heading', { name: 'Your portfolio' })).toBeVisible()
   const bottomGap = () =>
     page.evaluate(() => Math.round(window.innerHeight - document.querySelector('.tabbar')!.getBoundingClientRect().bottom))
   expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight), 'the page is long enough to scroll').toBe(true)

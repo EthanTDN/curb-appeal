@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import App from '../App'
+import App, { preloadPages } from '../App'
 import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
 import { SIGNED_IN_HINT } from '../auth/auth'
@@ -11,6 +11,11 @@ import { INTRO_KEY, STORAGE_KEY, memoryStorage } from '../game/storage'
 import { fakeAuth } from '../test/fakeAuth'
 import type { ProgressSync, SyncOutcome } from './sync'
 import { REFRESH_AFTER_MS, RETRY_AFTER_MS, SAVE_AFTER_MS } from './useProgressSync'
+
+// The Leaderboards and You pages load on demand; with their code in hand they render at once.
+beforeAll(async () => {
+  await preloadPages()
+})
 
 const buildings = raw as Building[]
 const [first, second, third] = buildings

@@ -1,15 +1,20 @@
 // Automated accessibility checks (axe) for the main screens.
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import raw from './data/buildings.json'
 import type { Building } from './data/schema'
-import App from './App'
+import App, { preloadPages } from './App'
 import type { AccountUser, AuthService } from './auth/auth'
 import { deck, newState } from './game/game'
 import { PROFILE_KEY } from './game/profile'
 import { INTRO_KEY, STORAGE_KEY, memoryStorage } from './game/storage'
 import { axeProblems } from './test/axe'
+
+// The Leaderboards and You pages load on demand; with their code in hand they render at once.
+beforeAll(async () => {
+  await preloadPages()
+})
 
 const buildings = raw as Building[]
 const fixed = new Date('2026-12-12T09:00:00')

@@ -316,6 +316,15 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: 'a page failed to load',
+    go: async (page) => {
+      await page.route(/assets\/YouPage-[\w-]+\.js$/, (route) => route.abort())
+      await open(page)
+      await tab(page, 'You').click()
+      await expect(page.getByRole('heading', { name: "Couldn't load this page" })).toBeVisible()
+    },
+  },
+  {
     name: 'building list failed to load',
     go: async (page) => {
       await page.route(/buildings-[\w-]+\.json$/, (route) => route.abort())

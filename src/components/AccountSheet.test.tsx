@@ -1,12 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import App from '../App'
+import App, { preloadPages } from '../App'
 import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
 import { SIGNED_IN_HINT, type AuthService } from '../auth/auth'
 import { INTRO_KEY, memoryStorage } from '../game/storage'
 import { fakeAuth } from '../test/fakeAuth'
+
+// The Leaderboards and You pages load on demand; with their code in hand they render at once.
+beforeAll(async () => {
+  await preloadPages()
+})
 
 const buildings = raw as Building[]
 

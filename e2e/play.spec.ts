@@ -132,6 +132,49 @@ test('a denial can be undone once a day, and the building comes back to be decid
   await expect(undo).toHaveCount(0)
 })
 
+test('the pages behind the tabs are fetched once the deck is up, so a tab opens without a wait', async ({ page }) => {
+  const fetched = new Set<string>()
+  page.on('response', (r) => {
+    const name = r.url().match(/assets\/(Portfolio|YouPage|Leaderboards)-[\w-]+\.js$/)?.[1]
+    if (name && r.ok()) fetched.add(name)
+  })
+  await mockLeaderboards(page)
+  await open(page)
+  await expect(page.getByRole('button', { name: approve })).toBeVisible()
+  // Nobody has tapped a tab yet.
+  await expect.poll(() => [...fetched].sort()).toEqual(['Leaderboards', 'Portfolio', 'YouPage'])
+
+  // With its code in hand a page is on screen the moment its tab is tapped.
+  await page.evaluate(() => {
+    const seen: string[] = []
+    new MutationObserver(() => {
+      if (document.querySelector('.main > .loading')) seen.push('loading')
+    }).observe(document.body, { childList: true, subtree: true })
+    ;(window as unknown as { loadingSeen: string[] }).loadingSeen = seen
+  })
+  await tab(page, 'You').click()
+  await expect(page.getByRole('heading', { name: 'You', exact: true })).toBeVisible()
+  await tab(page, 'Portfolio').click()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { loadingSeen: string[] }).loadingSeen)).toEqual([])
+})
+
+test("a page that can't be fetched says so, and loads on a second try", async ({ page }) => {
+  let blocked = true
+  await page.route(/assets\/YouPage-[\w-]+\.js$/, (route) => (blocked ? route.abort() : route.continue()))
+  await open(page)
+  await tab(page, 'You').click()
+  await expect(page.getByRole('heading', { name: "Couldn't load this page" })).toBeVisible()
+  // The rest of the game is untouched.
+  await tab(page, 'Swipe').click()
+  await expect(page.getByRole('button', { name: approve })).toBeVisible()
+
+  blocked = false
+  await tab(page, 'You').click()
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('heading', { name: 'You', exact: true })).toBeVisible()
+})
+
 test('a failed download of the building list can be retried', async ({ page }) => {
   await page.route(/buildings-[\w-]+\.json$/, (route) => route.abort())
   await open(page)

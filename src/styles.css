@@ -37,6 +37,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Phones: tapping Deny or Approve twice quickly must not zoom the page, and turning the phone
+   sideways must not blow the text up. */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; overscroll-behavior: none; }
 button { font: inherit; color: inherit; cursor: pointer; }

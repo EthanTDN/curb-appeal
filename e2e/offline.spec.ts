@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { open } from './helpers'
+import { open, tab } from './helpers'
 
 test.use({ serviceWorkers: 'allow' })
 
@@ -28,6 +28,13 @@ test('loads without internet after the first visit', async ({ page, context }) =
   await page.reload()
   await expect(page.getByRole('button', { name: /^Approve / })).toBeVisible()
   await expect(page.getByText(/^Building 1 of \d+ today/)).toBeVisible()
+
+  // The pages behind the tabs load on demand, so they have to be in the offline cache too.
+  await tab(page, 'Portfolio').click()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await tab(page, 'You').click()
+  await expect(page.getByRole('heading', { name: 'You', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: "Couldn't load this page" })).toHaveCount(0)
 })
 
 test('code that loads on demand still works without internet', async ({ page, context }) => {

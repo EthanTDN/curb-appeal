@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import raw from './data/buildings.json'
 import type { Building } from './data/schema'
-import App from './App'
+import App, { preloadPages } from './App'
 import type { LoadLeaderboard } from './api/leaderboard'
 import type { SwipeSender } from './api/sender'
 import { buildingOfTheDay } from './game/featured'
@@ -12,6 +12,11 @@ import { INTRO_KEY, STORAGE_KEY, memoryStorage, type KeyValue } from './game/sto
 import type { Address } from './share/link'
 import { fakeAudio } from './sound/fakeAudio'
 import { SOUND_KEY, createSoundPlayer, type SoundPlayer } from './sound/player'
+
+// The Leaderboards and You pages load on demand; with their code in hand they render at once.
+beforeAll(async () => {
+  await preloadPages()
+})
 
 const buildings = raw as Building[]
 const fixed = new Date('2026-12-12T09:00:00')

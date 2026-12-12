@@ -17,6 +17,6 @@ const fontBytes = fonts.reduce((sum, f) => sum + readFileSync(`dist/assets/${f}`
 const kb = (n) => `${(n / 1000).toFixed(1)} kB`
 console.log(`main script: ${kb(size)} gzipped (budget ${kb(BUDGET)}); fonts: ${fonts.length} files, ${kb(fontBytes)}`)
 if (size > BUDGET) {
-  console.error(`check-size: the main script is ${kb(size - BUDGET)} over budget. Load rarely used pages on demand (see how auth/firebase.ts is loaded) or drop a dependency.`)
+  console.error(`check-size: the main script is ${kb(size - BUDGET)} over budget. Load rarely used pages on demand (lazyPage in src/components/lazyPage.tsx, as App.tsx does for the tabs) or drop a dependency.`)
   process.exit(1)
 }

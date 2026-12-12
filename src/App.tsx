@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { LoadLeaderboard } from './api/leaderboard'
 import type { SwipeSender } from './api/sender'
 import type { ProgressSync, SyncOutcome } from './api/sync'
@@ -24,15 +24,23 @@ import { AccountSheet } from './components/AccountSheet'
 import { Deck } from './components/Deck'
 import { AllCaughtUp, DayOver } from './components/EmptyStates'
 import { Intro } from './components/Intro'
-import { Leaderboards } from './components/Leaderboards'
+import { lazyPage } from './components/lazyPage'
 import { MatchScreen } from './components/MatchScreen'
-import { Portfolio } from './components/Portfolio'
 import { ProfileSheet } from './components/ProfileSheet'
 import { TabBar, type Tab } from './components/TabBar'
-import { YouPage } from './components/YouPage'
 
-// Only BuildSD's team ever opens this page, so it loads on demand.
-const TeamStats = lazy(() => import('./components/TeamStats').then((m) => ({ default: m.TeamStats })))
+// The pages behind the other tabs load on demand, so the deck can start with less to download.
+// They are fetched as soon as the deck is up (see the effect in App), so a tab opens at once.
+const Leaderboards = lazyPage(() => import('./components/Leaderboards').then((m) => m.Leaderboards))
+const YouPage = lazyPage(() => import('./components/YouPage').then((m) => m.YouPage))
+const Portfolio = lazyPage(() => import('./components/Portfolio').then((m) => m.Portfolio))
+// Only BuildSD's team ever opens this page, so it waits until it's asked for.
+const TeamStats = lazyPage(() => import('./components/TeamStats').then((m) => m.TeamStats))
+
+/** Fetches the on-demand pages every player can reach. Tests await it so those pages render at once. */
+export const preloadPages = (leaderboards = true) => Promise.all([Portfolio.preload(), YouPage.preload(), leaderboards ? Leaderboards.preload() : undefined])
+/** How long after the deck appears the other pages are fetched. */
+const PRELOAD_AFTER_MS = 800
 
 interface Props {
   buildings: Building[]
@@ -115,6 +123,13 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   const getState = useCallback(() => latest.current, [])
   const getProfile = useCallback(() => localRecord(kv), [kv])
   const saved = useProgressSync({ sync: progressSync, uid, getState, getProfile, apply: applySync })
+
+  // Once the deck is on screen, fetch the pages behind the other tabs.
+  const hasLeaderboards = !!leaderboards
+  useEffect(() => {
+    const timer = window.setTimeout(() => void preloadPages(hasLeaderboards), PRELOAD_AFTER_MS)
+    return () => window.clearTimeout(timer)
+  }, [hasLeaderboards])
 
   const left = approvalsLeft(state, now())
   const end = dayEnd(state, now())
@@ -228,6 +243,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
       </header>
 
       <main className="main">
+        <Suspense fallback={<p className="loading" role="status">Loading…</p>}>
         {view === 'leaderboards' && leaderboards ? (
           <Leaderboards load={leaderboards} buildings={buildings} onOpen={setProfile} onBack={() => go('swipe')} linkTo={linkTo} />
         ) : view === 'team' && teamStats && onTeam ? (
@@ -284,6 +300,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             hint={state.totals.approved + state.totals.denied === 0 && !intro && !profile}
           />
         )}
+        </Suspense>
       </main>
 
       <TabBar current={tab} onGo={go} matchCount={matchCount} leaderboards={!!leaderboards} avatar={player?.avatar} />
