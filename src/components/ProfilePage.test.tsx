@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import App from '../App'
+import { PROFILE_KEY, loadProfile, type PlayerProfile } from '../game/profile'
+import { INTRO_KEY, memoryStorage, type KeyValue } from '../game/storage'
+
+const now = () => new Date('2026-12-12T09:00:00')
+
+function setup(storage: KeyValue = memoryStorage({ [INTRO_KEY]: '1' })) {
+  const user = userEvent.setup()
+  const utils = render(<App storage={storage} now={now} rand={() => 0.999} auth={null} />)
+  return { user, storage, ...utils }
+}
+
+const saved: PlayerProfile = {
+  version: 1,
+  name: 'Swipe Fan',
+  avatar: 'trolley',
+  answers: [
+    { prompt: 'ideal-neighborhood', answer: 'trolley-line' },
+    { prompt: 'dealbreaker', answer: 'blank-walls' },
+    { prompt: 'love-language', answer: 'bike-lanes' },
+  ],
+  lookingFor: { types: ['mixed-use'], heights: ['mid'], stages: [], extras: ['affordable-homes'] },
+}
+const withProfile = () => memoryStorage({ [INTRO_KEY]: '1', [PROFILE_KEY]: JSON.stringify(saved) })
+const slot = (n: number) => screen.getByRole('group', { name: `Prompt ${n} of 3` })
+
+describe('profile page', () => {
+  it('makes a profile from the top bar and keeps it after a reload', async () => {
+    const { user, storage, unmount } = setup()
+    await user.click(screen.getByRole('button', { name: 'Make your profile' }))
+    expect(screen.getByRole('heading', { name: 'Make your dating profile' })).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/Name/), 'Swipe Fan')
+    await user.click(screen.getByRole('radio', { name: 'Trolley' }))
+    await user.click(within(slot(1)).getByRole('radio', { name: 'Right on the trolley line' }))
+    await user.click(within(slot(2)).getByRole('radio', { name: 'A blank wall facing the street' }))
+    await user.click(within(slot(3)).getByRole('radio', { name: 'Protected bike lanes' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Mixed-use' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Mid-rise (5–11)' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Includes affordable homes' }))
+    await user.click(screen.getByRole('button', { name: 'Save profile' }))
+
+    expect(screen.getByRole('heading', { name: 'Swipe Fan' })).toBeInTheDocument()
+    expect(screen.getByText('Right on the trolley line')).toBeInTheDocument()
+    const tags = within(screen.getByRole('list')).getAllByRole('listitem').map((li) => li.textContent)
+    expect(tags).toEqual(['Mixed-use', 'Mid-rise', 'Affordable homes'])
+    expect(loadProfile(storage)).toEqual(saved)
+    expect(screen.getByRole('button', { name: 'Your profile' })).toBeInTheDocument()
+
+    unmount()
+    setup(storage)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Your profile' }))
+    expect(screen.getByRole('heading', { name: 'Swipe Fan' })).toBeInTheDocument()
+  })
+
+  it('asks for all three answers before saving', async () => {
+    const { user, storage } = setup()
+    await user.click(screen.getByRole('button', { name: 'Make your profile' }))
+    await user.click(within(slot(1)).getByRole('radio', { name: 'Right on the trolley line' }))
+    await user.click(screen.getByRole('button', { name: 'Save profile' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Pick an answer for each of your three prompts.')
+    expect(within(slot(2)).getAllByRole('radio')[0]).toHaveFocus()
+    expect(loadProfile(storage)).toBeNull()
+  })
+
+  it('never offers the same prompt twice, and a new prompt clears the old answer', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Make your profile' }))
+    const question1 = within(slot(1)).getByRole('combobox', { name: 'Prompt 1 question' })
+    const options1 = within(question1).getAllByRole('option').map((o) => o.textContent)
+    expect(options1).not.toContain('Dealbreaker…')
+    expect(options1).toContain('My perfect Sunday…')
+
+    await user.click(within(slot(1)).getByRole('radio', { name: 'Right on the trolley line' }))
+    await user.selectOptions(question1, 'My perfect Sunday…')
+    expect(within(slot(1)).getByRole('radio', { name: 'Beach, burrito, nap' })).not.toBeChecked()
+    expect(within(slot(1)).queryByRole('radio', { name: 'Right on the trolley line' })).not.toBeInTheDocument()
+    expect(within(slot(2)).getByRole('combobox')).not.toHaveTextContent('My perfect Sunday…')
+  })
+
+  it('a name is optional', async () => {
+    const { user, storage } = setup()
+    await user.click(screen.getByRole('button', { name: 'Make your profile' }))
+    for (const n of [1, 2, 3]) await user.click(within(slot(n)).getAllByRole('radio')[0])
+    await user.click(screen.getByRole('button', { name: 'Save profile' }))
+    expect(screen.getByRole('heading', { name: 'Anonymous admirer' })).toBeInTheDocument()
+    expect(screen.getByText('Open to anything. Every building has a chance.')).toBeInTheDocument()
+    expect(loadProfile(storage)?.name).toBe('')
+  })
+
+  it('edits an existing profile, with cancel', async () => {
+    const { user, storage } = setup(withProfile())
+    await user.click(screen.getByRole('button', { name: 'Your profile' }))
+    await user.click(screen.getByRole('button', { name: 'Edit profile' }))
+    expect(screen.getByLabelText(/Name/)).toHaveValue('Swipe Fan')
+    expect(screen.getByRole('radio', { name: 'Trolley' })).toBeChecked()
+    await user.clear(screen.getByLabelText(/Name/))
+    await user.type(screen.getByLabelText(/Name/), 'Changed my mind')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('heading', { name: 'Swipe Fan' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Edit profile' }))
+    await user.click(screen.getByRole('radio', { name: 'Taco' }))
+    await user.click(screen.getByRole('button', { name: 'Save profile' }))
+    expect(loadProfile(storage)?.avatar).toBe('taco')
+  })
+
+  it('deletes the profile after a second tap', async () => {
+    const { user, storage } = setup(withProfile())
+    await user.click(screen.getByRole('button', { name: 'Your profile' }))
+    await user.click(screen.getByRole('button', { name: 'Delete profile' }))
+    expect(loadProfile(storage)).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Tap again to delete your profile' }))
+    expect(loadProfile(storage)).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Make your dating profile' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Make your profile' })).toBeInTheDocument()
+  })
+
+  it('the portfolio invites players without a profile to make one', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    await user.click(screen.getByRole('button', { name: 'Make profile' }))
+    expect(screen.getByRole('heading', { name: 'Make your dating profile' })).toBeInTheDocument()
+  })
+
+  it('no invite once there is a profile', async () => {
+    const { user } = setup(withProfile())
+    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    expect(screen.queryByRole('button', { name: 'Make profile' })).not.toBeInTheDocument()
+  })
+})

@@ -7,6 +7,7 @@ import type { Building } from './data/schema'
 import App from './App'
 import type { AccountUser, AuthService } from './auth/auth'
 import { deck, newState } from './game/game'
+import { PROFILE_KEY } from './game/profile'
 import { INTRO_KEY, STORAGE_KEY, memoryStorage } from './game/storage'
 import { axeProblems } from './test/axe'
 
@@ -91,6 +92,24 @@ describe('accessibility (axe)', () => {
     await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     await user.click(screen.getByRole('button', { name: 'Forgot password?' }))
+    expect(await axeProblems()).toEqual([])
+  })
+
+  it('profile editor', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: 'Make your profile' }))
+    await user.click(screen.getByRole('button', { name: 'Save profile' }))
+    expect(await axeProblems()).toEqual([])
+  })
+
+  it('saved profile', async () => {
+    const profile = {
+      version: 1, name: 'Sam', avatar: 'dog',
+      answers: [{ prompt: 'dealbreaker', answer: 'all-beige' }, { prompt: 'love-language', answer: 'retail' }, { prompt: 'perfect-sunday', answer: 'crane-watching' }],
+      lookingFor: { types: ['residential'], heights: [], stages: ['proposed'], extras: [] },
+    }
+    const user = setup(memoryStorage({ [INTRO_KEY]: '1', [PROFILE_KEY]: JSON.stringify(profile) }))
+    await user.click(screen.getByRole('button', { name: 'Your profile' }))
     expect(await axeProblems()).toEqual([])
   })
 

@@ -32,6 +32,23 @@ export const STAGE_LABEL: Record<Status, string> = {
   complete: 'Move-in ready',
 }
 
+const HEIGHT_TAG: Record<Height, string> = { low: 'Low-rise', mid: 'Mid-rise', high: 'High-rise' }
+const EXTRA_TAG: Record<Extra, string> = {
+  'lots-of-homes': 'Lots of homes',
+  'affordable-homes': 'Affordable homes',
+  'low-parking': 'Little parking',
+}
+
+/** Short tags for what a player is looking for, in a fixed order. Empty means open to anything. */
+export function lookingForTags(lf: LookingFor, landUseLabel: Record<LandUse, string>): string[] {
+  return [
+    ...LAND_USES.filter((t) => lf.types.includes(t)).map((t) => landUseLabel[t]),
+    ...HEIGHTS.filter((h) => lf.heights.includes(h)).map((h) => HEIGHT_TAG[h]),
+    ...STATUSES.filter((st) => lf.stages.includes(st)).map((st) => STAGE_LABEL[st]),
+    ...EXTRAS.filter((e) => lf.extras.includes(e)).map((e) => EXTRA_TAG[e]),
+  ]
+}
+
 export interface ProfileAnswerChoice {
   prompt: string
   answer: string

@@ -4,13 +4,16 @@ import { useAccount } from './auth/useAccount'
 import { buildings as allBuildings } from './data/buildings'
 import type { Building } from './data/schema'
 import { currentStreak, deck, isMatched, streakDoneToday, swipe, swipesLeft, type Direction } from './game/game'
+import { clearProfile, loadProfile, saveProfile, type PlayerProfile } from './game/profile'
 import { browserStorage, clearState, loadState, markIntroSeen, saveState, shouldShowIntro, type KeyValue } from './game/storage'
 import { AccountSheet } from './components/AccountSheet'
+import { Avatar } from './components/Avatar'
 import { Deck } from './components/Deck'
 import { AllCaughtUp, OutOfSwipes } from './components/EmptyStates'
 import { Intro } from './components/Intro'
 import { MatchScreen } from './components/MatchScreen'
 import { Portfolio } from './components/Portfolio'
+import { ProfilePage } from './components/ProfilePage'
 import { ProfileSheet } from './components/ProfileSheet'
 
 interface Props {
@@ -29,7 +32,8 @@ const defaultAuth = settings ? firebaseAuthService(settings) : null
 export default function App({ buildings = allBuildings, storage, rand = Math.random, now = realNow, auth = defaultAuth }: Props) {
   const kv = useMemo(() => storage ?? browserStorage(), [storage])
   const [state, setState] = useState(() => loadState(kv, now()))
-  const [view, setView] = useState<'swipe' | 'portfolio'>('swipe')
+  const [view, setView] = useState<'swipe' | 'portfolio' | 'you'>('swipe')
+  const [player, setPlayer] = useState(() => loadProfile(kv))
   const [profile, setProfile] = useState<Building | null>(null)
   const [match, setMatch] = useState<Building | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
@@ -60,6 +64,11 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
     setIntro(false)
   }, [kv])
   const keepSwiping = useCallback(() => setMatch(null), [])
+  const updateProfile = (p: PlayerProfile | null) => {
+    if (p) saveProfile(kv, p)
+    else clearProfile(kv)
+    setPlayer(p)
+  }
   const goPortfolio = () => {
     setMatch(null)
     setView('portfolio')
@@ -87,18 +96,47 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
           className={`nav-portfolio${view === 'portfolio' ? ' is-active' : ''}`}
           onClick={() => setView(view === 'portfolio' ? 'swipe' : 'portfolio')}
         >
-          {view === 'portfolio' ? 'Swipe' : `Portfolio ${state.matches.length}`}
+          {view === 'portfolio' ? 'Swipe' : (
+            <>
+              <svg className="nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+                <rect x="5.5" y="2.5" width="11" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                <rect x="2.5" y="4.5" width="11" height="14" rx="2" fill="var(--wall)" stroke="currentColor" strokeWidth="1.8" />
+              </svg>
+              <span className="nav-word">Portfolio</span>{' '}
+              {state.matches.length}
+            </>
+          )}
+        </button>
+        <button
+          type="button"
+          className={`nav-you${view === 'you' ? ' is-active' : ''}`}
+          onClick={() => setView(view === 'you' ? 'swipe' : 'you')}
+          aria-label={player ? 'Your profile' : 'Make your profile'}
+        >
+          {player ? (
+            <Avatar id={player.avatar} size={36} />
+          ) : (
+            <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+              <circle cx="18" cy="18" r="16.5" fill="var(--wall)" stroke="var(--ink)" strokeWidth="2" />
+              <circle cx="18" cy="14" r="5" fill="none" stroke="var(--ink)" strokeWidth="2.2" />
+              <path d="M9.5 27c1.5-4.5 4.8-7 8.5-7s7 2.5 8.5 7" fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
+          )}
         </button>
       </header>
 
       <main className="main">
-        {view === 'portfolio' ? (
+        {view === 'you' ? (
+          <ProfilePage profile={player} onSave={updateProfile} onDelete={() => updateProfile(null)} />
+        ) : view === 'portfolio' ? (
           <Portfolio
             state={state}
             buildings={buildings}
             onOpen={setProfile}
             account={account.state}
             onAccount={openAccount}
+            hasProfile={!!player}
+            onProfile={() => setView('you')}
             onBack={() => setView('swipe')}
             onReset={() => {
               clearState(kv)

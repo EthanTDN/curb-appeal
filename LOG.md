@@ -110,3 +110,11 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - src/data/avatars.ts: 10 avatar ids and labels (drawings come with the editor, T031).
 - No free text except the name, so there's nothing to moderate. 'Near transit' is left out until the building data has a transit field.
 - The profile is stored separately from game progress, so Reset progress keeps it.
+
+## 2026-12-12: T031 Profile editor page
+- src/components/ProfilePage.tsx: a 'You' page with an edit mode (name, avatar, three prompt slots, looking-for chips) and a view mode (the profile as a card with its prompts and looking-for tags, Edit, and Delete with a second tap). Prompt slots never offer a prompt already used in another slot; switching a slot's prompt clears its answer. Saving without three answers shows an error and moves focus to the first unanswered prompt. All choices are native radio buttons and checkboxes styled as chips, so keyboards and screen readers work.
+- src/components/Avatar.tsx: 10 drawn SVG avatars (hard hat, palm tree, trolley, taco, tower crane, surfboard, bicycle, dog, sun, coffee). No photo uploads.
+- Top bar: a round You button (your avatar, or an outline person icon before you have a profile). To fit it, phones narrower than 410px show the Portfolio button as a cards icon plus the count; screen readers still hear 'Portfolio N'. Checked at 320, 360, 390 and 420px.
+- The portfolio invites players without a profile to make one.
+- Tests cover making, saving, reloading, validation, prompt rules, optional name, editing with cancel, deleting and the invite; axe runs on the editor and the saved profile.
+- A real-browser contrast check found the red error text and the red 'Tap again' confirmations were 3.8:1 on the page background; added --deny-text (#a83223, 4.8:1) for small red text.
