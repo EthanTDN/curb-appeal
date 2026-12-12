@@ -168,6 +168,8 @@
   Done when: inside a frame (a preview, an embed) the game adds nothing to the history and never steps it back, because Back there belongs to the page around it; sheets and pages still close with their own buttons and Escape; on a page of its own Back works as in T079; the rule is tested with a fake window that is framed, not framed, and not allowed to look.
 - [x] T084: Nothing can be dragged sideways while the game animates
   Done when: a browser check plays the game with animations on (every other check turns them off) through the intro, a match, a profile, a denied card, a change of page and the end of the day, watching every frame for a scrolling area or page wider than itself; what it finds is fixed (the match sheet and the intro both widened for a moment); AGENTS.md says new animations get a step in that check.
+- [x] T085: A quick flick swipes the card
+  Done when: letting go of a card decides it when it is past the distance it needs today, or when it was flicked quickly that way from closer in (at least 36px, moving 0.5px per ms or faster, more sideways than down); flicking a card back toward the middle from past that distance cancels; a drag the phone takes over is never a flick; the rule and the speed measurement are tested pure functions in src/components/swipeFeel.ts, and a browser check flicks a card each way and lets a slow short drag spring back.
 
 ## Waiting on the owner (not for agents to start)
 

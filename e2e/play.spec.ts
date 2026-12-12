@@ -567,3 +567,37 @@ test('the game can be installed when the browser offers, and the end-of-day tip 
   await expect(page.getByText('Installed. Look for Curb Appeal on your home screen.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Install' })).toHaveCount(0)
 })
+
+test('a quick flick decides a card from closer in than a slow drag has to go', async ({ page }) => {
+  await open(page, { alwaysMatch: true })
+  const top = page.locator('.slot-top')
+  const approve = page.getByRole('button', { name: /^Approve / })
+  const first = await approve.getAttribute('aria-label')
+  const grab = async () => {
+    const box = (await top.boundingBox())!
+    const at = { x: box.x + box.width / 2, y: box.y + 200 }
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+    return at
+  }
+
+  // A short drag that comes to rest: let go, and the card is still there.
+  let at = await grab()
+  await page.mouse.move(at.x + 70, at.y, { steps: 4 })
+  await page.waitForTimeout(300)
+  await page.mouse.up()
+  await expect(approve).toHaveAttribute('aria-label', first!)
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  // The same distance in one quick stroke to the left: denied, and the next building is up.
+  at = await grab()
+  await page.mouse.move(at.x - 70, at.y, { steps: 3 })
+  await page.mouse.up()
+  await expect(approve).not.toHaveAttribute('aria-label', first!)
+
+  // And to the right: approved, which here is a match.
+  at = await grab()
+  await page.mouse.move(at.x + 70, at.y, { steps: 3 })
+  await page.mouse.up()
+  await expect(page.getByRole('dialog', { name: "It's a match" })).toBeVisible()
+})

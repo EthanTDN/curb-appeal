@@ -595,3 +595,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - New browser check e2e/motion.spec.ts runs with animations on and watches every frame for a scrolling area, or the page, wider than itself, through the intro, a match, a profile, a denied card, changes of page and the end of the day. It failed on the old styles (div.match and div.sheet.intro) and passes now; 4 repeats passed.
 - That fix also made the layout check stricter inside sheets (it used to skip anything inside a box that scrolls sideways), and it found the intro's APPROVED stamp cut off at the right edge of a 320px phone. The two stamps now shrink with the screen (viewed at 320 and 390px).
 - AGENTS.md: new animations get a step in that check.
+
+## 2026-12-12: T085 A quick flick swipes the card
+- Before, only distance counted: a card had to be dragged 110px before letting go decided it, so a short quick flick sprang back.
+- swipeFeel.ts: releaseSpeed() measures the sideways speed over the last 100ms of the drag (0 if the finger had come to rest), and releaseDecision() decides: past 110px as before, or a flick of at least 36px at 0.5px/ms or faster that is more sideways than down. A quick flick back toward the middle from past 110px is a change of mind and decides nothing.
+- Deck keeps the last 8 pointer positions; a pointercancel (the phone took the drag over) never counts as a flick.
+- Tests: 9 unit tests for the two functions; a browser check drags 70px slowly (springs back), flicks 70px left (denied) and right (approved); 5 repeats passed.
+- Not tried on a real phone: the speed and distance numbers may want tuning by feel.

@@ -3,7 +3,7 @@ import type { Building } from '../data/schema'
 import type { Direction } from '../game/game'
 import { useSound } from '../sound/SoundContext'
 import { ProfileCard } from './ProfileCard'
-import { FLY_MS, THRESHOLD, buzz, cardMotion } from './swipeFeel'
+import { FLY_MS, buzz, cardMotion, releaseDecision, releaseSpeed, type DragSample } from './swipeFeel'
 
 export function prefersReducedMotion(): boolean {
   return typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -75,6 +75,8 @@ export function Deck({ cards, onDecide, onOpen, position, undo, returned = null,
   // The hint stops for good the moment the player touches the card or decides.
   const [touched, setTouched] = useState(false)
   const start = useRef<{ x: number; y: number } | null>(null)
+  // The last few places the finger has been, to tell a flick from a slow drag.
+  const trail = useRef<DragSample[]>([])
   const sound = useSound()
   const top = cards[0]
   const next = cards[1]
@@ -126,6 +128,7 @@ export function Deck({ cards, onDecide, onOpen, position, undo, returned = null,
     if (leaving) return
     setTouched(true)
     start.current = { x: e.clientX, y: e.clientY }
+    trail.current = [{ t: e.timeStamp, x: e.clientX }]
     setDragging(true)
     e.currentTarget.setPointerCapture(e.pointerId)
   }
@@ -133,12 +136,16 @@ export function Deck({ cards, onDecide, onOpen, position, undo, returned = null,
     if (!start.current) return
     setDx(e.clientX - start.current.x)
     setDy(e.clientY - start.current.y)
+    trail.current = [...trail.current.slice(-7), { t: e.timeStamp, x: e.clientX }]
   }
-  const up = () => {
+  const up = (e: PointerEvent<HTMLDivElement>) => {
     if (!start.current) return
     start.current = null
     setDragging(false)
-    if (Math.abs(dx) > THRESHOLD) decide(dx > 0 ? 'approve' : 'deny')
+    // A drag the phone took over (pointercancel) is never a flick.
+    const speed = e.type === 'pointerup' ? releaseSpeed(trail.current, e.timeStamp) : 0
+    const decision = releaseDecision(dx, speed, dy)
+    if (decision) decide(decision)
     else {
       if (Math.abs(dx) < 6 && Math.abs(dy) < 6 && top) {
         sound.play('tap')
