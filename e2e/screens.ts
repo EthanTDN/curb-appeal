@@ -57,7 +57,7 @@ export const SCREENS: Screen[] = [
       await open(page, { firstVisit: true })
       await page.getByRole('button', { name: 'Next' }).click()
       await page.getByRole('button', { name: 'Next' }).click()
-      await expect(page.getByRole('heading', { name: /approvals a day/ })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Denying is free' })).toBeVisible()
     },
   },
   {

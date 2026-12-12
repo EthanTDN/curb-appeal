@@ -687,3 +687,13 @@ Agents append an entry after each session: date, task, what was done, notes for 
   the offline check now opens a building's profile from the cache.
 - New browser checks: the overlay code is fetched before any tap; a sheet whose code failed to
   arrive opens on the next try. Unit tests for lazyOverlay.
+
+## 2026-12-12: T096 Two rough edges from a second look at every screen
+- Took every screen again at 390px after tonight's changes (48 screens). Nothing was broken;
+  two things looked off.
+- You page: the empty share-status line under the profile's buttons kept a full line of height,
+  leaving a ~50px gap before "Delete profile". It now takes no room while empty (still in the
+  page, so it is announced when it fills in).
+- Intro step 3 repeated "10 approvals a day" as its heading under the big drawn "10 approvals a
+  day". The heading is now "Denying is free"; the text starts "You get 10 approvals a day", so
+  screen readers (the drawing is hidden from them) still hear the count.

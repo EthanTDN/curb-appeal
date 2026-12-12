@@ -190,6 +190,8 @@
   Done when: `npm run build` reports the main script at 90 kB gzipped or less (it is at about 96 of a 100 kB budget) by loading on demand what a first visit doesn't need before the first swipe (candidates: the match screen with its confetti and share code, the intro for players who have seen it, the account sheet); nothing visibly waits on a normal connection, the offline check still passes (the service worker keeps the new files), and LOG.md lists the before and after sizes.
 - [x] T095: Share a streak milestone
   Done when: on the day a streak reaches 7, 30, 100 or 365 days, the end-of-day screen offers "Share" beside the milestone line; it makes an image in the style of the match image (the day count, the milestone's words, the game's name and address, nothing else about the player) and shares it the way the match image is shared; the image is drawn by a tested function like the other share images, and the milestone screen in e2e/screens.ts shows the button.
+- [x] T096: Two rough edges from a second look at every screen
+  Done when: the You page has no empty band between the profile's buttons and "Delete profile" (the share status takes no room until it has something to say, and is still announced), and the intro's third step has its own heading ("Denying is free") instead of repeating the "10 approvals a day" drawn above it, with the count still in its text for screen readers.
 
 ## Waiting on the owner (not for agents to start)
 

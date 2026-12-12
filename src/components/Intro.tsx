@@ -34,8 +34,9 @@ const STEPS: Step[] = [
     ),
   },
   {
-    title: `${DAILY_APPROVALS} approvals a day`,
-    body: `Denying is free, so save your approvals for the buildings you really want, and you can undo one denial a day. You’ll see up to ${DAILY_SEEN} buildings a day, and approvals refill at midnight. Swipe every day to build a streak.`,
+    // The big number says how many approvals; the heading says what that means for swiping.
+    title: 'Denying is free',
+    body: `You get ${DAILY_APPROVALS} approvals a day, so save them for the buildings you really want. You can undo one denial a day. You’ll see up to ${DAILY_SEEN} buildings a day, and approvals refill at midnight. Swipe every day to build a streak.`,
     art: (
       <div className="intro-big" aria-hidden="true">
         <strong>{DAILY_APPROVALS}</strong>

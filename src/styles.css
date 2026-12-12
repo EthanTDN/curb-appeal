@@ -882,6 +882,8 @@ button.board-row:active { transform: translateY(3px); box-shadow: none; }
 .board-art svg, .board-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .board-share { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 12px; }
 .board-share .share-status { min-height: 0; }
+/* Under the profile's buttons the status line takes no room until it has something to say. */
+.profile-page > .share-status { min-height: 0; margin-block: -8px; }
 .board-rank { font-size: 1.5rem; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
 .board-what { display: flex; flex-direction: column; gap: 1px; }
 .board-name { font-size: 1.12rem; line-height: 1.1; overflow-wrap: anywhere; }
