@@ -1,6 +1,6 @@
 import type { Building } from '../data/schema'
 import { RARITY_LABEL, STATUS_LABEL } from '../data/schema'
-import { Facade } from './Facade'
+import { BuildingArt } from './BuildingArt'
 
 export function keyStats(b: Building): { label: string; value: string }[] {
   const s = b.stats
@@ -26,11 +26,7 @@ export function ProfileCard({ building, featured = false }: { building: Building
   return (
     <article className="card" data-land-use={building.landUse} aria-label={building.name}>
       <div className="card-photo">
-        {building.photos[0] ? (
-          <img src={building.photos[0].src} alt={building.photos[0].alt} draggable={false} />
-        ) : (
-          <Facade building={building} />
-        )}
+        <BuildingArt building={building} />
         {building.placeholder && <span className="sample-tag">Sample building</span>}
         <span className={`rarity rarity-${building.rarity}`}>{RARITY_LABEL[building.rarity]}</span>
         {featured && <DayTag />}

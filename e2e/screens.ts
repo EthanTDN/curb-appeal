@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { BUILDING_IDS, PROFILE, TODAY, leaderboardReply, matchesWith, mockLeaderboards, mockSignIn, mockTeamStats, open, progress, signIn, tab, teamStatsReply } from './helpers'
+import { BUILDING_IDS, PHOTOS, PROFILE, TODAY, leaderboardReply, matchesWith, mockLeaderboards, mockSignIn, mockTeamStats, open, openWithPhotos, progress, signIn, tab, teamStatsReply } from './helpers'
 
 export interface Screen {
   name: string
@@ -322,6 +322,38 @@ export const SCREENS: Screen[] = [
       await open(page)
       await tab(page, 'You').click()
       await expect(page.getByRole('heading', { name: "Couldn't load this page" })).toBeVisible()
+    },
+  },
+  {
+    name: 'deck, a building with a photo',
+    go: async (page) => {
+      await openWithPhotos(page)
+      await expect(page.locator('.slot-top .card-photo img')).toBeVisible()
+    },
+  },
+  {
+    name: 'building profile, with photos',
+    go: async (page) => {
+      await openWithPhotos(page)
+      await page.getByRole('button', { name: 'Full profile' }).click()
+      await expect(page.getByRole('dialog').getByRole('img', { name: 'A pale tower under a blue sky' })).toBeVisible()
+    },
+  },
+  {
+    name: 'match, with a photo',
+    go: async (page) => {
+      await openWithPhotos(page, { alwaysMatch: true })
+      await approve(page).click()
+      await expect(page.getByRole('dialog', { name: "It's a match" }).locator('.match-art img')).toBeVisible()
+    },
+  },
+  {
+    name: 'portfolio, with photos and one that failed to load',
+    go: async (page) => {
+      await openWithPhotos(page, { progress: progress({ matches: matchesWith([...PHOTOS.loads, PHOTOS.missing]) }) })
+      await tab(page, 'Portfolio').click()
+      await expect(page.locator('.tile img')).toHaveCount(2)
+      await expect(page.locator('.tile svg')).toHaveCount(1)
     },
   },
   {

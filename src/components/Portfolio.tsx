@@ -3,7 +3,7 @@ import type { Building, Rarity } from '../data/schema'
 import { LAND_USE_LABEL, RARITY_LABEL } from '../data/schema'
 import type { GameState } from '../game/game'
 import { inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats, rarestFirst } from '../game/portfolio'
-import { Facade } from './Facade'
+import { BuildingArt } from './BuildingArt'
 
 const ORDER: Rarity[] = ['landmark', 'rare', 'uncommon', 'common']
 
@@ -89,7 +89,7 @@ export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true,
               <li key={b.id}>
                 <button type="button" className="tile" onClick={() => onOpen(b)} data-land-use={b.landUse}>
                   <span className="tile-top">
-                    <Facade building={b} className="tile-art" />
+                    <BuildingArt building={b} className="tile-art" lazy />
                     <span className={`rarity rarity-${b.rarity}`}>{RARITY_LABEL[b.rarity]}</span>
                   </span>
                   <span className="tile-name">{b.name}</span>

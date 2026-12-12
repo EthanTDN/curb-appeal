@@ -439,3 +439,16 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - tsconfig: scripts/*.ts are type-checked now, and .ts import extensions are allowed (Node needs them to run the scripts).
 - Tried on a made-up export (BOM, CRLF, quoted commas, quotes and line breaks): dry run, problems, --write, --retire-samples,
   then check-data and a build. The real list was restored afterwards. Not tried on a real BuildSD spreadsheet.
+
+## 2026-12-12: T065 Photos wherever a building's picture shows, with a fallback
+- Photos only showed on the deck card and in the full profile. Portfolio tiles, the match screen, end-of-day thumbnails
+  and the leaderboard's top row drew the illustration even for a building with a photo.
+- New src/components/BuildingArt.tsx: the first photo, or the illustration when there is none or it can't be loaded.
+  All of those places use it. Tiles fetch their photo only when near the screen.
+- A missing or unreachable photo used to show the browser's broken-picture icon and its description as text. Now the
+  full profile's carousel drops it and shows the next photo; with none left, the illustration stands in.
+- Share images are still drawn from the illustration, kept hidden in the page beside the photo. Using the photo there
+  needs a decision on credits and on where photos are hosted (a photo from another address can't be drawn to a canvas
+  without that host's permission), so it is left as a task.
+- e2e/helpers.ts openWithPhotos gives three sample buildings made-up photos, one of them missing; four screens and two
+  play-through checks use it. Seen at 390px.

@@ -4,7 +4,7 @@ import { RARITY_LABEL } from '../data/schema'
 import { OUTCOME_MESSAGE, shareMatch, type ShareOutcome } from '../share/share'
 import { useSound } from '../sound/SoundContext'
 import { Dialog } from './Dialog'
-import { Facade } from './Facade'
+import { BuildingArt } from './BuildingArt'
 
 /** Rarer finds get a bigger shower of confetti. */
 const CONFETTI: Record<Rarity, number> = { common: 12, uncommon: 16, rare: 22, landmark: 30 }
@@ -62,7 +62,7 @@ export function MatchScreen({ building, reaction, link, onKeepSwiping, onPortfol
     <Dialog label="It's a match" onClose={onKeepSwiping} className="match">
       <Confetti pieces={CONFETTI[building.rarity]} />
       <div className="match-art" data-land-use={building.landUse} ref={art}>
-        <Facade building={building} />
+        <BuildingArt building={building} keepDrawing />
         <span className="stamp stamp-approve stamp-static" aria-hidden="true">Approved</span>
       </div>
       <h2 className="match-title">It's a match</h2>

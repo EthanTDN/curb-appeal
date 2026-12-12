@@ -66,6 +66,30 @@ export async function open(page: Page, start: Start = {}, path = './') {
   await page.goto(path)
 }
 
+/** Sample buildings given photos by `openWithPhotos`: two that load, and one whose only photo is missing. */
+export const PHOTOS = { loads: ['sample-point', 'jacaranda-flats'], missing: 'lorem-lofts' }
+
+/**
+ * Like `open`, but some buildings have photos, as real ones will. Sample Point (first in the
+ * deck on the checks' fixed day) has one that loads and one that doesn't; Lorem Lofts' only
+ * photo is missing, so the app has to fall back to its illustration.
+ */
+export async function openWithPhotos(page: Page, start: Start = {}) {
+  const photo = (file: string, alt: string) => ({ src: `photos/${file}`, alt, credit: 'Made up for the checks' })
+  await page.route(/buildings-[\w-]+\.json$/, async (route) => {
+    const list = (await (await route.fetch()).json()) as { id: string; photos: object[] }[]
+    for (const b of list) {
+      if (b.id === 'sample-point') b.photos = [photo('e2e-tower.jpg', 'A pale tower under a blue sky'), photo('e2e-missing.jpg', 'A photo that is not there')]
+      if (b.id === 'jacaranda-flats') b.photos = [photo('e2e-flats.jpg', 'A six-story building on a corner')]
+      if (b.id === PHOTOS.missing) b.photos = [photo('e2e-missing.jpg', 'A photo that is not there')]
+    }
+    await route.fulfill({ json: list })
+  })
+  await page.route(/photos\/e2e-(tower|flats)\.jpg$/, (route) => route.fulfill({ path: new URL('./fixtures/photo.jpg', import.meta.url).pathname, contentType: 'image/jpeg' }))
+  await page.route(/photos\/e2e-missing\.jpg$/, (route) => route.fulfill({ status: 404, body: 'not found' }))
+  await open(page, start)
+}
+
 const BUILDINGS = JSON.parse(readFileSync(new URL('../src/test/buildings.json', import.meta.url), 'utf8')) as { id: string; neighborhood: string }[]
 
 /** A made-up reply from GET /api/leaderboard with every list full and four-digit counts. */

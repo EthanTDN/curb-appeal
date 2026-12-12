@@ -3,7 +3,7 @@ import { datesLabel, rangeLabel, topHeading, type Leaderboard, type LoadLeaderbo
 import { LAND_USE_LABEL, type Building, type LandUse } from '../data/schema'
 import { OUTCOME_MESSAGE, shareTop, type ShareOutcome } from '../share/share'
 import { useSound } from '../sound/SoundContext'
-import { Facade } from './Facade'
+import { BuildingArt } from './BuildingArt'
 
 const TABS: { period: Period; label: string }[] = [
   { period: 'week', label: 'Week' },
@@ -172,7 +172,7 @@ export function Leaderboards({ load, buildings, onOpen, onBack, linkTo, share = 
                           <button type="button" className={`board-row${b === top ? ' is-top' : ''}`} data-land-use={b.landUse} onClick={() => onOpen(b)}>
                             <span className="board-rank">{i + 1}</span>
                             {b === top && (
-                              <span className="board-art" aria-hidden="true" ref={topArt}><Facade building={b} /></span>
+                              <span className="board-art" aria-hidden="true" ref={topArt}><BuildingArt building={b} decorative keepDrawing /></span>
                             )}
                             <span className="board-what">
                               <span className="board-name">{b.name}</span>

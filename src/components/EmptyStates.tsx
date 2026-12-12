@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Building } from '../data/schema'
 import { DAILY_SEEN, formatCountdown, msUntilReset, type DayEnd, type DaySummary } from '../game/game'
 import { UndoIcon, type SecondThoughts } from './Deck'
-import { Facade } from './Facade'
+import { BuildingArt } from './BuildingArt'
 
 /** How many of today's matches get a picture before the rest are counted as "+3". */
 const MATCHES_SHOWN = 5
@@ -34,7 +34,7 @@ function Today({ summary, buildings, streak, onOpen }: TodayProps) {
             {matched.slice(0, MATCHES_SHOWN).map((b) => (
               <li key={b.id}>
                 <button type="button" className="day-match" data-land-use={b.landUse} onClick={() => onOpen(b)} aria-label={b.name}>
-                  <Facade building={b} />
+                  <BuildingArt building={b} decorative />
                 </button>
               </li>
             ))}

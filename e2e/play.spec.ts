@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { BUILDING_IDS, ID_TOKEN, PROFILE, TODAY, mockLeaderboards, mockSignIn, newAccount, open, signIn, tab } from './helpers'
+import { BUILDING_IDS, ID_TOKEN, PHOTOS, PROFILE, TODAY, matchesWith, mockLeaderboards, mockSignIn, newAccount, open, openWithPhotos, progress, signIn, tab } from './helpers'
 
 const approve = /^Approve /
 
@@ -399,3 +399,41 @@ test("sharing the leaderboard's top building makes a real image", async ({ page 
   await expect(page.getByText('Image saved. Post it in Discord!')).toBeVisible()
 })
 
+
+test("a photo that can't be loaded gives way to the next photo, or to the illustration", async ({ page }) => {
+  // Matched buildings leave the deck, so Sample Point (photos, first in the deck today) stays unmatched.
+  await openWithPhotos(page, { progress: progress({ matches: matchesWith(['jacaranda-flats', PHOTOS.missing]) }) })
+  const brokenPictures = () => page.evaluate(() => [...document.images].filter((img) => img.complete && img.naturalWidth === 0).map((img) => img.src))
+
+  // The deck's first card has a photo that loads.
+  const top = page.locator('.slot-top .card-photo img')
+  await expect(top).toBeVisible()
+  await expect.poll(() => top.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+
+  // Its profile has a second photo that is missing: stepping to it drops it, leaving the one that loads.
+  await page.getByRole('button', { name: 'Full profile' }).click()
+  const profile = page.getByRole('dialog')
+  await profile.getByRole('button', { name: 'Next photo' }).click()
+  await expect(profile.getByRole('img', { name: 'A pale tower under a blue sky' })).toBeVisible()
+  await expect(profile.getByRole('button', { name: 'Next photo' })).toHaveCount(0)
+  expect(await brokenPictures()).toEqual([])
+  await profile.getByRole('button', { name: 'Close' }).click()
+
+  // In the portfolio, the building whose only photo is missing shows its illustration.
+  await tab(page, 'Portfolio').click()
+  await expect(page.locator('.tile img')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /Lorem Lofts/ }).locator('svg')).toBeVisible()
+  expect(await brokenPictures()).toEqual([])
+})
+
+test('sharing a match with a photo still makes a real image, drawn from the illustration', async ({ page }) => {
+  await openWithPhotos(page, { alwaysMatch: true })
+  await page.getByRole('button', { name: /^Approve / }).click()
+  const match = page.getByRole('dialog', { name: "It's a match" })
+  await expect(match.locator('.match-art img')).toBeVisible()
+  const [download] = await Promise.all([page.waitForEvent('download'), match.getByRole('button', { name: 'Share' }).click()])
+  const png = readFileSync(await download.path())
+  expect(png.subarray(1, 4).toString()).toBe('PNG')
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350])
+  await expect(match.getByText('Image saved. Post it in Discord!')).toBeVisible()
+})

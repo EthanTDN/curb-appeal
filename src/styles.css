@@ -492,7 +492,7 @@ p, h1, h2, h3 { margin: 0; }
 /* Match */
 .match { padding-bottom: calc(24px + env(safe-area-inset-bottom)); text-align: center; }
 .match-art { position: relative; height: 220px; background: var(--use); border-bottom: 3px solid var(--ink); }
-.match-art svg { width: 100%; height: 100%; display: block; }
+.match-art svg, .match-art img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .stamp-static { left: 50%; top: 50%; translate: -50% -50%; font-size: 3.6rem; }
 .match-title { font-size: 2.5rem; line-height: 1; margin: 18px 0 8px; }
 .match-text { font-size: 1.12rem; padding: 0 24px; line-height: 1.4; }
@@ -569,7 +569,7 @@ p, h1, h2, h3 { margin: 0; }
   transition: transform 80ms ease, box-shadow 80ms ease;
 }
 .day-match:active { transform: translateY(3px); box-shadow: none; }
-.day-match svg { display: block; width: 100%; height: 100%; }
+.day-match svg, .day-match img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .day-more { font-weight: 700; color: var(--ink-soft); padding-left: 2px; }
 .day-streak { display: flex; align-items: center; gap: 8px; font-size: 1.04rem; line-height: 1.3; }
 .day-streak svg { flex: none; width: 16px; height: 19px; fill: var(--flame); stroke: var(--ink); stroke-width: 0.9; }
@@ -775,7 +775,7 @@ p, h1, h2, h3 { margin: 0; }
 }
 .tile:active { transform: translateY(4px); box-shadow: none; }
 .tile-top { position: relative; display: block; }
-.tile-art { width: 100%; aspect-ratio: 5 / 4; display: block; border-bottom: 3px solid var(--ink); }
+.tile-art { width: 100%; aspect-ratio: 5 / 4; display: block; object-fit: cover; border-bottom: 3px solid var(--ink); }
 .tile .rarity { top: 7px; right: 7px; padding: 2px 7px; font-size: 0.74rem; }
 .tile .rarity-landmark { box-shadow: 2px 2px 0 var(--ink); }
 .tile-name { font-size: 1.12rem; line-height: 1.08; padding: 8px 10px 2px; }
@@ -810,7 +810,7 @@ button.board-row:active { transform: translateY(3px); box-shadow: none; }
 /* Number one gets its picture. */
 .board-row.is-top { grid-template-columns: 2rem 58px minmax(0, 1fr) auto; }
 .board-art { width: 58px; height: 58px; border: 2px solid var(--ink); border-radius: 6px; background: var(--use); overflow: hidden; }
-.board-art svg { display: block; width: 100%; height: 100%; }
+.board-art svg, .board-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .board-share { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 12px; }
 .board-share .share-status { min-height: 0; }
 .board-rank { font-size: 1.5rem; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
