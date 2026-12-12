@@ -633,3 +633,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - The layout check's widths are now 260, 280, 320, 360, 390 and 430px for every screen.
 - Why it matters: a folded phone's cover screen is about 280px wide, and Safari's page zoom on an iPhone narrows the page instead of enlarging the text, so 115% zoom on a small iPhone is under 320px.
 - Looked at the intro's odds step, the deck, a match and the portfolio at 280px.
+
+## 2026-12-12: T091 ARCHITECTURE.md, a map of what is built
+- New ARCHITECTURE.md: a Mermaid diagram of the game, the API, the database, hosting and sign-in as built; what lives in each folder under src/; the API's routes; what the checks cover; what isn't built yet. README.md links to it.
+- Checked against the code: the folders, the routes in API.md, that sounds are made in the browser (oscillators, no audio files), and that the dating profile travels with /api/progress.
+- Why: the architecture whiteboard made earlier still shows the leaderboard server as designed but not built. This file lives with the code, so agents can keep it current.
+- Queued for the agents: T092 your numbers on the You page, T093 photos arriving over the illustration, T094 headroom in the main script, T095 sharing a streak milestone.

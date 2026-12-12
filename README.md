@@ -24,7 +24,7 @@ The sounds are synthesised in the browser from `src/sound/sounds.ts`; there are 
 Project plan: GOAL.md (vision), ROADMAP.md (milestones), TASKS.md (next tasks), LOG.md (history).
 Agents follow AGENTS.md.
 
-Other docs: CONTENT-GUIDE.md (writing building profiles), IMPORTING.md (adding a real
+Other docs: ARCHITECTURE.md (how the parts fit together, with a diagram), CONTENT-GUIDE.md (writing building profiles), IMPORTING.md (adding a real
 building), DEPLOY.md (hosting on Cloudflare Pages, and setting up the API), API.md (leaderboards, team
 stats and saved progress), ACCOUNTS.md
 (signing in with a BuildSD account).

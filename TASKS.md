@@ -180,6 +180,16 @@
   Done when: on every screen in e2e/screens.ts, each button, link, chip and switch answers a touch 19px either side of its middle, across and down (a 38px target or better; links inside a sentence excepted), checked by touching those points in a real browser, not by measuring the drawn size; controls that are drawn smaller (the game's name in the top bar, filter and answer chips, text buttons, Undo, the install tip's close) keep their look and get an invisible margin that takes the touch.
 - [x] T090: Screens narrower than any phone
   Done when: every screen in e2e/screens.ts fits at 280px and 260px wide (a folded phone's cover screen; an iPhone with Safari's page zoom turned up, which narrows the page instead of enlarging the text), with nothing cut off; the layout check's list of widths includes them.
+- [x] T091: ARCHITECTURE.md, a map of what is built
+  Done when: the repo has an ARCHITECTURE.md with a diagram GitHub draws (Mermaid) of the game, the API, the database, hosting and sign-in as they are now, a table of what lives in each folder under src/, the API's routes in a line each, what the checks cover, and what is not built yet; README.md links to it; every claim in it has been checked against the code.
+- [ ] T092: Your numbers on the You page
+  Done when: the You page has a "Your numbers" section with days played, approvals given, matches, and the longest streak; the longest streak is saved with the progress (older saves start from the current streak), survives the merge of two devices (the larger wins) and the account sync, and API.md's description of the saved progress is updated; the numbers come from one tested function in src/game; the You page screens in e2e/screens.ts show it.
+- [ ] T093: A photo arrives over the illustration
+  Done when: wherever a building has a photo, the drawn illustration shows until the photo has loaded and the photo then fades in over it (no fade under reduced motion), so a slow connection never shows an empty coloured box; a photo that fails still leaves the illustration, as now; the next card's photo starts loading while the top card is showing; tested with a photo held back in a browser check, and with a step in e2e/motion.spec.ts.
+- [ ] T094: More headroom in the main script
+  Done when: `npm run build` reports the main script at 90 kB gzipped or less (it is at about 96 of a 100 kB budget) by loading on demand what a first visit doesn't need before the first swipe (candidates: the match screen with its confetti and share code, the intro for players who have seen it, the account sheet); nothing visibly waits on a normal connection, the offline check still passes (the service worker keeps the new files), and LOG.md lists the before and after sizes.
+- [ ] T095: Share a streak milestone
+  Done when: on the day a streak reaches 7, 30, 100 or 365 days, the end-of-day screen offers "Share" beside the milestone line; it makes an image in the style of the match image (the day count, the milestone's words, the game's name and address, nothing else about the player) and shares it the way the match image is shared; the image is drawn by a tested function like the other share images, and the milestone screen in e2e/screens.ts shows the button.
 
 ## Waiting on the owner (not for agents to start)
 
