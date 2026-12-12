@@ -78,3 +78,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Portfolio page: a stats box (rarity collected out of how many exist, plus land use totals with their colors) and a scrolling row of neighborhood chips with counts. Picking a neighborhood filters the tiles and the stats (rarity totals then count only that neighborhood's buildings). The chips only appear when matches span 2+ neighborhoods; a filter for a neighborhood no longer in the portfolio falls back to All.
 - Added LAND_USE_LABEL to src/data/schema.ts.
 - Checked at 390x844, filtered and unfiltered.
+
+## 2026-12-12: T019 First-visit intro
+- src/components/Intro.tsx: three screens (how to swipe, matches with each rarity's real match chance from MATCH_CHANCE, the daily limit and streak), with Next, Skip and Start swiping. Escape or tapping outside also closes it.
+- Shown once: shouldShowIntro/markIntroSeen in src/game/storage.ts use the key curb-appeal:intro-seen. Players who already have saved progress never see it. Arrow-key swiping is paused while it's open.
+- Existing app tests now start from a device that has seen the intro; new tests cover the walkthrough, skipping, Escape, not showing again and existing players.
+- Checked at 320 and 390px wide.

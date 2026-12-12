@@ -9,6 +9,7 @@ export interface KeyValue {
 }
 
 export const STORAGE_KEY = 'curb-appeal:v1'
+export const INTRO_KEY = 'curb-appeal:intro-seen'
 
 export function browserStorage(): KeyValue {
   try {
@@ -55,4 +56,13 @@ export function saveState(kv: KeyValue, state: GameState): void {
 
 export function clearState(kv: KeyValue): void {
   kv.remove(STORAGE_KEY)
+}
+
+/** The intro shows once, on a first visit. Players with saved progress already know the game. */
+export function shouldShowIntro(kv: KeyValue): boolean {
+  return kv.get(INTRO_KEY) !== '1' && kv.get(STORAGE_KEY) === null
+}
+
+export function markIntroSeen(kv: KeyValue): void {
+  kv.set(INTRO_KEY, '1')
 }

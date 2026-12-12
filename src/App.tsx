@@ -4,10 +4,11 @@ import { useAccount } from './auth/useAccount'
 import { buildings as allBuildings } from './data/buildings'
 import type { Building } from './data/schema'
 import { currentStreak, deck, isMatched, streakDoneToday, swipe, swipesLeft, type Direction } from './game/game'
-import { browserStorage, clearState, loadState, saveState, type KeyValue } from './game/storage'
+import { browserStorage, clearState, loadState, markIntroSeen, saveState, shouldShowIntro, type KeyValue } from './game/storage'
 import { AccountSheet } from './components/AccountSheet'
 import { Deck } from './components/Deck'
 import { AllCaughtUp, OutOfSwipes } from './components/EmptyStates'
+import { Intro } from './components/Intro'
 import { MatchScreen } from './components/MatchScreen'
 import { Portfolio } from './components/Portfolio'
 import { ProfileSheet } from './components/ProfileSheet'
@@ -32,6 +33,7 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
   const [profile, setProfile] = useState<Building | null>(null)
   const [match, setMatch] = useState<Building | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [intro, setIntro] = useState(() => shouldShowIntro(kv))
   const account = useAccount(auth, kv)
 
   const cards = deck(state, buildings, now())
@@ -53,6 +55,10 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
     account.activate()
     setAccountOpen(true)
   }
+  const finishIntro = useCallback(() => {
+    markIntroSeen(kv)
+    setIntro(false)
+  }, [kv])
   const keepSwiping = useCallback(() => setMatch(null), [])
   const goPortfolio = () => {
     setMatch(null)
@@ -105,12 +111,13 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
         ) : cards.length === 0 ? (
           <AllCaughtUp onPortfolio={goPortfolio} />
         ) : (
-          <Deck cards={cards} onDecide={decide} onOpen={setProfile} keysEnabled={!profile && !match && !accountOpen} />
+          <Deck cards={cards} onDecide={decide} onOpen={setProfile} keysEnabled={!profile && !match && !accountOpen && !intro} />
         )}
       </main>
 
       {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} onClose={closeProfile} />}
       {accountOpen && auth && <AccountSheet state={account.state} service={auth} onClose={closeAccount} />}
+      {intro && <Intro onDone={finishIntro} />}
       {match && <MatchScreen building={match} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} />}
     </div>
   )

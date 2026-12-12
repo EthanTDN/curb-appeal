@@ -5,7 +5,7 @@ import raw from './data/buildings.json'
 import type { Building } from './data/schema'
 import App from './App'
 import { DAILY_SWIPES, deck, newState } from './game/game'
-import { STORAGE_KEY, memoryStorage, type KeyValue } from './game/storage'
+import { INTRO_KEY, STORAGE_KEY, memoryStorage, type KeyValue } from './game/storage'
 
 const buildings = raw as Building[]
 const fixed = new Date('2026-12-12T09:00:00')
@@ -13,9 +13,11 @@ const now = () => fixed
 const order = deck(newState(fixed), buildings, fixed)
 const never = () => 0.999
 const always = () => 0
+/** A device that has already seen the intro. */
+const seenIntro = () => memoryStorage({ [INTRO_KEY]: '1' })
 
 function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[] } = {}) {
-  const storage = opts.storage ?? memoryStorage()
+  const storage = opts.storage ?? seenIntro()
   const user = userEvent.setup()
   const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} />)
   return { user, storage, ...utils }
@@ -48,7 +50,7 @@ describe('swiping', () => {
   })
 
   it('keeps progress after a reload', async () => {
-    const storage = memoryStorage()
+    const storage = seenIntro()
     const first = setup({ storage })
     await first.user.click(screen.getByRole('button', { name: `Deny ${order[0].name}` }))
     first.unmount()
@@ -116,6 +118,52 @@ describe('reset', () => {
     await user.click(screen.getByRole('button', { name: 'Tap again to remove all matches' }))
     expect(screen.getByText(`${DAILY_SWIPES} swipes left`)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Portfolio 0' })).toBeInTheDocument()
+  })
+})
+
+describe('first-visit intro', () => {
+  it('walks through three screens on the first visit, then never again', async () => {
+    const storage = memoryStorage()
+    const first = setup({ storage })
+    const intro = screen.getByRole('dialog', { name: 'How to play' })
+    expect(intro).toHaveTextContent('Step 1 of 3')
+    expect(intro).toHaveTextContent('Swipe right to approve')
+    await first.user.click(within(intro).getByRole('button', { name: 'Next' }))
+    expect(intro).toHaveTextContent('It has to approve you back')
+    expect(intro).toHaveTextContent('Landmark 10%')
+    await first.user.click(within(intro).getByRole('button', { name: 'Next' }))
+    expect(intro).toHaveTextContent(`${DAILY_SWIPES} swipes a day`)
+    expect(within(intro).queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument()
+    await first.user.click(within(intro).getByRole('button', { name: 'Start swiping' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(storage.get(INTRO_KEY)).toBe('1')
+    first.unmount()
+
+    setup({ storage })
+    expect(screen.queryByRole('dialog', { name: 'How to play' })).not.toBeInTheDocument()
+  })
+
+  it('can be skipped, and swiping keys wait until it is closed', async () => {
+    const { user, storage } = setup({ storage: memoryStorage() })
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByText(`${DAILY_SWIPES} swipes left`)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Skip' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(storage.get(INTRO_KEY)).toBe('1')
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByText(`${DAILY_SWIPES - 1} swipes left`)).toBeInTheDocument()
+  })
+
+  it('closes with Escape and counts as seen', async () => {
+    const { user, storage } = setup({ storage: memoryStorage() })
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(storage.get(INTRO_KEY)).toBe('1')
+  })
+
+  it('is not shown to players who already have progress saved', () => {
+    setup({ storage: memoryStorage({ [STORAGE_KEY]: JSON.stringify(newState(fixed)) }) })
+    expect(screen.queryByRole('dialog', { name: 'How to play' })).not.toBeInTheDocument()
   })
 })
 

@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App'
 import { SIGNED_IN_HINT, type AccountUser, type AuthService } from '../auth/auth'
-import { memoryStorage } from '../game/storage'
+import { INTRO_KEY, memoryStorage } from '../game/storage'
 
 function fakeAuth(start: AccountUser | null = null) {
   let user = start
@@ -33,7 +33,7 @@ const sheet = () => within(screen.getByRole('dialog', { name: 'BuildSD account' 
 
 const now = () => new Date('2026-12-12T09:00:00')
 
-async function openPortfolio(auth: AuthService | null, storage = memoryStorage()) {
+async function openPortfolio(auth: AuthService | null, storage = memoryStorage({ [INTRO_KEY]: '1' })) {
   const user = userEvent.setup()
   render(<App storage={storage} auth={auth} now={now} rand={() => 0.999} />)
   await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
@@ -97,7 +97,7 @@ describe('BuildSD sign-in', () => {
 
   it('restores a signed-in player on the next visit and signs out', async () => {
     const auth = fakeAuth({ uid: 'u1', email: 'fan@example.com', displayName: 'Fan' })
-    const storage = memoryStorage({ [SIGNED_IN_HINT]: '1' })
+    const storage = memoryStorage({ [SIGNED_IN_HINT]: '1', [INTRO_KEY]: '1' })
     const { user } = await openPortfolio(auth, storage)
     expect(await screen.findByText(/Signed in as/)).toHaveTextContent('Fan')
 
