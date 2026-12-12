@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Building } from '../data/schema'
 import { DAILY_SEEN, formatCountdown, msUntilReset, type DayEnd, type DaySummary } from '../game/game'
-import { UndoIcon, type SecondThoughts } from './Deck'
+import { UndoIcon, UndoKeycap, useUndoKey, type SecondThoughts } from './Deck'
 import { BuildingArt } from './BuildingArt'
 
 /** How many of today's matches get a picture before the rest are counted as "+3". */
@@ -53,6 +53,7 @@ function Today({ summary, buildings, streak, onOpen }: TodayProps) {
 }
 
 function Actions({ onPortfolio, onLeaderboards, undo }: { onPortfolio: () => void; onLeaderboards?: () => void; undo?: SecondThoughts }) {
+  useUndoKey(undo)
   return (
     <div className="empty-actions">
       <button type="button" className="btn btn-primary" onClick={onPortfolio}>See your portfolio</button>
@@ -61,6 +62,7 @@ function Actions({ onPortfolio, onLeaderboards, undo }: { onPortfolio: () => voi
         <button type="button" className="undo" data-sound="undo" onClick={undo.onUndo} aria-label={`Undo denying ${undo.name}. You get one undo a day.`}>
           <UndoIcon />
           Undo denying {undo.name}
+          <UndoKeycap />
         </button>
       )}
     </div>

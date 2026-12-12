@@ -408,6 +408,7 @@ p, h1, h2, h3 { margin: 0; }
     line-height: 1;
   }
 }
+.undo .keycap { min-width: 18px; height: 18px; margin-left: 2px; border-width: 1.5px; border-radius: 4px; font-size: 0.68rem; }
 .act-deny { color: var(--deny); }
 .act-approve { background: var(--approve); color: var(--card); }
 .act-info { font-size: 0.9rem; font-weight: 600; padding: 0 12px; }

@@ -76,6 +76,13 @@ test('on a computer the buttons show their arrow keys, and the keys work', async
   await page.keyboard.press('ArrowLeft')
   await expect(page.locator('.slot-top .building-name')).not.toHaveText(first)
   await expect(page.getByText('Building 2 of')).toBeVisible()
+
+  // Undo shows its key too, and the key works.
+  const undo = page.getByRole('button', { name: `Undo denying ${first}. You get one undo a day.`, exact: true })
+  await expect(undo.locator('.keycap')).toHaveText('Z')
+  await page.keyboard.press('z')
+  await expect(page.locator('.slot-top .building-name')).toHaveText(first)
+  await expect(undo).toHaveCount(0)
 })
 
 test("the building of the day opens the deck wearing its tag, and it's the only card that does", async ({ page }) => {

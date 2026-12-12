@@ -32,6 +32,34 @@ export interface SecondThoughts {
   /** The denied building's name. */
   name: string
   onUndo: () => void
+  /** Whether the Z key presses Undo too: off while a dialog is open. */
+  keys?: boolean
+}
+
+/**
+ * On a computer, Z (or Ctrl+Z, or Cmd+Z) presses Undo. `paused` turns it off for a moment,
+ * e.g. while a card is still flying away.
+ */
+export function useUndoKey(undo: SecondThoughts | undefined, paused = false) {
+  const sound = useSound()
+  useEffect(() => {
+    if (!undo?.keys || paused) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'z' || e.altKey || e.shiftKey || e.repeat) return
+      const t = e.target
+      if (t instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return
+      e.preventDefault()
+      sound.play('undo')
+      undo.onUndo()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+}
+
+/** Which key presses Undo, shown only where there is likely to be a keyboard. */
+export function UndoKeycap() {
+  return <span className="keycap" aria-hidden="true">Z</span>
 }
 
 /** The curved arrow on every Undo button. */
@@ -57,6 +85,7 @@ export function Deck({ cards, onDecide, onOpen, position, undo, returned = null,
   useEffect(() => {
     if (isBack) info.current?.focus({ preventScroll: true })
   }, [isBack])
+  useUndoKey(undo, !!leaving || isBack)
 
   const decide = (direction: Direction) => {
     if (!top || leaving) return
@@ -153,6 +182,7 @@ export function Deck({ cards, onDecide, onOpen, position, undo, returned = null,
           <button type="button" className="undo" data-sound="undo" onClick={undo.onUndo} aria-label={`Undo denying ${undo.name}. You get one undo a day.`}>
             <UndoIcon />
             Undo
+            <UndoKeycap />
           </button>
         )}
       </div>

@@ -461,3 +461,11 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Fixed: tiles in the same row had different heights when one name wrapped to more lines. Fixed: 'All time: 310 approved,
   1241 denied' now reads '1,241'.
 - Seen and left alone: a three-line name on a deck card still fits at 320px; 27 neighborhood chips scroll sideways in one row.
+
+## 2026-12-12: T067 A keyboard shortcut for Undo on a computer
+- Z, Ctrl+Z or Cmd+Z presses Undo (useUndoKey in src/components/Deck.tsx), on the deck and on the end-of-day screens,
+  with the Undo sound. Off while a dialog is open, while a card is flying away, and when typing in a field.
+- The Undo button shows a small Z keycap wherever the Deny and Approve buttons show their arrow keys (wide window, mouse).
+- Three unit tests and one more step in the 'on a computer' browser check. Seen at 1280px.
+- Also on this branch's record: the full-stack check of the leaderboard server was rerun on the local Cloudflare runtime
+  with a real local database after the tab bar, undo and profile sync were added: 25 of 25 passed (not a repo test).

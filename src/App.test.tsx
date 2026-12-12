@@ -540,6 +540,35 @@ describe('second thoughts: undoing a denial', () => {
     expect(saved.seenToday).toEqual([order[0].id])
   })
 
+  it('answers to the Z key on a computer, with Ctrl or Cmd or without', async () => {
+    const { user } = setup()
+    const onTop = () => document.querySelector('.slot-top h2')
+    await user.keyboard('z')
+    expect(onTop()).toHaveTextContent(order[0].name)
+    await user.keyboard('{ArrowLeft}')
+    expect(onTop()).toHaveTextContent(order[1].name)
+    await user.keyboard('z')
+    expect(onTop()).toHaveTextContent(order[0].name)
+    expect(screen.getByText("Back on top. That was today's undo.")).toBeInTheDocument()
+    // Once a day, by key as by button.
+    await user.keyboard('{ArrowLeft}')
+    await user.keyboard('{Control>}z{/Control}')
+    expect(onTop()).toHaveTextContent(order[1].name)
+    noUndo()
+  })
+
+  it('leaves the Z key alone while a dialog is open', async () => {
+    const { user } = setup()
+    const onTop = () => document.querySelector('.slot-top h2')
+    await user.keyboard('{ArrowLeft}')
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    await user.keyboard('z')
+    await user.keyboard('{Escape}')
+    expect(onTop()).toHaveTextContent(order[1].name)
+    await user.keyboard('{Meta>}z{/Meta}')
+    expect(onTop()).toHaveTextContent(order[0].name)
+  })
+
   it('is not offered after an approval, so nobody can try again for a match', async () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
@@ -763,6 +792,14 @@ describe('sound', () => {
     const { user } = setup({ sound })
     await user.click(screen.getByRole('button', { name: `Deny ${order[0].name}` }))
     await user.click(screen.getByRole('button', { name: /^Undo denying/ }))
+    expect(played).toEqual(['deny', 'undo'])
+  })
+
+  it('plays the same sound when Undo is pressed with the Z key', async () => {
+    const { sound, played } = recorder()
+    const { user } = setup({ sound })
+    await user.keyboard('{ArrowLeft}')
+    await user.keyboard('z')
     expect(played).toEqual(['deny', 'undo'])
   })
 

@@ -163,7 +163,9 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     setBack(b.id)
     setSaid(announceUndo(b))
   }
-  const second = undoBuilding ? { name: undoBuilding.name, onUndo: takeBack } : undefined
+  // The keyboard shortcuts (arrows to decide, Z to undo) are off while a dialog is open.
+  const keys = !profile && !match && !accountOpen && !intro
+  const second = undoBuilding ? { name: undoBuilding.name, onUndo: takeBack, keys } : undefined
 
   const decide = (b: Building, direction: Direction) => {
     const r = swipe(latest.current, b, direction, now(), rand, matchChance(b, player))
@@ -296,7 +298,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             featured={featured}
             onDecide={decide}
             onOpen={setProfile}
-            keysEnabled={!profile && !match && !accountOpen && !intro}
+            keysEnabled={keys}
             hint={state.totals.approved + state.totals.denied === 0 && !intro && !profile}
           />
         )}
