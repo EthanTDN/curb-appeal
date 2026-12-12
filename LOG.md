@@ -154,3 +154,11 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - src/components/BuildingsLoader.tsx fetches the list, shows 'Loading buildings' only if that takes more than half a second, and shows 'Couldn't load the buildings' with a Try again button if it fails. main.tsx wraps App in it. App's buildings prop is now required.
 - Why: at about 900 bytes a building, 200 buildings would add about 175 KB to a main script that was at 89 KB gzipped of T028's 100 KB budget. The main script is now 87 KB gzipped and no longer grows with the building list.
 - Tests: the loader's loading, failed and retry states; loadBuildings on good, failed and malformed responses.
+
+## 2026-12-12: T037 Permanent building ids
+- src/data/building-ids.json lists every id that has ever shipped as active or retired. The rules are pure functions in src/data/ids.ts (checkIds, registerNewIds).
+- npm run check-data now fails when a building's id isn't registered, when an active id is missing from buildings.json (renamed or deleted), and when a retired id is reused. 'npm run check-data -- --register' adds new ids. A unit test also checks that the two files agree, so npm test catches it too.
+- Why: players' matches are saved by id. Renaming one silently drops that building from every portfolio, and reusing one hands players a building they never matched.
+- The top bar's portfolio count now counts only buildings still in the game, the same as the portfolio page.
+- IMPORTING.md: ids are permanent, how to register a new building, and how to retire one. The sample buildings get retired this way once real ones are in.
+- Tests: every rule, registering, and an app test with a saved match for a removed building. Also ran check-data by hand against a rename, a registration, a retirement and a reuse.

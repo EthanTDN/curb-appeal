@@ -4,6 +4,7 @@ import { useAccount } from './auth/useAccount'
 import type { Building } from './data/schema'
 import { DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, deck, isMatched, seenLeft, streakDoneToday, swipe, type Direction } from './game/game'
 import { isTheirType, matchChance } from './game/fit'
+import { matchedBuildings } from './game/portfolio'
 import { reactionLine } from './game/reaction'
 import { clearProfile, loadProfile, saveProfile, type PlayerProfile } from './game/profile'
 import { browserStorage, clearState, loadState, markIntroSeen, saveState, shouldShowIntro, type KeyValue } from './game/storage'
@@ -46,6 +47,8 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   // Only the buildings the player can still reach today.
   const cards = deck(state, buildings, now()).slice(0, seenLeft(state, now()))
   const seenToday = DAILY_SEEN - seenLeft(state, now())
+  // Counts only buildings still in the game: a match with a retired building is no longer shown.
+  const matchCount = matchedBuildings(state, buildings).length
   const streak = currentStreak(state, now())
   const streakSafe = streakDoneToday(state, now())
 
@@ -107,7 +110,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
                 <rect x="2.5" y="4.5" width="11" height="14" rx="2" fill="var(--wall)" stroke="currentColor" strokeWidth="1.8" />
               </svg>
               <span className="nav-word">Portfolio</span>{' '}
-              {state.matches.length}
+              {matchCount}
             </>
           )}
         </button>

@@ -10,7 +10,7 @@ These apply to Claude, Codex and Gemini alike. Read GOAL.md first.
 
 ## Checks (must pass before committing)
 - `npm ci` (if dependencies changed)
-- `npm run check-data` (validates src/data/buildings.json)
+- `npm run check-data` (validates src/data/buildings.json; building ids are permanent, see IMPORTING.md)
 - `npm test`
 - `npm run build`
 

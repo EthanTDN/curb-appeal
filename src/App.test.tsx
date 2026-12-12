@@ -91,6 +91,16 @@ describe('matches', () => {
   })
 })
 
+describe('retired buildings', () => {
+  it('ignores a saved match with a building that is no longer in the game', async () => {
+    const saved = { ...newState(fixed), matches: [{ id: 'a-building-that-was-removed', at: fixed.toISOString() }, { id: order[0].id, at: fixed.toISOString() }] }
+    const { user } = setup({ storage: memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify(saved) }) })
+    await user.click(screen.getByRole('button', { name: 'Portfolio 1' }))
+    expect(screen.getByRole('button', { name: new RegExp(order[0].name) })).toBeInTheDocument()
+    expect(screen.queryByText(/a-building-that-was-removed/)).not.toBeInTheDocument()
+  })
+})
+
 describe('limits', () => {
   const lots = (n: number) => Array.from({ length: n }, (_, i) => ({ ...buildings[0], id: `b-${i}`, name: `Building ${i}` }))
 
