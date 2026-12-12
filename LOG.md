@@ -103,3 +103,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
 ## 2026-12-12: Decisions on retention and player profiles
 - Retention: raw swipes are kept 30 days, then deleted once they're in daily_totals; daily totals are kept. Recorded in API.md, which now has no open questions (still no Worker code).
 - Player profiles: the owner wants the "your own dating profile" idea as a profile for the player that buildings react to. Added to GOAL.md and ROADMAP.md (new M4), with tasks T030-T034. Version 1 stays on the device with answers picked from lists, so there's nothing to moderate.
+
+## 2026-12-12: T030 Player profile: data format and rules
+- src/game/profile.ts: PlayerProfile (optional name up to 24 characters, avatar id, exactly 3 answers from 3 different prompts, and looking-for lists: building types, height, stage, extras), profileProblems validator, heightOf (low 1-4, mid 5-11, high 12+ stories), hasExtra (150+ homes; any affordable homes; parking at most half the homes, or none; unknown stats count as no), and save/load/clear on the device under curb-appeal:profile. A damaged save loads as no profile.
+- src/data/profilePrompts.ts: 6 prompts with 6 answers each, in the content guide's voice. Every answer has a topic for the match-screen reactions (T033).
+- src/data/avatars.ts: 10 avatar ids and labels (drawings come with the editor, T031).
+- No free text except the name, so there's nothing to moderate. 'Near transit' is left out until the building data has a transit field.
+- The profile is stored separately from game progress, so Reset progress keeps it.

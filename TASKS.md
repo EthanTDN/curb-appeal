@@ -58,7 +58,7 @@
   Done when: only the font files the page needs load on first paint (check the Network panel or Playwright's request list; note before/after sizes in LOG.md), the main fonts are preloaded or use font-display swap, and a test or script fails the build if the main JS bundle grows past 100 KB gzipped.
 - [ ] T029: Building of the day
   Done when: one building per day (picked with a seeded random from the date, the same for every player) is shown first in the deck with a "Building of the day" badge, it's skipped if already matched, and the pick is a tested pure function.
-- [ ] T030: Player profile: data format and rules
+- [x] T030: Player profile: data format and rules
   Done when: src/game/profile.ts defines a player profile (optional display name, at most 24 characters; an avatar id; answers to 3 prompts picked from preset lists in src/data/profilePrompts.ts, e.g. "My ideal neighborhood...", "Dealbreaker...", "My love language..."; and "looking for" picks: building types, height as low-rise 1-4 / mid-rise 5-11 / high-rise 12+ stories, status, and extras such as "lots of homes", "affordable homes", "little or no parking"), a validator, save and load on the device behind the KeyValue storage (key curb-appeal:profile), and tests. No free text except the name. Not in this version: "near transit", which needs a new field in the building data.
 - [ ] T031: Profile editor page
   Done when: a "You" page, reachable from the top bar, lets players create and edit their profile: name, one of at least 8 drawn SVG avatars (no photo uploads), prompt answers and "looking for" picks. It saves on the device. The portfolio invites players without a profile to make one. Component tests and an axe check cover it; checked at 320 and 390px wide.
