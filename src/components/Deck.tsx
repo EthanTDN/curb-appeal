@@ -123,6 +123,7 @@ export function Deck({ cards, onDecide, onOpen, position, keysEnabled, hint = fa
         <button type="button" className="act act-deny" data-sound="none" onClick={() => decide('deny')} aria-label={`Deny ${top?.name ?? ''}`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           Deny
+          <span className="keycap" aria-hidden="true">←</span>
         </button>
         <button type="button" className="act act-info" onClick={() => top && onOpen(top)}>
           Full profile
@@ -130,6 +131,7 @@ export function Deck({ cards, onDecide, onOpen, position, keysEnabled, hint = fa
         <button type="button" className="act act-approve" data-sound="none" onClick={() => decide('approve')} aria-label={`Approve ${top?.name ?? ''}`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
           Approve
+          <span className="keycap" aria-hidden="true">→</span>
         </button>
       </div>
     </section>

@@ -61,6 +61,23 @@ test('with motion on, the swipe hint plays once and never gets in the way of a s
   await context.close()
 })
 
+test('on a computer the buttons show their arrow keys, and the keys work', async ({ page }) => {
+  await open(page)
+  // A phone never sees the hints.
+  await expect(page.locator('.keycap').first()).toBeHidden()
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.locator('.act-deny .keycap')).toHaveText('←')
+  await expect(page.locator('.act-approve .keycap')).toBeVisible()
+  // The hints are not part of the buttons' names.
+  const first = await page.locator('.slot-top .building-name').innerText()
+  await expect(page.getByRole('button', { name: `Deny ${first}`, exact: true })).toBeVisible()
+
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator('.slot-top .building-name')).not.toHaveText(first)
+  await expect(page.getByText('Building 2 of')).toBeVisible()
+})
+
 test('denying is free', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: /^Deny / }).click()

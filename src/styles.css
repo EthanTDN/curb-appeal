@@ -336,6 +336,22 @@ p, h1, h2, h3 { margin: 0; }
   .act { font-size: 1.02rem; gap: 4px; padding: 0 4px; }
   .act svg { width: 18px; height: 18px; }
 }
+/* Which arrow key does the same thing: shown only where there is likely to be a keyboard
+   (a wide window with a mouse), so phones and tablets never see them. */
+.keycap { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 560px) {
+  .keycap {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    margin-left: 4px;
+    border: 2px solid currentColor;
+    border-radius: 5px;
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+}
 .act-deny { color: var(--deny); }
 .act-approve { background: var(--approve); color: var(--card); }
 .act-info { font-size: 0.9rem; font-weight: 600; padding: 0 12px; }

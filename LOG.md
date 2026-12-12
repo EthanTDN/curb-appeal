@@ -332,3 +332,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - e2e/link-preview.spec.ts checks the tags on the built page and that the picture is served as a PNG at the promised size.
 - DEPLOY.md and .env.example explain VITE_SITE_URL and how to redraw the picture.
 - Not checked: how Discord itself renders the card, which needs the site to be live.
+
+## 2026-12-12: T059 Arrow-key hints for players on a computer
+- Deck.tsx: the Deny and Approve buttons carry a small keycap (left and right arrow), hidden from screen readers so the buttons keep their names.
+- styles.css: the keycaps only show with a mouse in a window at least 560px wide; phones and touch tablets never see them.
+- e2e/play.spec.ts: a check that the hints are hidden at phone size, shown at 1280px, and that the left arrow key denies.
+- Looked at every screen at 1280x800: the game stays a phone-width column of paper on a tan desk, and nothing else needed changing.
