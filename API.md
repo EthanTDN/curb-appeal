@@ -1,7 +1,7 @@
 # Swipe tallies and leaderboards: API design
 
 **Status: proposal, partly approved. No code yet.** Decided so far: no public "most denied"
-board (see Decisions). Retention and leaderboard period are still open.
+board, and weekly plus monthly leaderboards (see Decisions). Retention is still open.
 
 ## Goal
 
@@ -51,11 +51,19 @@ Server checks, silently dropping events that fail:
   the ballot from one device.
 - At most 50 events per request.
 
-### `GET /api/leaderboard?period=week|all`
+### `GET /api/leaderboard?period=week|month|all&which=current|previous`
+
+- `week`: Monday 00:00 to Sunday 23:59, San Diego time.
+- `month`: the calendar month, San Diego time.
+- `which=previous` returns last week's or last month's final results, for "winner of the week"
+  posts in Discord. The default is `current`, the period in progress.
 
 ```json
 {
   "period": "week",
+  "which": "current",
+  "from": "2026-12-07",
+  "to": "2026-12-13",
   "updated": "2026-12-12T18:00:00Z",
   "buildings": [{ "building": "the-placeholder", "approvals": 412, "swipes": 530, "score": 0.77 }],
   "neighborhoods": [{ "neighborhood": "North Park", "approvals": 1201, "swipes": 1650, "score": 0.72 }],
@@ -63,7 +71,9 @@ Server checks, silently dropping events that fail:
 }
 ```
 
-Computed with SQL and cached at the edge for 10 minutes, so traffic spikes don't reach D1.
+Computed with SQL from `daily_totals` (so it works however long raw swipes are kept) and cached
+at the edge for 10 minutes, so traffic spikes don't reach D1. A finished period never changes, so
+`which=previous` can be cached for a day.
 
 ### `GET /api/team-stats` (BuildSD team only)
 
@@ -83,7 +93,7 @@ CREATE TABLE swipes (
   PRIMARY KEY (device_hash, building_id, day)
 );
 
-CREATE TABLE daily_totals (   -- rolled up nightly; raw swipes older than 90 days are deleted
+CREATE TABLE daily_totals (   -- rolled up nightly and kept; raw swipes are deleted after the retention period
   day TEXT NOT NULL, building_id TEXT NOT NULL,
   approvals INTEGER NOT NULL, denials INTEGER NOT NULL, matches INTEGER NOT NULL,
   PRIMARY KEY (day, building_id)
@@ -163,11 +173,14 @@ affect buildsd.org.
 1. **No public "most denied" board** (decided 2026-12-12). These are real projects and real
    developers, and a public "most hated" list could read as BuildSD taking sides. Denials stay in
    the team view.
+2. **Weekly and monthly leaderboards** (decided 2026-12-12), plus all-time. The leaderboards page
+   gets Week / Month / All time tabs.
 
 ## Open questions for you
 
-1. **Retention:** is 90 days of raw swipes right, or should only daily totals be kept?
-2. **Period:** weekly boards (fresh, good for Discord posts) or monthly?
+1. **Retention:** how long to keep raw swipes before only the daily totals remain? Recommendation:
+   30 days. Raw swipes are only needed to enforce today's limit, skip duplicates, and rebuild the
+   totals if a bug is found. Daily totals cover every leaderboard and the team view, and are kept.
 
 ## Later: chatting with matches
 

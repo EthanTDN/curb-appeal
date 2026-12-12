@@ -96,3 +96,6 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Tests sign tokens with key pairs generated in the test (no network): valid token, wrong key with a known kid, edited claims, unknown kid, HS256 and alg none, another project, each time check including the 30-second edge, user id length, and malformed input. The key cache is tested with a fake fetch and clock.
 - worker/ is now type-checked (tsconfig include). The test setup file skips browser-only steps when a test runs in plain Node.
 - The rest of the Worker still waits for API.md to be approved.
+
+## 2026-12-12: Decision on leaderboard periods
+- The owner decided: weekly and monthly leaderboards (plus all-time). API.md updated: period=week|month|all, which=current|previous for last period's final results, weeks Monday to Sunday and months by calendar, both in San Diego time, all computed from daily_totals. Retention is still open (recommendation in API.md: 30 days of raw swipes).
