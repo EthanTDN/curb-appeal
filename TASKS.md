@@ -38,7 +38,7 @@
   Done when: API.md describes endpoints, the anonymous data stored (no personal data), rate limiting, and how leaderboards are computed, ready for a human to approve.
 - [x] T019: First-visit intro: three short screens explaining swiping, matches and the daily limit
   Done when: it shows once on the first visit (remembered in storage), can be skipped, and a component test covers showing, skipping and not showing again.
-- [ ] T020: Automated accessibility checks for the main screens
+- [x] T020: Automated accessibility checks for the main screens
   Done when: tests run axe (via vitest-axe or @axe-core/react; note the dependency in LOG.md) on the deck, full profile, match screen and portfolio, and report no violations.
 - [x] T021: Portfolio stats and filters
   Done when: the portfolio shows totals by rarity and land use, can filter by neighborhood, and the filtering is a tested pure function.

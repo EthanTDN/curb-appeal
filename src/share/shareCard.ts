@@ -10,7 +10,7 @@ export const SHARE_H = 1350 // 4:5, shows well in Discord and on phones
 const INK = '#16233B'
 const WALL = '#EEF0EC'
 const CONCRETE = '#D9DCD6'
-const APPROVE = '#2F7D4A'
+const APPROVE = '#2A7344'
 const DISPLAY = '"Archivo Variable", "Arial Narrow", sans-serif'
 const SERIF = '"Newsreader Variable", Georgia, serif'
 

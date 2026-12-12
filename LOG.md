@@ -84,3 +84,8 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Shown once: shouldShowIntro/markIntroSeen in src/game/storage.ts use the key curb-appeal:intro-seen. Players who already have saved progress never see it. Arrow-key swiping is paused while it's open.
 - Existing app tests now start from a device that has seen the intro; new tests cover the walkthrough, skipping, Escape, not showing again and existing players.
 - Checked at 320 and 390px wide.
+
+## 2026-12-12: T020 Automated accessibility checks
+- New dev dependency: axe-core (the standard accessibility rule engine). Used directly through a small helper, src/test/axe.ts, instead of a wrapper package, so it doesn't depend on a particular Vitest version.
+- src/a11y.test.tsx runs axe on the deck, every intro step, the full profile, the match screen, the portfolio (with stats, filter and sign-in row), the empty portfolio, the sign-in sheet with an error showing, and the out-of-swipes screen: no violations. A first test feeds axe a deliberately broken page to prove the checker catches problems.
+- jsdom can't measure colour contrast, so I also ran axe in real Chromium against the production build (390x844, same screens). It found two problems, now fixed: the Approve button's white text on green was 4.4:1 (needs 4.5:1), so --approve is now #2a7344 (5.0:1, share image updated to match); and the out-of-swipes and all-caught-up screens had no main heading, so their titles are now h1. After the fixes: no violations on any screen.
