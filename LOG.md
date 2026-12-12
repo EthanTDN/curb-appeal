@@ -61,3 +61,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Settings come from VITE_FIREBASE_* env vars (.env.example). Without them sign-in is hidden, so the phone preview and local builds are unchanged. Setup steps for the BuildSD team are in ACCOUNTS.md.
 - The UI talks to an AuthService interface (src/auth/auth.ts); tests use a fake, so they never touch Firebase. Wrong-password and unknown-email errors share one message, matching Firebase's email enumeration protection.
 - Nothing is stored in the account yet. API.md now describes sync through the Worker using verified Firebase ID tokens, keyed by HMAC(uid). Added T024 (merge rules) and T025 (token verification).
+
+## 2026-12-12: T022 Daily streak
+- Streak rules are pure functions in src/game/game.ts: extendStreak (same day keeps it, the next day adds one, a gap starts over at 1), currentStreak (alive until the end of the day after the last swipe, then 0) and previousDay (calendar math, so month/year ends and DST are fine). Tested across midnight, a skipped day, month and year ends, and old saves without a streak.
+- The streak is saved as an optional streak field on the game state, so existing saves keep working (version stays 1).
+- Top bar shows it under the swipes count: an orange flame once today's swipe is in, an outlined flame (and 'swipe today to keep it' for screen readers) until then. Hidden at 0.
+- Top bar items no longer wrap; checked at 320, 360 and 390px wide.

@@ -3,7 +3,7 @@ import { firebaseAuthService, firebaseSettings, type AuthService } from './auth/
 import { useAccount } from './auth/useAccount'
 import { buildings as allBuildings } from './data/buildings'
 import type { Building } from './data/schema'
-import { deck, isMatched, swipe, swipesLeft, type Direction } from './game/game'
+import { currentStreak, deck, isMatched, streakDoneToday, swipe, swipesLeft, type Direction } from './game/game'
 import { browserStorage, clearState, loadState, saveState, type KeyValue } from './game/storage'
 import { AccountSheet } from './components/AccountSheet'
 import { Deck } from './components/Deck'
@@ -36,6 +36,8 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
 
   const cards = deck(state, buildings, now())
   const left = swipesLeft(state, now())
+  const streak = currentStreak(state, now())
+  const streakSafe = streakDoneToday(state, now())
 
   const decide = (b: Building, direction: Direction) => {
     const r = swipe(state, b, direction, now(), rand)
@@ -63,9 +65,17 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
         <button type="button" className="wordmark" onClick={() => setView('swipe')} aria-label="Curb Appeal, back to swiping">
           Curb Appeal
         </button>
-        <span className="swipes-left" aria-live="polite">
-          {left} {left === 1 ? 'swipe' : 'swipes'} left
-        </span>
+        <div className="status">
+          <span className="swipes-left" aria-live="polite">
+            {left} {left === 1 ? 'swipe' : 'swipes'} left
+          </span>
+          {streak > 0 && (
+            <span className={`streak${streakSafe ? '' : ' is-pending'}`}>
+              <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 .8c.4 2.3 2 3.4 3.2 5A4.6 4.6 0 0 1 6 13.2a4.6 4.6 0 0 1-3.2-7.9c.2 1.3.8 2 1.6 2.4C4 5.5 4.6 2.6 6 .8Z" /></svg>
+              {streak}-day streak{streakSafe ? '' : <span className="visually-hidden">, swipe today to keep it</span>}
+            </span>
+          )}
+        </div>
         <button
           type="button"
           className={`nav-portfolio${view === 'portfolio' ? ' is-active' : ''}`}

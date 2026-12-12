@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
 import {
-  DAILY_SWIPES, dayKey, deck, formatCountdown, msUntilReset, newState, rollover, swipe, swipesLeft, type GameState,
+  DAILY_SWIPES, currentStreak, dayKey, deck, extendStreak, formatCountdown, msUntilReset, newState, previousDay, rollover,
+  streakDoneToday, swipe, swipesLeft, type GameState,
 } from './game'
 import { seededRandom } from './random'
 
@@ -112,5 +113,59 @@ describe('countdown', () => {
     expect(msUntilReset(at('2026-12-12T22:30:00'))).toBe(90 * 60 * 1000)
     expect(formatCountdown(90 * 60 * 1000)).toBe('1h 30m')
     expect(formatCountdown(59 * 1000)).toBe('1m')
+  })
+})
+
+describe('daily streak', () => {
+  const swipeOn = (s: GameState, when: string, i: number) => must(swipe(s, { ...buildings[0], id: `b-${i}` }, 'deny', at(when)))
+
+  it('starts at 0 and becomes 1 after the first swipe', () => {
+    const s0 = newState(morning)
+    expect(currentStreak(s0, morning)).toBe(0)
+    const s1 = swipeOn(s0, '2026-12-12T09:00:00', 1)
+    expect(currentStreak(s1, morning)).toBe(1)
+    expect(streakDoneToday(s1, morning)).toBe(true)
+  })
+
+  it('counts a day only once, however many swipes', () => {
+    let s = newState(morning)
+    for (let i = 0; i < 5; i++) s = swipeOn(s, '2026-12-12T10:00:00', i)
+    expect(s.streak).toEqual({ count: 1, lastDay: '2026-12-12' })
+  })
+
+  it('grows on consecutive days, including swipes either side of midnight', () => {
+    let s = swipeOn(newState(morning), '2026-12-12T23:59:00', 1)
+    s = swipeOn(s, '2026-12-13T00:01:00', 2)
+    expect(currentStreak(s, at('2026-12-13T00:02:00'))).toBe(2)
+    s = swipeOn(s, '2026-12-14T20:00:00', 3)
+    expect(s.streak).toEqual({ count: 3, lastDay: '2026-12-14' })
+  })
+
+  it('stays alive all of the next day, then drops to 0 after a skipped day', () => {
+    const s = swipeOn(newState(morning), '2026-12-12T09:00:00', 1)
+    expect(currentStreak(s, at('2026-12-13T23:59:59'))).toBe(1)
+    expect(streakDoneToday(s, at('2026-12-13T12:00:00'))).toBe(false)
+    expect(currentStreak(s, at('2026-12-14T00:00:01'))).toBe(0)
+  })
+
+  it('starts over at 1 when swiping after a skipped day', () => {
+    let s = swipeOn(newState(morning), '2026-12-11T09:00:00', 1)
+    s = swipeOn(s, '2026-12-12T09:00:00', 2)
+    expect(s.streak?.count).toBe(2)
+    s = swipeOn(s, '2026-12-14T09:00:00', 3)
+    expect(s.streak).toEqual({ count: 1, lastDay: '2026-12-14' })
+  })
+
+  it('works across month and year ends', () => {
+    expect(previousDay('2027-01-01')).toBe('2026-12-31')
+    expect(previousDay('2028-03-01')).toBe('2028-02-29')
+    expect(extendStreak({ count: 4, lastDay: '2026-12-31' }, '2027-01-01')).toEqual({ count: 5, lastDay: '2027-01-01' })
+  })
+
+  it('treats saves from before streaks as no streak', () => {
+    const old = { ...newState(morning) }
+    delete old.streak
+    expect(currentStreak(old, morning)).toBe(0)
+    expect(swipeOn(old, '2026-12-12T09:00:00', 1).streak).toEqual({ count: 1, lastDay: '2026-12-12' })
   })
 })

@@ -28,12 +28,46 @@ export interface GameState {
   seenToday: string[]
   matches: Match[]
   totals: { approved: number; denied: number }
+  /** Consecutive days with at least one swipe. Missing in saves from before streaks existed. */
+  streak?: Streak
+}
+
+export interface Streak {
+  count: number
+  /** Local date (YYYY-MM-DD) of the most recent day with a swipe. */
+  lastDay: string
 }
 
 /** The local calendar date, so the daily limit resets at the player's midnight. */
 export function dayKey(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+/** The local date before a YYYY-MM-DD day key. Calendar math, so month ends and DST are fine. */
+export function previousDay(day: string): string {
+  const [y, m, d] = day.split('-').map(Number)
+  return dayKey(new Date(y, m - 1, d - 1))
+}
+
+/** The streak as it stands now: it survives until the end of the day after the last swipe. */
+export function currentStreak(state: GameState, now: Date): number {
+  const s = state.streak
+  if (!s) return 0
+  const today = dayKey(now)
+  return s.lastDay === today || s.lastDay === previousDay(today) ? s.count : 0
+}
+
+/** Whether today's swipe has already kept the streak going. */
+export function streakDoneToday(state: GameState, now: Date): boolean {
+  return state.streak?.lastDay === dayKey(now)
+}
+
+/** The streak after swiping today: same day keeps it, the next day adds one, a gap starts over. */
+export function extendStreak(streak: Streak | undefined, today: string): Streak {
+  if (streak?.lastDay === today) return streak
+  if (streak?.lastDay === previousDay(today)) return { count: streak.count + 1, lastDay: today }
+  return { count: 1, lastDay: today }
 }
 
 export function newState(now: Date): GameState {
@@ -95,6 +129,7 @@ export function swipe(
       approved: s.totals.approved + (direction === 'approve' ? 1 : 0),
       denied: s.totals.denied + (direction === 'deny' ? 1 : 0),
     },
+    streak: extendStreak(s.streak, s.day),
   }
   return { ok: true, state: next, matched }
 }

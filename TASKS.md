@@ -42,7 +42,7 @@
   Done when: tests run axe (via vitest-axe or @axe-core/react; note the dependency in LOG.md) on the deck, full profile, match screen and portfolio, and report no violations.
 - [ ] T021: Portfolio stats and filters
   Done when: the portfolio shows totals by rarity and land use, can filter by neighborhood, and the filtering is a tested pure function.
-- [ ] T022: Daily streak
+- [x] T022: Daily streak
   Done when: swiping on consecutive days increases a streak shown in the top bar, missing a day resets it, and the rules are pure functions with tests (including across midnight and a skipped day).
 - [x] T023: Sign in with a BuildSD account (Firebase Auth, email and password)
   Done when: a sign-in sheet on the Portfolio page signs in, signs out and sends password resets through an AuthService interface, Firebase loads only on demand, sign-in is hidden without the VITE_FIREBASE_* settings, new players are linked to buildsd.org to sign up, and tests cover each path with a fake AuthService. ACCOUNTS.md explains the setup.

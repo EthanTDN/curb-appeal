@@ -60,14 +60,39 @@ p, h1, h2, h3 { margin: 0; }
   font-size: 1.75rem;
   line-height: 1;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.topbar > * { white-space: nowrap; }
+@media (max-width: 350px) {
+  .wordmark { font-size: 1.4rem; }
+  .topbar { gap: 8px; }
+}
+.status {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  line-height: 1.15;
 }
 .swipes-left {
-  margin-left: auto;
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.streak svg { width: 10px; height: 12px; fill: var(--mixed-use); stroke: var(--mixed-use); stroke-width: 1.2; }
+.streak.is-pending { color: var(--ink-soft); }
+.streak.is-pending svg { fill: none; stroke: var(--ink-soft); }
 .nav-portfolio {
   border: 2px solid var(--ink);
   background: var(--wall);

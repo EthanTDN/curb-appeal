@@ -119,6 +119,30 @@ describe('reset', () => {
   })
 })
 
+describe('streak', () => {
+  const saved = (streak: { count: number; lastDay: string }) =>
+    memoryStorage({ [STORAGE_KEY]: JSON.stringify({ ...newState(fixed), streak }) })
+
+  it('shows nothing before the first swipe, then a 1-day streak', async () => {
+    const { user } = setup()
+    expect(screen.queryByText(/day streak/)).not.toBeInTheDocument()
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByText(/1-day streak/)).toBeInTheDocument()
+  })
+
+  it('grows when swiping the day after, with a reminder until then', async () => {
+    const { user } = setup({ storage: saved({ count: 2, lastDay: '2026-12-11' }) })
+    expect(screen.getByText(/2-day streak/)).toHaveTextContent('swipe today to keep it')
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByText(/3-day streak/)).not.toHaveTextContent('keep it')
+  })
+
+  it('is gone after a skipped day', () => {
+    setup({ storage: saved({ count: 5, lastDay: '2026-12-10' }) })
+    expect(screen.queryByText(/day streak/)).not.toBeInTheDocument()
+  })
+})
+
 describe('share', () => {
   it('shows the outcome after sharing a match', async () => {
     const { MatchScreen } = await import('./components/MatchScreen')
