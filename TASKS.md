@@ -32,7 +32,7 @@
   Done when: a service worker caches the app shell, the app loads offline after the first visit, and the manifest passes Lighthouse's installability check (note the result in LOG.md).
 - [x] T016: Share card: "I matched with ___" image for Discord
   Done when: the match screen has a Share button that uses the Web Share API with a generated PNG of the card (fallback: download the image), and the image generation is unit tested.
-- [ ] T017: Deploy setup for Cloudflare Pages
+- [x] T017: Deploy setup for Cloudflare Pages
   Done when: DEPLOY.md explains connecting the GitHub repo to Cloudflare Pages (build command, output folder), and `npm run build` output works when served from a subfolder.
 - [ ] T018: Design a swipe-tally API (Cloudflare Worker + D1), written up first, no code
   Done when: API.md describes endpoints, the anonymous data stored (no personal data), rate limiting, and how leaderboards are computed, ready for a human to approve.

@@ -42,3 +42,8 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - src/share/share.ts: uses the Web Share API with the image file where the device supports sharing files (phones: Discord, Messages...), treats closing the share sheet as cancelled, and otherwise downloads the PNG. Tested for each path.
 - The illustration is copied from the facade SVG already on screen, so no new dependency. Checked in Chromium: the download is a correct 1080x1350 image.
 - Once the app has a public URL, add it to shareText() so shared posts link back.
+
+## 2026-12-12: T017 deploy setup
+- DEPLOY.md: Cloudflare Pages from GitHub (build `npm run build`, output `dist`, NODE_VERSION 22), per-PR previews, custom domain, other static hosts.
+- public/_headers: no-cache for sw.js and the page, long-term caching for hashed assets/.
+- Checked: dist served from a subfolder (/games/curb-appeal/) loads with no 404s, the service worker registers with that subfolder as its scope, and it reloads offline.
