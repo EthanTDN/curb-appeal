@@ -92,3 +92,5 @@
   Done when: GET /api/team-stats returns approvals, denials and match rates per building and per day, only to signed-in BuildSD accounts listed in the Worker's settings (everyone else gets a 404, and with no list the endpoint is off), with tests, and the app shows a simple team view to those accounts.
 - [x] T046: Signed-in players: account swipes and progress sync
   Done when: a valid BuildSD sign-in token makes swipes count per account instead of per device, GET/PUT/DELETE /api/progress store, merge (with mergeProgress) and delete a signed-in player's progress, the app syncs when signed in and on sign-in, and all of it is tested with made-up tokens.
+- [x] T047: Public boards are never the whole ranking
+  Done when: the public leaderboard lists a building or neighborhood only if it is approved at least as often as the site-wide average (and at least once), so with few buildings the bottom of the board can't be read as a 'most denied' list, the page says so, and tests cover it.

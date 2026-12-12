@@ -1,6 +1,9 @@
 // GET /api/leaderboard: the most-approved buildings, neighborhoods and building types.
-// Public boards only ever show the top of each list and never a denial count, so they can't
-// be turned into a "most denied" list (see Decisions in API.md).
+// Public boards never carry a denial count, and a building or neighborhood is listed only if
+// it is approved at least as often as the site-wide average. So however few buildings there
+// are, a board is never the whole ranking and can't be read from the bottom as a "most denied"
+// list (see Decisions in API.md). Building types are five broad categories, not anyone's
+// project, and are all listed.
 import type { BuildingInfo } from './api'
 import type { D1 } from './db'
 import { addDays, monthOf, weekOf } from './time'
@@ -52,10 +55,15 @@ export function score(t: Tally, average: number): number {
   return (t.approvals + SMOOTHING * average) / (t.swipes + SMOOTHING)
 }
 
-/** The top `limit` entries with enough swipes, best first. Ties go to more approvals, then name. */
-export function rankTop(tallies: ReadonlyMap<string, Tally>, average: number, limit: number): Ranked[] {
+/**
+ * The top `limit` entries with enough swipes, best first. Ties go to more approvals, then name.
+ * With `favouritesOnly`, entries approved less often than the site-wide average are left out,
+ * as is anything with no approvals at all.
+ */
+export function rankTop(tallies: ReadonlyMap<string, Tally>, average: number, limit: number, favouritesOnly = false): Ranked[] {
   return [...tallies]
     .filter(([, t]) => t.swipes >= MIN_SWIPES)
+    .filter(([, t]) => !favouritesOnly || (t.approvals > 0 && t.approvals >= average * t.swipes))
     .map(([key, t]) => ({ key, approvals: t.approvals, score: Math.round(score(t, average) * 1000) / 1000 }))
     .sort((a, b) => b.score - a.score || b.approvals - a.approvals || a.key.localeCompare(b.key))
     .slice(0, limit)
@@ -84,11 +92,10 @@ export function boards(rows: readonly TotalsRow[], buildings: readonly BuildingI
     all.swipes += t.swipes
   }
   const average = all.swipes > 0 ? all.approvals / all.swipes : 0
-  const top = (tallies: Map<string, Tally>, limit: number) => rankTop(tallies, average, limit)
   return {
-    buildings: top(byBuilding, TOP_BUILDINGS).map(({ key, ...rest }) => ({ building: key, ...rest })),
-    neighborhoods: top(byNeighborhood, TOP_NEIGHBORHOODS).map(({ key, ...rest }) => ({ neighborhood: key, ...rest })),
-    landUses: top(byLandUse, Infinity).map(({ key, ...rest }) => ({ landUse: key, ...rest })),
+    buildings: rankTop(byBuilding, average, TOP_BUILDINGS, true).map(({ key, ...rest }) => ({ building: key, ...rest })),
+    neighborhoods: rankTop(byNeighborhood, average, TOP_NEIGHBORHOODS, true).map(({ key, ...rest }) => ({ neighborhood: key, ...rest })),
+    landUses: rankTop(byLandUse, average, Infinity).map(({ key, ...rest }) => ({ landUse: key, ...rest })),
   }
 }
 

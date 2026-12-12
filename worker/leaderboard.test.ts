@@ -73,6 +73,20 @@ describe('score and rankTop', () => {
     expect(ranked.map((r) => r.key)).toEqual(['d', 'a', 'b', 'c'])
     expect(ranked[0]).toEqual({ key: 'd', approvals: 60, score: 0.735 })
   })
+
+  it('favourites only: leaves out anything approved less often than average, or never', () => {
+    const tallies = new Map<string, Tally>([
+      ['above', { approvals: 30, swipes: 40 }],
+      ['exactly', { approvals: 20, swipes: 40 }],
+      ['below', { approvals: 19, swipes: 40 }],
+      ['never', { approvals: 0, swipes: 40 }],
+    ])
+    expect(rankTop(tallies, 0.5, 10, true).map((r) => r.key)).toEqual(['above', 'exactly'])
+    expect(rankTop(tallies, 0.5, 10).map((r) => r.key)).toEqual(['above', 'exactly', 'below', 'never'])
+    // If nobody has approved anything, there are no favourites.
+    expect(rankTop(tallies, 0, 10, true).map((r) => r.key)).toEqual(['above', 'exactly', 'below'])
+    expect(rankTop(new Map([['never', { approvals: 0, swipes: 40 }]]), 0, 10, true)).toEqual([])
+  })
 })
 
 describe('boards', () => {
@@ -91,15 +105,15 @@ describe('boards', () => {
       ],
       buildings,
     )
-    expect(result.buildings.map((b) => b.building)).toEqual(['x', 'z', 'y'])
-    expect(result.neighborhoods).toEqual([
-      { neighborhood: 'Hillcrest', approvals: 20, score: expect.any(Number) },
-      { neighborhood: 'North Park', approvals: 35, score: expect.any(Number) },
-    ])
+    // The site average is 55 approvals in 120 swipes. Building y (5 in 40) and North Park
+    // (35 in 80) are below it, so neither is listed.
+    expect(result.buildings.map((b) => b.building)).toEqual(['x', 'z'])
+    expect(result.neighborhoods).toEqual([{ neighborhood: 'Hillcrest', approvals: 20, score: expect.any(Number) }])
     expect(result.landUses.map((l) => [l.landUse, l.approvals])).toEqual([['residential', 50], ['civic', 5]])
   })
 
   it('ignores buildings that are no longer in the game', () => {
+    // 'gone' doesn't count toward the average either, so x (the only building left) is at it.
     const result = boards([{ building_id: 'gone', approvals: 500, denials: 0 }, { building_id: 'x', approvals: 10, denials: 30 }], buildings)
     expect(result.buildings).toEqual([{ building: 'x', approvals: 10, score: 0.25 }])
   })
@@ -134,6 +148,7 @@ describe('GET /api/leaderboard', () => {
     await total('2026-12-06', 'b03', 40, 0) // last week
     // This week b01 has 30 approvals in 60 swipes and b02 has 5 in 40, so the site average is
     // 35/100. b01 scores (30 + 5 x 0.35) / 65 = 0.488 and b02 scores (5 + 5 x 0.35) / 45 = 0.15.
+    // b02 and its neighborhood are below the average, so only building types mention them.
     const res = await api().request('GET', '/api/leaderboard')
     expect(res.status).toBe(200)
     expect(res.data).toEqual({
@@ -143,14 +158,8 @@ describe('GET /api/leaderboard', () => {
       to: '2026-12-13',
       updated: NOON.replace('Z', '.000Z'),
       minSwipes: MIN_SWIPES,
-      buildings: [
-        { building: 'b01', approvals: 30, score: 0.488 },
-        { building: 'b02', approvals: 5, score: 0.15 },
-      ],
-      neighborhoods: [
-        { neighborhood: 'North Park', approvals: 30, score: 0.488 },
-        { neighborhood: 'Hillcrest', approvals: 5, score: 0.15 },
-      ],
+      buildings: [{ building: 'b01', approvals: 30, score: 0.488 }],
+      neighborhoods: [{ neighborhood: 'North Park', approvals: 30, score: 0.488 }],
       landUses: [
         { landUse: 'residential', approvals: 30, score: 0.488 },
         { landUse: 'mixed-use', approvals: 5, score: 0.15 },
@@ -185,9 +194,20 @@ describe('GET /api/leaderboard', () => {
     expect(text).not.toContain('"b01"')
   })
 
+  it('is never the whole ranking, however few buildings there are', async () => {
+    // Four buildings, room for ten. The two approved less than average are not listed.
+    await total(TODAY, 'b01', 30, 10)
+    await total(TODAY, 'b02', 25, 15)
+    await total(TODAY, 'b03', 10, 30)
+    await total(TODAY, 'b04', 0, 40)
+    const res = await api().request('GET', '/api/leaderboard')
+    expect(names(res.data)).toEqual(['b01', 'b02'])
+    expect(JSON.stringify(res.data.buildings)).not.toMatch(/b03|b04/)
+  })
+
   it(`leaves out buildings with fewer than ${MIN_SWIPES} swipes`, async () => {
     await total(TODAY, 'b01', MIN_SWIPES - 1, 0)
-    await total(TODAY, 'b02', 5, MIN_SWIPES - 5)
+    await total(TODAY, 'b02', MIN_SWIPES, 0)
     expect(names((await api().request('GET', '/api/leaderboard')).data)).toEqual(['b02'])
   })
 
@@ -195,14 +215,14 @@ describe('GET /api/leaderboard', () => {
     await total(TODAY, 'b01', 30, 10)
     const a = api()
     expect(names((await a.request('GET', '/api/leaderboard')).data)).toEqual(['b01'])
-    await total(TODAY, 'b02', 40, 0)
+    await total(TODAY, 'b02', 30, 10)
     clock = new Date(clock.getTime() + (TTL_SECONDS.current - 1) * 1000)
     // A different Worker gets the same stored answer: the cache is in the database.
     const later = await api().request('GET', '/api/leaderboard')
     expect(names(later.data)).toEqual(['b01'])
     expect(later.data.updated).toBe(NOON.replace('Z', '.000Z'))
     clock = new Date(clock.getTime() + 2000)
-    expect(names((await a.request('GET', '/api/leaderboard')).data)).toEqual(['b02', 'b01'])
+    expect(names((await a.request('GET', '/api/leaderboard')).data)).toEqual(['b01', 'b02'])
   })
 
   it('caches each board separately', async () => {
@@ -256,9 +276,7 @@ describe('GET /api/leaderboard', () => {
       expect((await a.request('POST', '/api/swipes', { device, events })).data).toEqual({ accepted: 2 })
     }
     const res = await a.request('GET', '/api/leaderboard')
-    expect(res.data.buildings).toEqual([
-      { building: 'b01', approvals: 25, score: 0.933 },
-      { building: 'b02', approvals: 5, score: 0.267 },
-    ])
+    // b02 (5 approvals in 25 swipes) is below the site average of 30 in 50, so it isn't listed.
+    expect(res.data.buildings).toEqual([{ building: 'b01', approvals: 25, score: 0.933 }])
   })
 })

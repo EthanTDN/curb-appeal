@@ -171,7 +171,8 @@ export function Leaderboards({ load, buildings, onOpen, onBack }: {
           )}
 
           <p className="totals">
-            Counted anonymously and updated every 10 minutes. Anything with fewer than {board.minSwipes} swipes is left out.
+            Counted anonymously and updated every 10 minutes. Buildings and neighborhoods are listed once they have {board.minSwipes} swipes
+            and are approved at least as often as average.
           </p>
         </>
       )}

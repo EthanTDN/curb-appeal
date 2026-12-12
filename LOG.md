@@ -251,3 +251,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - App now has one path for changing game state (commit), used by swipes, sync replies and reset.
 - Not synced: the player's dating profile, which stays on the device.
 - Tests: 57 new unit tests (save checking, the three routes, resets and epochs, account-keyed swipes, the sync protocol with a fake API, two devices against the real API, and when the app syncs). One new browser check signs in on a 'phone' and a 'laptop' and follows a portfolio and a reset between them. 60 browser checks in all.
+
+## 2026-12-12: T047 Public boards are never the whole ranking
+- Found while running the app against the local Cloudflare runtime with 10 sample buildings: the public top 10 was then the entire ranking, so its last row (0 approvals) was in effect the 'most denied' building, which the owner decided not to publish.
+- worker/leaderboard.ts: a building or neighborhood is now listed only if it has at least one approval and is approved at least as often as the site-wide average, on top of the 20-swipe floor and the top-10 / top-5 cut. However few buildings there are, the bottom half of the ranking is never sent.
+- Building types are still all listed: they are five broad categories, not anyone's project.
+- The leaderboards page's footnote says so.
+- Tests: 2 new, 5 updated for the new rule.

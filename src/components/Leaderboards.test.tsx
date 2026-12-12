@@ -63,7 +63,7 @@ describe('Leaderboards', () => {
     expect(rows('Neighborhoods')).toEqual(['1North Park1,201 approvals'])
     expect(rows('Building types')).toEqual(['1Mixed-use2,300 approvals', '2Park12 approvals'])
     expect(screen.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText(/fewer than 20 swipes is left out/)).toBeInTheDocument()
+    expect(screen.getByText(/once they have 20 swipes\s+and are approved at least as often as average/)).toBeInTheDocument()
   })
 
   it('never shows a denial', async () => {
