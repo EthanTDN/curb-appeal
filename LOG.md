@@ -131,3 +131,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - The match screen shows the line in quotes under the match text.
 - CONTENT-GUIDE.md: new section on profile prompts and reaction lines (feelings, not facts; under about 90 characters).
 - Tests: stable picks, variety across buildings, trait lines only when true, every line starts with the building and fits a phone, line keys match real answers, and app tests for the match screen with and without a profile.
+
+## 2026-12-12: T034 Share your profile as an image
+- src/share/profileCard.ts: profileCardLayout (avatar beside the name, the three prompts in boxes, then what you're looking for) and makeProfileImage. Answers wrap to at most two lines with an ellipsis; tags are packed between whole tags into at most three lines, ending with '+N more' if needed (packTags, tested).
+- Shared code: share.ts now has a generic shareImage (share sheet, else download) used by shareMatch and the new shareProfile (file curb-appeal-profile.png). shareCard.ts has a generic renderShareImage; the match image works as before.
+- The profile page has a Share button next to Edit, with the same status messages as the match screen.
+- Tests: layout content, avatar position, empty name and no preferences, a worst case (longest answers, long name, every preference) staying inside the card, tag packing, profile share file name and text, and the Share button. Checked the real 1080x1350 PNG from Chromium, including the worst case.

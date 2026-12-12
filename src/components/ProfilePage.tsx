@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { AVATARS, type AvatarId } from '../data/avatars'
 import { PROFILE_PROMPTS, PROFILE_PROMPT_COUNT, findAnswer, findPrompt } from '../data/profilePrompts'
 import { LAND_USES, LAND_USE_LABEL, STATUSES } from '../data/schema'
@@ -6,12 +6,16 @@ import {
   EXTRAS, EXTRA_LABEL, HEIGHTS, HEIGHT_LABEL, NAME_MAX, NO_PREFERENCES, STAGE_LABEL, displayName, lookingForTags,
   type LookingFor, type PlayerProfile,
 } from '../game/profile'
+import { OUTCOME_MESSAGE, shareProfile, type ShareOutcome } from '../share/share'
+import { makeProfileImage } from '../share/profileCard'
 import { AVATAR_BG, Avatar } from './Avatar'
 
-export function ProfilePage({ profile, onSave, onDelete }: {
+export function ProfilePage({ profile, onSave, onDelete, share = shareProfile }: {
   profile: PlayerProfile | null
   onSave: (p: PlayerProfile) => void
   onDelete: () => void
+  /** Injected in tests. */
+  share?: typeof shareProfile
 }) {
   const [editing, setEditing] = useState(profile === null)
   if (editing || !profile) {
@@ -29,6 +33,7 @@ export function ProfilePage({ profile, onSave, onDelete }: {
   return (
     <ProfileView
       profile={profile}
+      share={share}
       onEdit={() => setEditing(true)}
       onDelete={() => {
         onDelete()
@@ -38,13 +43,26 @@ export function ProfilePage({ profile, onSave, onDelete }: {
   )
 }
 
-function ProfileView({ profile, onEdit, onDelete }: { profile: PlayerProfile; onEdit: () => void; onDelete: () => void }) {
+function ProfileView({ profile, share, onEdit, onDelete }: {
+  profile: PlayerProfile
+  share: typeof shareProfile
+  onEdit: () => void
+  onDelete: () => void
+}) {
   const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [outcome, setOutcome] = useState<ShareOutcome | null>(null)
+  const band = useRef<HTMLDivElement>(null)
+  const onShare = async () => {
+    setBusy(true)
+    setOutcome(await share(() => makeProfileImage(profile, band.current?.querySelector('svg') ?? null)))
+    setBusy(false)
+  }
   const tags = lookingForTags(profile.lookingFor, LAND_USE_LABEL)
   return (
     <section className="profile-page" aria-labelledby="profile-name">
       <article className="profile-card">
-        <div className="profile-band" style={{ background: AVATAR_BG[profile.avatar] }}>
+        <div className="profile-band" style={{ background: AVATAR_BG[profile.avatar] }} ref={band}>
           <Avatar id={profile.avatar} size={112} />
         </div>
         <div className="profile-card-body">
@@ -66,7 +84,9 @@ function ProfileView({ profile, onEdit, onDelete }: { profile: PlayerProfile; on
       </article>
       <div className="profile-actions">
         <button type="button" className="btn btn-primary" onClick={onEdit}>Edit profile</button>
+        <button type="button" className="btn" onClick={onShare} disabled={busy}>{busy ? 'Making image…' : 'Share'}</button>
       </div>
+      <p className="share-status" role="status">{outcome ? OUTCOME_MESSAGE[outcome] : ''}</p>
       <button
         type="button"
         className={`reset${confirming ? ' is-confirming' : ''}`}

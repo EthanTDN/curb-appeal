@@ -7,12 +7,13 @@ import { LAND_USE_COLOR } from '../components/Facade'
 export const SHARE_W = 1080
 export const SHARE_H = 1350 // 4:5, shows well in Discord and on phones
 
-const INK = '#16233B'
-const WALL = '#EEF0EC'
-const CONCRETE = '#D9DCD6'
+export const INK = '#16233B'
+export const INK_SOFT = '#4A566B'
+export const WALL = '#EEF0EC'
+export const CONCRETE = '#D9DCD6'
 const APPROVE = '#2A7344'
-const DISPLAY = '"Archivo Variable", "Arial Narrow", sans-serif'
-const SERIF = '"Newsreader Variable", Georgia, serif'
+export const DISPLAY = '"Archivo Variable", "Arial Narrow", sans-serif'
+export const SERIF = '"Newsreader Variable", Georgia, serif'
 
 export type Op =
   | { kind: 'rect'; x: number; y: number; w: number; h: number; fill: string }
@@ -79,7 +80,7 @@ export function shareCardLayout(b: Building, measure: Measure): Op[] {
   return ops
 }
 
-type Ctx = Pick<CanvasRenderingContext2D, 'fillRect' | 'fillText' | 'drawImage' | 'save' | 'restore' | 'translate' | 'rotate' | 'strokeRect' | 'measureText'> & {
+export type Ctx = Pick<CanvasRenderingContext2D, 'fillRect' | 'fillText' | 'drawImage' | 'save' | 'restore' | 'translate' | 'rotate' | 'strokeRect' | 'measureText'> & {
   fillStyle: string | CanvasGradient | CanvasPattern
   strokeStyle: string | CanvasGradient | CanvasPattern
   lineWidth: number
@@ -136,22 +137,34 @@ export function svgToImage(svg: SVGSVGElement, w: number, h: number): Promise<HT
   }).finally(() => setTimeout(() => URL.revokeObjectURL(url), 1000)) as Promise<HTMLImageElement | null>
 }
 
-/** Draws the share image and returns it as a PNG. Browser only. */
-export async function makeShareImage(b: Building, facade: SVGSVGElement | null): Promise<Blob> {
+/**
+ * Draws a layout on a share-sized canvas and returns a PNG. The layout gets a measurer that uses
+ * the real fonts; `art` (an <svg> on screen) is drawn where the layout's image op is. Browser only.
+ */
+export async function renderShareImage(
+  layout: (measure: Measure) => Op[],
+  art: SVGSVGElement | null,
+): Promise<Blob> {
   await document.fonts?.ready
   const canvas = document.createElement('canvas')
   canvas.width = SHARE_W
   canvas.height = SHARE_H
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Canvas is not available')
-  const ops = shareCardLayout(b, (text, font, stretch) => {
+  const ops = layout((text, font, stretch) => {
     ctx.font = font
     if ('fontStretch' in ctx) (ctx as Ctx).fontStretch = stretch ?? 'normal'
     return ctx.measureText(text).width
   })
-  const image = facade ? await svgToImage(facade, SHARE_W - 144, 560) : null
+  const box = ops.find((op): op is Extract<Op, { kind: 'image' }> => op.kind === 'image')
+  const image = art && box ? await svgToImage(art, box.w, box.h) : null
   drawShareCard(ctx as unknown as Ctx, ops, image)
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not create the image'))), 'image/png'),
   )
+}
+
+/** The match image as a PNG. Browser only. */
+export function makeShareImage(b: Building, facade: SVGSVGElement | null): Promise<Blob> {
+  return renderShareImage((measure) => shareCardLayout(b, measure), facade)
 }

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
-import { fileName, shareMatch, shareText } from './share'
+import { PROFILE_FILE_NAME, PROFILE_SHARE_TEXT, fileName, shareMatch, shareProfile, shareText } from './share'
 import { SHARE_H, SHARE_W, drawShareCard, shareCardLayout, wrapText, type Op } from './shareCard'
 
 const b = raw[0] as Building
@@ -77,6 +77,15 @@ describe('shareMatch', () => {
     const data = share.mock.calls[0][0]
     expect(data.text).toBe(shareText(b))
     expect(data.files[0].name).toBe(fileName(b))
+  })
+
+  it('shares a profile with its own file name and text', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { canShare: () => true, share })
+    expect(await shareProfile(png)).toBe('shared')
+    const data = share.mock.calls[0][0]
+    expect(data.files[0].name).toBe(PROFILE_FILE_NAME)
+    expect(data.text).toBe(PROFILE_SHARE_TEXT)
   })
 
   it('treats closing the share sheet as cancelled, not an error', async () => {

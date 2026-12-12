@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App'
+import { ProfilePage } from './ProfilePage'
 import { PROFILE_KEY, loadProfile, type PlayerProfile } from '../game/profile'
 import { INTRO_KEY, memoryStorage, type KeyValue } from '../game/storage'
 
@@ -163,5 +164,16 @@ describe('match reactions', () => {
     render(<App storage={memoryStorage({ [INTRO_KEY]: '1' })} now={now} rand={() => 0} auth={null} />)
     await user.click(screen.getAllByRole('button', { name: /^Approve / })[0])
     expect(screen.getByRole('dialog', { name: "It's a match" }).querySelector('.match-reaction')).toBeNull()
+  })
+})
+
+describe('sharing your profile', () => {
+  it('makes a profile image and reports how it went', async () => {
+    const user = userEvent.setup()
+    const share = vi.fn().mockResolvedValue('downloaded')
+    render(<ProfilePage profile={saved} onSave={() => {}} onDelete={() => {}} share={share} />)
+    await user.click(screen.getByRole('button', { name: 'Share' }))
+    expect(share).toHaveBeenCalledWith(expect.any(Function))
+    expect(screen.getByRole('status')).toHaveTextContent('Image saved')
   })
 })
