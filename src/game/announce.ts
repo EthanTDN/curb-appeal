@@ -15,6 +15,11 @@ export interface SwipeNews {
   end: DayEnd | null
 }
 
+/** Said when the Undo button brings a denied building back. */
+export function announceUndo(building: Building): string {
+  return `${building.name}, ${building.neighborhood}, is back on top. That was today's undo.`
+}
+
 export function announceSwipe(news: SwipeNews): string {
   const said: string[] = []
   if (news.direction === 'deny') said.push(`Denied ${news.building.name}.`)

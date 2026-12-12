@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
-import { announceSwipe, type SwipeNews } from './announce'
+import { announceSwipe, announceUndo, type SwipeNews } from './announce'
 import { DAILY_SEEN } from './game'
 
 const [a, b] = raw as Building[]
@@ -27,5 +27,11 @@ describe('announceSwipe', () => {
 
   it('never promises a next building once a limit has ended the day', () => {
     expect(announceSwipe(news({ direction: 'approve', matched: true, approvalsLeft: 0, end: 'out-of-approvals' }))).not.toContain('Next:')
+  })
+})
+
+describe('announceUndo', () => {
+  it('says which building came back, and that the undo is spent', () => {
+    expect(announceUndo(a)).toBe(`${a.name}, ${a.neighborhood}, is back on top. That was today's undo.`)
   })
 })

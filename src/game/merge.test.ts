@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
-import { DAILY_APPROVALS, DAILY_SEEN, approvalsLeft, deck, newState, seenLeft, swipe, type GameState } from './game'
-import { laterStreak, mergeLastSeen, mergeMatches, mergeProgress } from './merge'
+import { DAILY_APPROVALS, DAILY_SEEN, approvalsLeft, deck, newState, reopened, seenLeft, swipe, undo, undoable, type GameState } from './game'
+import { laterStreak, laterSwipe, mergeLastSeen, mergeMatches, mergeProgress, mergeUndo } from './merge'
 
 const buildings = raw as Building[]
 const many = Array.from({ length: 70 }, (_, i) => ({ ...buildings[0], id: `b-${String(i).padStart(2, '0')}` }))
@@ -119,5 +119,88 @@ describe('mergeProgress', () => {
   it('handles matches saved with different timestamp formats', () => {
     const m = mergeMatches([{ id: 'x', at: '2026-12-12T08:00:00.000Z' }], [{ id: 'x', at: '2026-12-12T07:00:00Z' }])
     expect(m).toEqual([{ id: 'x', at: '2026-12-12T07:00:00Z' }])
+  })
+})
+
+describe('second thoughts across two devices', () => {
+  const t1 = at('2026-12-12T09:00:00')
+  const t2 = at('2026-12-12T10:00:00')
+  const t3 = at('2026-12-12T11:00:00')
+  function undone(s: GameState, when: Date): GameState {
+    const r = undo(s, when)
+    if (!r.ok) throw new Error(r.error)
+    return r.state
+  }
+  const both = (a: GameState, b: GameState) => {
+    const ab = mergeProgress(a, b, today)
+    expect(mergeProgress(b, a, today)).toEqual(ab) // either order
+    expect(mergeProgress(ab, b, today)).toEqual(ab) // and again
+    expect(mergeProgress(ab, a, today)).toEqual(ab)
+    return ab
+  }
+
+  it('a denial made on the phone can be undone on the laptop', () => {
+    const phone = play([1, 2], t1, undefined, undefined, 'deny')
+    const laptop = both(newState(t1), phone)
+    expect(undoable(laptop, t2)).toBe('b-02')
+    expect(reopened(undone(laptop, t2), t2)).toBe('b-02')
+  })
+
+  it('the undo is one a day for the player, not one per device', () => {
+    const phone = play([1, 2], t1, undefined, undefined, 'deny')
+    const used = undone(phone, t2)
+    const laptop = both(play([5], t1, undefined, undefined, 'deny'), used)
+    expect(laptop.undo).toEqual({ day: '2026-12-12', id: 'b-02' })
+    expect(undo(laptop, t3)).toEqual({ ok: false, error: 'used-today' })
+    // The building it brought back waits on top of the deck on both.
+    expect(deck(laptop, many, t3)[0].id).toBe('b-02')
+  })
+
+  it('a building decided again on one device is no longer waiting on the other', () => {
+    const waiting = undone(play([1, 2], t1, undefined, undefined, 'deny'), t2)
+    const decided = play([2], t3, () => 0, waiting)
+    const m = both(waiting, decided)
+    expect(m.undo).toEqual({ day: '2026-12-12', id: 'b-02', redone: true })
+    expect(reopened(m, t3)).toBeNull()
+    expect(m.approvedToday).toEqual(['b-02'])
+    expect(m.matches.map((x) => x.id)).toEqual(['b-02'])
+  })
+
+  it('keeps the later of the two last swipes', () => {
+    const phone = play([1], t1, undefined, undefined, 'deny')
+    const laptop = play([2], t2)
+    expect(both(phone, laptop).last).toEqual({ day: '2026-12-12', id: 'b-02', direction: 'approve', at: t2.toISOString() })
+    // The last swipe was an approval, so there is nothing to undo.
+    expect(undoable(both(phone, laptop), t3)).toBeNull()
+  })
+
+  it('settles two undos used apart from each other the same way from either side', () => {
+    const phone = undone(play([1, 2], t1, undefined, undefined, 'deny'), t2)
+    const laptop = undone(play([3, 4], t1, undefined, undefined, 'deny'), t2)
+    expect(both(phone, laptop).undo).toEqual({ day: '2026-12-12', id: 'b-02' })
+    // One that was already decided again wins over one still waiting.
+    const decided = play([4], t3, undefined, laptop, 'deny')
+    expect(both(phone, decided).undo).toEqual({ day: '2026-12-12', id: 'b-04', redone: true })
+  })
+
+  it("forgets yesterday's undo and last swipe", () => {
+    const yesterday = at('2026-12-11T09:00:00')
+    const old = undone(play([1, 2], yesterday, undefined, undefined, 'deny'), yesterday)
+    const m = both(old, play([7], yesterday, undefined, undefined, 'deny'))
+    expect(m.undo).toBeUndefined()
+    expect(m.last).toBeUndefined()
+  })
+
+  it('laterSwipe and mergeUndo ignore anything that is not from today', () => {
+    const d = '2026-12-12'
+    const swipeAt = (id: string, time: string, day = d) => ({ day, id, direction: 'deny' as const, at: time })
+    expect(laterSwipe(undefined, undefined, d)).toBeUndefined()
+    expect(laterSwipe(swipeAt('a', '2026-12-11T09:00:00.000Z', '2026-12-11'), undefined, d)).toBeUndefined()
+    expect(laterSwipe(swipeAt('a', '2026-12-12T09:00:00.000Z'), swipeAt('b', '2026-12-12T08:00:00.000Z'), d)?.id).toBe('a')
+    // The same moment on both: the choice doesn't depend on the order.
+    const tie = [swipeAt('a', '2026-12-12T09:00:00.000Z'), swipeAt('b', '2026-12-12T09:00:00.000Z')] as const
+    expect(laterSwipe(tie[0], tie[1], d)).toEqual(laterSwipe(tie[1], tie[0], d))
+    expect(mergeUndo({ day: '2026-12-11', id: 'a' }, undefined, d)).toBeUndefined()
+    expect(mergeUndo({ day: d, id: 'a' }, { day: d, id: 'a', redone: true }, d)).toEqual({ day: d, id: 'a', redone: true })
   })
 })

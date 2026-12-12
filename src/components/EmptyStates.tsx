@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Building } from '../data/schema'
 import { DAILY_SEEN, formatCountdown, msUntilReset, type DayEnd, type DaySummary } from '../game/game'
+import { UndoIcon, type SecondThoughts } from './Deck'
 import { Facade } from './Facade'
 
 /** How many of today's matches get a picture before the rest are counted as "+3". */
@@ -51,23 +52,31 @@ function Today({ summary, buildings, streak, onOpen }: TodayProps) {
   )
 }
 
-function Actions({ onPortfolio, onLeaderboards }: { onPortfolio: () => void; onLeaderboards?: () => void }) {
+function Actions({ onPortfolio, onLeaderboards, undo }: { onPortfolio: () => void; onLeaderboards?: () => void; undo?: SecondThoughts }) {
   return (
     <div className="empty-actions">
       <button type="button" className="btn btn-primary" onClick={onPortfolio}>See your portfolio</button>
       {onLeaderboards && <button type="button" className="text-button" onClick={onLeaderboards}>See the leaderboards</button>}
+      {undo && (
+        <button type="button" className="undo" data-sound="undo" onClick={undo.onUndo} aria-label={`Undo denying ${undo.name}. You get one undo a day.`}>
+          <UndoIcon />
+          Undo denying {undo.name}
+        </button>
+      )}
     </div>
   )
 }
 
 /** Shown when today's swiping is over: out of approvals, or shown the daily number of buildings. */
-export function DayOver({ reason, approvalsLeft, now, onPortfolio, onLeaderboards, ...today }: TodayProps & {
+export function DayOver({ reason, approvalsLeft, now, onPortfolio, onLeaderboards, undo, ...today }: TodayProps & {
   reason: DayEnd
   approvalsLeft: number
   now: () => Date
   onPortfolio: () => void
   /** Left out where this build has no API. */
   onLeaderboards?: () => void
+  /** The day's last building was denied and today's undo is unused: it can come back. */
+  undo?: SecondThoughts
 }) {
   const [left, setLeft] = useState(() => msUntilReset(now()))
   useEffect(() => {
@@ -93,19 +102,19 @@ export function DayOver({ reason, approvalsLeft, now, onPortfolio, onLeaderboard
         </>
       )}
       <Today {...today} />
-      <Actions onPortfolio={onPortfolio} onLeaderboards={onLeaderboards} />
+      <Actions onPortfolio={onPortfolio} onLeaderboards={onLeaderboards} undo={undo} />
     </section>
   )
 }
 
-export function AllCaughtUp({ onPortfolio, onLeaderboards, ...today }: TodayProps & { onPortfolio: () => void; onLeaderboards?: () => void }) {
+export function AllCaughtUp({ onPortfolio, onLeaderboards, undo, ...today }: TodayProps & { onPortfolio: () => void; onLeaderboards?: () => void; undo?: SecondThoughts }) {
   return (
     <section className="empty day-over">
       <span className="closed-stamp" aria-hidden="true">Closed for today</span>
       <h1 className="empty-big">You've seen every building for today</h1>
       <p className="empty-text">Buildings you didn't match with come back tomorrow, and new ones get added as BuildSD covers them.</p>
       <Today {...today} />
-      <Actions onPortfolio={onPortfolio} onLeaderboards={onLeaderboards} />
+      <Actions onPortfolio={onPortfolio} onLeaderboards={onLeaderboards} undo={undo} />
     </section>
   )
 }

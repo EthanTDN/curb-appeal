@@ -9,6 +9,14 @@ export interface Screen {
 
 const approve = (page: Page) => page.getByRole('button', { name: /^Approve / })
 const fortyShown = Array.from({ length: 40 }, (_, i) => `shown-${i}`)
+/** The first `n` buildings denied today, the last of them a moment ago: Undo is on offer. */
+const afterDenial = (n: number) =>
+  progress({
+    swipesToday: n,
+    seenToday: BUILDING_IDS.slice(0, n),
+    totals: { approved: 0, denied: n },
+    last: { day: TODAY, id: BUILDING_IDS[n - 1], direction: 'deny', at: `${TODAY}T17:59:00.000Z` },
+  })
 const threeMatches = progress({ matches: matchesWith(BUILDING_IDS.slice(0, 3)), streak: { count: 3, lastDay: TODAY } })
 
 async function openLeaderboards(page: Page) {
@@ -66,6 +74,21 @@ export const SCREENS: Screen[] = [
         profile: PROFILE,
       })
       await expect(page.getByText(/^Building 5 of \d+ today/)).toBeVisible()
+    },
+  },
+  {
+    name: 'deck, right after a denial',
+    go: async (page) => {
+      await open(page, { progress: afterDenial(4) })
+      await expect(page.getByRole('button', { name: /^Undo denying / })).toBeVisible()
+    },
+  },
+  {
+    name: 'deck, a building brought back by Undo',
+    go: async (page) => {
+      await open(page, { progress: afterDenial(4) })
+      await page.getByRole('button', { name: /^Undo denying / }).click()
+      await expect(page.getByText("Back on top. That was today's undo.", { exact: true })).toBeVisible()
     },
   },
   {
@@ -160,6 +183,14 @@ export const SCREENS: Screen[] = [
       })
       await expect(page.getByRole('list', { name: "Today's matches" }).getByRole('button')).toHaveCount(5)
       await expect(page.getByText('128-day streak.')).toBeVisible()
+    },
+  },
+  {
+    name: 'seen every building, with the last denial still undoable',
+    go: async (page) => {
+      await open(page, { progress: afterDenial(BUILDING_IDS.length) })
+      await expect(page.getByRole('heading', { name: "You've seen every building for today" })).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Undo denying / })).toBeVisible()
     },
   },
   {

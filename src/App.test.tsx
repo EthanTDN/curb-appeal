@@ -286,7 +286,8 @@ describe('limits', () => {
     expect(screen.getByText(`Building 1 of ${DAILY_SEEN} today. Denying is free.`)).toBeInTheDocument()
     for (let i = 0; i < 12; i++) await user.keyboard('{ArrowLeft}')
     expect(screen.getByText(whole(`${DAILY_APPROVALS} approvals left`))).toBeInTheDocument()
-    expect(screen.getByText(`Building 13 of ${DAILY_SEEN} today. Denying is free.`)).toBeInTheDocument()
+    // Right after a denial the reminder makes room for the Undo button.
+    expect(screen.getByText(`Building 13 of ${DAILY_SEEN} today.`)).toBeInTheDocument()
   })
 
   it('ends the day with a countdown when approvals run out', async () => {
@@ -474,6 +475,122 @@ describe('share', () => {
   })
 })
 
+describe('second thoughts: undoing a denial', () => {
+  const lots = (n: number) => Array.from({ length: n }, (_, i) => ({ ...buildings[0], id: `b-${i}`, name: `Building ${i}` }))
+  const undoButton = (name: string) => screen.getByRole('button', { name: `Undo denying ${name}. You get one undo a day.` })
+  const noUndo = () => expect(screen.queryByRole('button', { name: /^Undo/ })).not.toBeInTheDocument()
+
+  it('brings the denied building back on top', async () => {
+    const { user, storage } = setup()
+    noUndo()
+    await user.click(screen.getByRole('button', { name: `Deny ${order[0].name}` }))
+    await user.click(undoButton(order[0].name))
+    expect(topCardName()).toHaveTextContent(order[0].name)
+    expect(screen.getByText("Back on top. That was today's undo.")).toBeInTheDocument()
+    expect(document.querySelector('.slot-top')).toHaveClass('is-returning')
+    noUndo()
+    // The button that was pressed is gone, so keyboard focus moves on rather than being lost.
+    expect(screen.getByRole('button', { name: 'Full profile' })).toHaveFocus()
+    const saved = JSON.parse(storage.get(STORAGE_KEY)!)
+    expect(saved.undo).toEqual({ day: '2026-12-12', id: order[0].id })
+    expect(saved.seenToday).toEqual([order[0].id])
+  })
+
+  it('is not offered after an approval, so nobody can try again for a match', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    noUndo()
+    // Nor for an earlier denial once another swipe has followed it.
+    await user.click(screen.getByRole('button', { name: `Deny ${order[1].name}` }))
+    await user.click(screen.getByRole('button', { name: `Approve ${order[2].name}` }))
+    noUndo()
+  })
+
+  it('works once a day', async () => {
+    const { user } = setup()
+    await user.keyboard('{ArrowLeft}')
+    await user.click(undoButton(order[0].name))
+    await user.keyboard('{ArrowLeft}')
+    noUndo()
+    await user.keyboard('{ArrowLeft}')
+    noUndo()
+    expect(screen.getByText(`Building 3 of ${buildings.length} today. Denying is free.`)).toBeInTheDocument()
+  })
+
+  it('approving the building this time costs an approval, can match, and is reported', async () => {
+    const sender = { record: vi.fn(), flush: vi.fn(async () => {}) }
+    const { user, storage } = setup({ sender, rand: always })
+    await user.click(screen.getByRole('button', { name: `Deny ${order[0].name}` }))
+    await user.click(undoButton(order[0].name))
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    expect(screen.getByRole('dialog', { name: "It's a match" })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Keep swiping' }))
+    expect(screen.getByText(whole(`${DAILY_APPROVALS - 1} approvals left`))).toBeInTheDocument()
+    expect(screen.getByText(`Building 2 of ${buildings.length} today. Denying is free.`)).toBeInTheDocument()
+    expect(sender.record.mock.calls.map(([e]) => e)).toEqual([
+      { building: order[0].id, direction: 'deny', matched: false, day: '2026-12-12' },
+      { building: order[0].id, direction: 'approve', matched: true, day: '2026-12-12' },
+    ])
+    const saved = JSON.parse(storage.get(STORAGE_KEY)!)
+    expect(saved.seenToday).toEqual([order[0].id])
+    expect(saved.matches.map((m: { id: string }) => m.id)).toEqual([order[0].id])
+  })
+
+  it("doesn't use up another of the day's buildings", async () => {
+    const { user } = setup({ list: lots(DAILY_SEEN + 10) })
+    for (let i = 0; i < 3; i++) await user.keyboard('{ArrowLeft}')
+    expect(screen.getByText(`Building 4 of ${DAILY_SEEN} today.`)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Undo denying/ }))
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByText(`Building 4 of ${DAILY_SEEN} today. Denying is free.`)).toBeInTheDocument()
+  })
+
+  it("brings back the day's last building from the end-of-day screen", async () => {
+    const { user } = setup({ list: lots(DAILY_SEEN + 10) })
+    for (let i = 0; i < DAILY_SEEN; i++) await user.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('heading', { name: `You've seen today's ${DAILY_SEEN} buildings` })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Undo denying Building \d+\./ }))
+    expect(screen.getByText("Back on top. That was today's undo.")).toBeInTheDocument()
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('heading', { name: `You've seen today's ${DAILY_SEEN} buildings` })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Today' })).toHaveTextContent(`approved1denied${DAILY_SEEN - 1}`)
+    noUndo()
+  })
+
+  it('and from the screen that says every building has been seen', async () => {
+    const { user } = setup({ list: buildings.slice(0, 2) })
+    await user.keyboard('{ArrowLeft}')
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByText("You've seen every building for today")).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Undo denying/ }))
+    expect(screen.getByRole('button', { name: /^Approve / })).toBeInTheDocument()
+    expect(screen.getByText("Back on top. That was today's undo.")).toBeInTheDocument()
+  })
+
+  it('is not offered when the day ended on an approval', async () => {
+    const { user } = setup({ list: lots(DAILY_APPROVALS + 5) })
+    await user.keyboard('{ArrowLeft}')
+    for (let i = 0; i < DAILY_APPROVALS; i++) await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('heading', { name: "That's all your approvals for today" })).toBeInTheDocument()
+    noUndo()
+  })
+
+  it('tells screen readers which building came back', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: `Deny ${order[0].name}` }))
+    await user.click(undoButton(order[0].name))
+    expect(document.querySelector('.announcer')).toHaveTextContent(`${order[0].name}, ${order[0].neighborhood}, is back on top. That was today's undo.`)
+  })
+
+  it('is still on offer after the page is reopened', async () => {
+    const first = setup()
+    await first.user.click(screen.getByRole('button', { name: `Deny ${order[0].name}` }))
+    first.unmount()
+    setup({ storage: first.storage })
+    expect(undoButton(order[0].name)).toBeInTheDocument()
+  })
+})
+
 describe('announcements for screen readers', () => {
   const said = () => document.querySelector('.announcer')!
 
@@ -595,6 +712,14 @@ describe('sound', () => {
     await user.click(screen.getByRole('button', { name: `Deny ${order[1].name}` }))
     await user.keyboard('{ArrowRight}')
     expect(played).toEqual(['approve', 'deny', 'approve'])
+  })
+
+  it('plays its own sound for Undo, not the ordinary tick', async () => {
+    const { sound, played } = recorder()
+    const { user } = setup({ sound })
+    await user.click(screen.getByRole('button', { name: `Deny ${order[0].name}` }))
+    await user.click(screen.getByRole('button', { name: /^Undo denying/ }))
+    expect(played).toEqual(['deny', 'undo'])
   })
 
   it('follows the stamp with a fanfare when it is a match', async () => {

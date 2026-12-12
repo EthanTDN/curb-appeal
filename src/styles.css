@@ -280,6 +280,8 @@ p, h1, h2, h3 { margin: 0; }
   .notice { padding: 10px 14px 12px; gap: 4px; }
   .notice-head { display: none; }
   .deck-count { margin: 0 0 -4px; }
+  .deck-line { margin: -2px 0 -8px; }
+  .deck-line .deck-count { margin: 0; }
 }
 
 /* Rubber stamps */
@@ -312,6 +314,36 @@ p, h1, h2, h3 { margin: 0; }
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
+/* The count, with the Undo button beside it right after a denial. */
+.deck-line { display: flex; align-items: center; justify-content: center; gap: 10px; margin: -5px 0 -9px; min-height: 26px; }
+.deck-line .deck-count { margin: 0; }
+.undo {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 1px 10px 1px 7px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  animation: undo-in 200ms ease-out;
+}
+/* Easier to hit than it looks. */
+.undo::before { content: ''; position: absolute; inset: -6px -8px; }
+.undo svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.undo:active { background: var(--tan); }
+.empty-actions .undo { flex: 0 1 auto; align-self: flex-start; min-height: 32px; padding: 3px 12px 3px 9px; }
+@keyframes undo-in { from { opacity: 0; transform: translateX(-6px); } }
+/* The building Undo brought back flies in from where it was thrown. */
+.slot-top.is-returning { animation: card-return 300ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes card-return { from { transform: translateX(-120%) rotate(-14deg); opacity: 0.5; } }
 .actions { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: stretch; }
 .act {
   display: inline-flex;

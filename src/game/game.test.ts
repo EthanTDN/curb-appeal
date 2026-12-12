@@ -3,7 +3,7 @@ import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
 import {
   DAILY_APPROVALS, DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, dayKey, daySummary, deck, extendStreak, formatCountdown, msUntilReset,
-  newState, previousDay, rollover, seenLeft, streakDoneToday, swipe, type GameState,
+  deckPosition, newState, previousDay, reopened, rollover, seenLeft, streakDoneToday, swipe, todaysDeck, undo, undoable, type GameState,
 } from './game'
 import { seededRandom } from './random'
 
@@ -263,5 +263,153 @@ describe('daily streak', () => {
     delete old.streak
     expect(currentStreak(old, morning)).toBe(0)
     expect(swipeOn(old, '2026-12-12T09:00:00', 1).streak).toEqual({ count: 1, lastDay: '2026-12-12' })
+  })
+})
+
+describe('second thoughts: undoing a denial', () => {
+  const later = at('2026-12-12T09:05:00')
+  const tomorrow = at('2026-12-13T09:00:00')
+  function undone(s: GameState, when = later): GameState {
+    const r = undo(s, when)
+    if (!r.ok) throw new Error(r.error)
+    return r.state
+  }
+  const denied = (n: number, from = newState(morning)) => lots.slice(0, n).reduce((s, b) => must(swipe(s, b, 'deny', morning)), from)
+
+  it('brings back the last building if it was denied, on top of the deck', () => {
+    const s = denied(3)
+    expect(undoable(s, later)).toBe('lot-2')
+    const r = undo(s, later)
+    expect(r.ok && r.id).toBe('lot-2')
+    const back = undone(s)
+    expect(reopened(back, later)).toBe('lot-2')
+    expect(deck(back, lots, later)[0].id).toBe('lot-2')
+    // Only the last one: the building before it stays denied.
+    expect(deck(back, lots, later).map((b) => b.id)).not.toContain('lot-1')
+  })
+
+  it("can't undo an approval, matched or not, so nobody can roll for a match again", () => {
+    const missed = must(swipe(denied(1), lots[1], 'approve', morning, never))
+    expect(undo(missed, later)).toEqual({ ok: false, error: 'was-approved' })
+    const matched = must(swipe(denied(1), lots[1], 'approve', morning, always))
+    expect(undo(matched, later)).toEqual({ ok: false, error: 'was-approved' })
+    expect(undoable(matched, later)).toBeNull()
+  })
+
+  it('has nothing to undo before the first swipe of the day', () => {
+    expect(undo(newState(morning), later)).toEqual({ ok: false, error: 'nothing-to-undo' })
+    // Yesterday's last denial is gone by today.
+    expect(undo(denied(2), tomorrow)).toEqual({ ok: false, error: 'nothing-to-undo' })
+  })
+
+  it('works once a day', () => {
+    let s = undone(denied(2))
+    s = must(swipe(s, lots[1], 'deny', later))
+    s = must(swipe(s, lots[2], 'deny', later))
+    expect(undo(s, later)).toEqual({ ok: false, error: 'used-today' })
+    expect(undoable(s, later)).toBeNull()
+    // Also while the building it brought back is still waiting to be decided.
+    expect(undo(undone(denied(2)), later)).toEqual({ ok: false, error: 'used-today' })
+  })
+
+  it('comes back at midnight', () => {
+    let s = undone(denied(2))
+    s = must(swipe(s, lots[1], 'deny', later))
+    s = must(swipe(s, lots[5], 'deny', tomorrow))
+    expect(undoable(s, tomorrow)).toBe('lot-5')
+    expect(undone(s, tomorrow).undo).toEqual({ day: '2026-12-13', id: 'lot-5' })
+    // A new day forgets yesterday's undo and last swipe.
+    const fresh = rollover(undone(denied(2)), tomorrow)
+    expect(fresh.undo).toBeUndefined()
+    expect(fresh.last).toBeUndefined()
+    expect(reopened(fresh, tomorrow)).toBeNull()
+  })
+
+  it("doesn't use up another of the day's buildings", () => {
+    const s = denied(3)
+    const back = undone(s)
+    expect(seenLeft(back, later)).toBe(DAILY_SEEN - 3)
+    expect(deckPosition(s, todaysDeck(s, lots, later).length, later)).toEqual({ n: 4, of: DAILY_SEEN })
+    expect(deckPosition(back, todaysDeck(back, lots, later).length, later)).toEqual({ n: 3, of: DAILY_SEEN })
+    const again = must(swipe(back, lots[2], 'deny', later))
+    expect(seenLeft(again, later)).toBe(DAILY_SEEN - 3)
+    expect(again.seenToday).toEqual(['lot-0', 'lot-1', 'lot-2'])
+    expect(deckPosition(again, todaysDeck(again, lots, later).length, later)).toEqual({ n: 4, of: DAILY_SEEN })
+  })
+
+  it('hands back no approval: approving the building this time costs one as usual', () => {
+    const back = undone(denied(3))
+    expect(approvalsLeft(back, later)).toBe(DAILY_APPROVALS)
+    const r = swipe(back, lots[2], 'approve', later, always)
+    expect(r.ok && r.matched).toBe(true)
+    const s = must(r)
+    expect(approvalsLeft(s, later)).toBe(DAILY_APPROVALS - 1)
+    expect(s.approvedToday).toEqual(['lot-2'])
+    expect(s.matches.map((m) => m.id)).toEqual(['lot-2'])
+    expect(daySummary(s, later)).toEqual({ approved: 1, denied: 2, matched: ['lot-2'] })
+    expect(reopened(s, later)).toBeNull()
+    expect(s.undo).toEqual({ day: '2026-12-12', id: 'lot-2', redone: true })
+  })
+
+  it('counts the second decision once in the all-time totals', () => {
+    const s = denied(3)
+    expect(s.totals).toEqual({ approved: 0, denied: 3 })
+    const back = undone(s)
+    expect(back.totals).toEqual({ approved: 0, denied: 3 })
+    expect(must(swipe(back, lots[2], 'deny', later)).totals).toEqual({ approved: 0, denied: 3 })
+    // All-time counts only go up (they are merged across devices by taking the larger), so
+    // the denial that was taken back stays counted.
+    expect(must(swipe(back, lots[2], 'approve', later, never)).totals).toEqual({ approved: 1, denied: 3 })
+  })
+
+  it('the building that came back is the only one that can be swiped twice', () => {
+    const back = undone(denied(3))
+    expect(swipe(back, lots[1], 'approve', later)).toEqual({ ok: false, error: 'already-seen' })
+    const again = must(swipe(back, lots[2], 'deny', later))
+    expect(swipe(again, lots[2], 'approve', later)).toEqual({ ok: false, error: 'already-seen' })
+  })
+
+  it('works on the last building of the day, and the day ends again once it is decided', () => {
+    const full = denied(DAILY_SEEN)
+    expect(dayEnd(full, later)).toBe('seen-limit')
+    const back = undone(full)
+    expect(dayEnd(back, later)).toBeNull()
+    expect(todaysDeck(back, lots, later).map((b) => b.id)).toEqual([`lot-${DAILY_SEEN - 1}`])
+    expect(deckPosition(back, 1, later)).toEqual({ n: DAILY_SEEN, of: DAILY_SEEN })
+    const again = must(swipe(back, lots[DAILY_SEEN - 1], 'approve', later, never))
+    expect(dayEnd(again, later)).toBe('seen-limit')
+    expect(again.seenToday).toHaveLength(DAILY_SEEN)
+    expect(todaysDeck(again, lots, later)).toEqual([])
+  })
+
+  it('is no use with no approvals left', () => {
+    let s = newState(morning)
+    for (let i = 0; i < DAILY_APPROVALS; i++) s = must(swipe(s, lots[i], 'approve', morning, never))
+    // The last swipe was a denial made on another device (see mergeProgress).
+    s = { ...s, seenToday: [...s.seenToday, 'lot-30'], last: { day: s.day, id: 'lot-30', direction: 'deny', at: later.toISOString() } }
+    expect(undo(s, later)).toEqual({ ok: false, error: 'out-of-approvals' })
+  })
+
+  it("leaves a building alone if it was approved on another device in the meantime", () => {
+    const s = denied(2)
+    const elsewhere: GameState = { ...s, approvedToday: ['lot-1'] }
+    expect(undo(elsewhere, later)).toEqual({ ok: false, error: 'was-approved' })
+    const back: GameState = { ...undone(s), matches: [{ id: 'lot-1', at: later.toISOString() }] }
+    expect(reopened(back, later)).toBeNull()
+    expect(deck(back, lots, later).map((b) => b.id)).not.toContain('lot-1')
+  })
+
+  it('keeps the deck in the same order behind the building that came back', () => {
+    const s = denied(3)
+    const before = deck(s, lots, later).map((b) => b.id)
+    expect(deck(undone(s), lots, later).map((b) => b.id)).toEqual(['lot-2', ...before])
+  })
+
+  it('does not change the state it was given', () => {
+    const s = denied(2)
+    const copy = JSON.parse(JSON.stringify(s))
+    undo(s, later)
+    swipe(undone(s), lots[1], 'approve', later, always)
+    expect(s).toEqual(copy)
   })
 })

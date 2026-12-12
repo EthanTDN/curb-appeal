@@ -85,6 +85,35 @@ test('denying is free', async ({ page }) => {
   await expect(page.getByText('10 approvals', { exact: true })).toBeVisible()
 })
 
+test('a denial can be undone once a day, and the building comes back to be decided again', async ({ page }) => {
+  await open(page, { alwaysMatch: true })
+  const undo = page.getByRole('button', { name: /^Undo denying / })
+  await expect(undo).toHaveCount(0)
+  const name = await page.locator('.slot-top h2').innerText()
+  await page.getByRole('button', { name: /^Deny / }).click()
+  await expect(page.locator('.slot-top h2')).not.toHaveText(name)
+  await expect(page.getByText('Building 2 of 10 today.', { exact: true })).toBeVisible()
+
+  // Still on offer after closing and reopening the game.
+  await page.reload()
+  await expect(undo).toHaveAccessibleName(`Undo denying ${name}. You get one undo a day.`)
+  await undo.click()
+  await expect(page.locator('.slot-top h2')).toHaveText(name)
+  await expect(page.getByText("Back on top. That was today's undo.", { exact: true })).toBeVisible()
+  await expect(undo).toHaveCount(0)
+
+  // Approving it this time costs an approval like any other, and can match.
+  await page.getByRole('button', { name: `Approve ${name}` }).click()
+  await page.getByRole('dialog', { name: "It's a match" }).getByRole('button', { name: 'Keep swiping' }).click()
+  await expect(page.getByText('9 approvals', { exact: true })).toBeVisible()
+  await expect(page.getByText('Building 2 of 10 today. Denying is free.')).toBeVisible()
+
+  // The undo is spent for today.
+  await page.getByRole('button', { name: /^Deny / }).click()
+  await expect(page.getByText('Building 3 of 10 today. Denying is free.')).toBeVisible()
+  await expect(undo).toHaveCount(0)
+})
+
 test('a failed download of the building list can be retried', async ({ page }) => {
   await page.route(/buildings-[\w-]+\.json$/, (route) => route.abort())
   await open(page)

@@ -23,6 +23,7 @@ export interface Saved {
 }
 
 const count = (v: unknown, max = MAX_COUNT): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max
+const time = (v: unknown): v is string => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v))
 
 /** The known ids in a list, once each; null if it isn't a list of strings or is longer than `max`. */
 function idList(value: unknown, max: number, known: (id: string) => boolean): string[] | null {
@@ -53,7 +54,7 @@ export function parseProgress(value: unknown, today: string, known: (id: string)
   for (const m of v.matches as unknown[]) {
     if (!m || typeof m !== 'object') return null
     const { id, at } = m as Record<string, unknown>
-    if (typeof id !== 'string' || typeof at !== 'string' || at.length > 40 || Number.isNaN(Date.parse(at))) return null
+    if (typeof id !== 'string' || !time(at)) return null
     if (known(id)) matches.push({ id, at })
   }
 
@@ -82,6 +83,21 @@ export function parseProgress(value: unknown, today: string, known: (id: string)
     const s = v.streak as Streak | null
     if (!s || typeof s !== 'object' || !count(s.count) || s.count < 1 || !isDay(s.lastDay)) return null
     state.streak = { count: s.count, lastDay: s.lastDay }
+  }
+
+  // "Second thoughts" (undo() in src/game/game.ts). Both only matter on the day they were made.
+  if (v.last !== undefined) {
+    const l = v.last as Record<string, unknown> | null
+    if (!l || typeof l !== 'object' || !isDay(l.day) || typeof l.id !== 'string') return null
+    if (l.direction !== 'approve' && l.direction !== 'deny') return null
+    if (!time(l.at)) return null
+    if (l.day === v.day && seenToday.includes(l.id)) state.last = { day: l.day, id: l.id, direction: l.direction, at: l.at }
+  }
+  if (v.undo !== undefined) {
+    const u = v.undo as Record<string, unknown> | null
+    if (!u || typeof u !== 'object' || !isDay(u.day) || typeof u.id !== 'string') return null
+    if (u.redone !== undefined && typeof u.redone !== 'boolean') return null
+    if (u.day === v.day && known(u.id)) state.undo = u.redone ? { day: u.day, id: u.id, redone: true } : { day: u.day, id: u.id }
   }
   return state
 }

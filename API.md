@@ -65,6 +65,16 @@ Errors are JSON: `{"error": "<code>"}` with codes `bad-request` (400), `sign-in-
 Response: `{ "accepted": 2 }`, the number of swipes that were new. Safe to repeat: a swipe
 already stored is ignored, so a retry never counts twice.
 
+**Second thoughts.** The game lets a player take back their last denial once a day and decide
+that building again (`undo()` in `src/game/game.ts`). So there is one exception to "already
+stored is ignored": an approval replaces the same player's denial of the same building on the
+same day, and the building's count for that day moves from denials to approvals (a second
+database trigger does it, in the same transaction). It counts in `accepted`. It never goes the
+other way, so an approval can't be withdrawn or sent again to try for a match. The replaced
+swipe keeps its place among the day's 40; the approval still has to fit under the day's 10. The
+server doesn't check that it happens only once a day: within those limits a client gains
+nothing by doing it more often.
+
 - At most 50 events and 16 KB per request.
 - An event is dropped quietly if its building isn't in the current list, its direction isn't
   `approve` or `deny`, or its day is more than one day from San Diego's date.
@@ -147,6 +157,10 @@ All three need a valid sign-in token; otherwise `401`.
 the union (earliest match date kept); today's swipes are the union, capped at the daily limits,
 approvals first; all-time totals take the larger of each; the streak comes from the device that
 swiped most recently. Saving twice, or from two devices in either order, ends in the same place.
+The save also carries today's last swipe and today's undo, so the one undo a day is one for the
+player, not one per device, and a building brought back on the phone is waiting on the laptop
+too. Because all-time totals only ever go up, a denial that was taken back stays in the
+all-time denied count.
 
 **What is accepted:** the server rebuilds the save from the fields the game uses, so nothing else
 can be stored. Ids of buildings that have never shipped (`src/data/building-ids.json`) are
@@ -217,8 +231,9 @@ profiles (player_hash PRIMARY KEY, record, updated_at)
 meta (key, value)      cache (key, body, expires)
 ```
 
-- `daily_totals` is kept in step by a database trigger, in the same transaction as each insert
-  into `swipes`. There is no nightly roll-up to fail or fall behind.
+- `daily_totals` is kept in step by database triggers, in the same transaction as each insert
+  into `swipes` (and each denial replaced by an approval). There is no nightly roll-up to fail
+  or fall behind.
 - Raw swipes older than 30 days are deleted after the first swipe request of each day (Pages
   Functions can't run on a timer). They're only needed to enforce the daily limits and skip
   repeats.

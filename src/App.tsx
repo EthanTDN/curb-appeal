@@ -8,8 +8,8 @@ import { useTeamAccess } from './api/useTeamAccess'
 import type { AuthService } from './auth/auth'
 import { useAccount } from './auth/useAccount'
 import type { Building } from './data/schema'
-import { DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, daySummary, deck, isMatched, newState, rollover, seenLeft, streakDoneToday, swipe, type Direction, type GameState } from './game/game'
-import { announceSwipe } from './game/announce'
+import { approvalsLeft, currentStreak, dayEnd, daySummary, deckPosition, isMatched, newState, rollover, streakDoneToday, swipe, todaysDeck, undo, undoable, type Direction, type GameState } from './game/game'
+import { announceSwipe, announceUndo } from './game/announce'
 import { isTheirType, matchChance } from './game/fit'
 import { mergeProgress } from './game/merge'
 import { matchedBuildings } from './game/portfolio'
@@ -118,8 +118,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   const left = approvalsLeft(state, now())
   const end = dayEnd(state, now())
   // Only the buildings the player can still reach today.
-  const cards = deck(state, buildings, now()).slice(0, seenLeft(state, now()))
-  const seenToday = DAILY_SEEN - seenLeft(state, now())
+  const cards = todaysDeck(state, buildings, now())
   // Counts only buildings still in the game: a match with a retired building is no longer shown.
   const matchCount = matchedBuildings(state, buildings).length
   const streak = currentStreak(state, now())
@@ -131,14 +130,31 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   // What a screen reader was last told (src/game/announce.ts).
   const [said, setSaid] = useState('')
 
+  // "Second thoughts": the last swipe can be taken back once a day, if it was a denial.
+  const undoId = undoable(state, now())
+  const undoBuilding = undoId ? buildings.find((b) => b.id === undoId) : undefined
+  // The building the Undo button just brought back, until it is decided again.
+  const [back, setBack] = useState<string | null>(null)
+  const takeBack = () => {
+    const r = undo(latest.current, now())
+    const b = r.ok ? buildings.find((x) => x.id === r.id) : undefined
+    if (!r.ok || !b) return
+    commit(r.state)
+    saved.changed()
+    setBack(b.id)
+    setSaid(announceUndo(b))
+  }
+  const second = undoBuilding ? { name: undoBuilding.name, onUndo: takeBack } : undefined
+
   const decide = (b: Building, direction: Direction) => {
     const r = swipe(latest.current, b, direction, now(), rand, matchChance(b, player))
     if (!r.ok) return
     commit(r.state)
     saved.changed()
+    setBack(null)
     const at = now()
     const over = dayEnd(r.state, at)
-    const upcoming = over ? null : (deck(r.state, buildings, at).slice(0, seenLeft(r.state, at))[0] ?? null)
+    const upcoming = over ? null : (todaysDeck(r.state, buildings, at)[0] ?? null)
     setSaid(announceSwipe({ building: b, direction, matched: r.matched, approvalsLeft: approvalsLeft(r.state, at), next: upcoming, end: over }))
     sender?.record({ building: b.id, direction, matched: r.matched, day: r.state.day })
     if (r.matched) {
@@ -248,13 +264,15 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             onSignIn={signedOut ? openAccount : undefined}
           />
         ) : end ? (
-          <DayOver reason={end} approvalsLeft={left} now={now} onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} {...today} />
+          <DayOver reason={end} approvalsLeft={left} now={now} onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} undo={second} {...today} />
         ) : cards.length === 0 ? (
-          <AllCaughtUp onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} {...today} />
+          <AllCaughtUp onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} undo={second} {...today} />
         ) : (
           <Deck
             cards={cards}
-            position={{ n: seenToday + 1, of: seenToday + cards.length }}
+            position={deckPosition(state, cards.length, now())}
+            undo={second}
+            returned={back}
             onDecide={decide}
             onOpen={setProfile}
             keysEnabled={!profile && !match && !accountOpen && !intro}

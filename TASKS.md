@@ -52,7 +52,7 @@
   Done when: a standalone module (e.g. worker/verifyIdToken.ts) checks a token's RS256 signature against a supplied key set, plus issuer, audience, expiry, issued-at and subject, as listed in API.md; tests use a locally generated key pair and never hit the network; any new dependency (such as jose) is noted in LOG.md. Do not build the rest of the Worker until a human approves API.md.
 - [x] T026: Announce swipe results to screen readers
   Done when: after each approve/deny a polite live region says what happened and what's next (e.g. "Denied Lorem Lofts. Next: Ipsum Commons, Hillcrest"), matches and the two end-of-day states (out of approvals, seen today's buildings) are announced too, and a component test checks the messages.
-- [ ] T027: "Second thoughts": undo the last swipe, once a day
+- [x] T027: "Second thoughts": undo the last swipe, once a day
   Done when: an Undo button next to Approve/Deny brings back the last card if it was denied (approvals can't be undone, so nobody can re-roll matches), it can be used once per local day, the rule is a pure function in src/game/ with tests (including that an approval can't be undone and the allowance resets at midnight), and the building goes back on top of the deck without counting toward the day's 40 buildings shown (it was denied, so no approval is refunded).
 - [x] T028: Font loading and performance budget
   Done when: only the font files the page needs load on first paint (check the Network panel or Playwright's request list; note before/after sizes in LOG.md), the main fonts are preloaded or use font-display swap, and a test or script fails the build if the main JS bundle grows past 100 KB gzipped.

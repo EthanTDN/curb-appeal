@@ -45,6 +45,28 @@ export interface GameState {
   totals: { approved: number; denied: number }
   /** Consecutive days with at least one swipe. Missing in saves from before streaks existed. */
   streak?: Streak
+  /** The most recent decision, so a denial can be taken back (see undo()). */
+  last?: LastSwipe
+  /** "Second thoughts": the one denial taken back on `day`. */
+  undo?: Undo
+}
+
+export interface LastSwipe {
+  /** Local date (YYYY-MM-DD) of the decision. */
+  day: string
+  id: string
+  direction: Direction
+  /** ISO timestamp, so the later of two devices' decisions can be told apart. */
+  at: string
+}
+
+export interface Undo {
+  /** Local date (YYYY-MM-DD) the undo was used. One a day. */
+  day: string
+  /** The building whose denial was taken back. */
+  id: string
+  /** True once that building has been decided again. Until then it sits on top of the deck. */
+  redone?: boolean
 }
 
 export interface Streak {
@@ -92,7 +114,10 @@ export function newState(now: Date): GameState {
 /** Starts a fresh day if the date has changed since the state was saved. */
 export function rollover(state: GameState, now: Date): GameState {
   const day = dayKey(now)
-  return state.day === day ? state : { ...state, day, swipesToday: 0, seenToday: [], approvedToday: [] }
+  if (state.day === day) return state
+  // Yesterday's last swipe and undo are no use today.
+  const { last: _last, undo: _undo, ...kept } = state
+  return { ...kept, day, swipesToday: 0, seenToday: [], approvedToday: [] }
 }
 
 /** Buildings approved today. Older saves didn't record this, so all of today's swipes count. */
@@ -114,7 +139,8 @@ export type DayEnd = 'out-of-approvals' | 'seen-limit'
 /** Why today's swiping is over, or null if the player can keep going. */
 export function dayEnd(state: GameState, now: Date): DayEnd | null {
   if (approvalsLeft(state, now) === 0) return 'out-of-approvals'
-  if (seenLeft(state, now) === 0) return 'seen-limit'
+  // A building brought back by undo() already has its place among today's buildings.
+  if (seenLeft(state, now) === 0 && !reopened(state, now)) return 'seen-limit'
   return null
 }
 
@@ -141,17 +167,75 @@ export function isMatched(state: GameState, id: string): boolean {
 }
 
 /**
+ * The building whose denial was taken back today and that hasn't been decided again yet, or
+ * null. It stays in seenToday (it still uses one of the day's places) but may be swiped once more.
+ */
+export function reopened(state: GameState, now: Date): string | null {
+  const s = rollover(state, now)
+  const u = s.undo
+  if (!u || u.day !== s.day || u.redone || !s.seenToday.includes(u.id)) return null
+  // Approved on another device in the meantime: there is nothing left to decide.
+  return approvedToday(s).includes(u.id) || isMatched(s, u.id) ? null : u.id
+}
+
+export type UndoResult =
+  | { ok: true; state: GameState; id: string }
+  | { ok: false; error: 'nothing-to-undo' | 'was-approved' | 'used-today' | 'out-of-approvals' }
+
+/**
+ * "Second thoughts": takes back the last swipe, once per local day, and only if it was a
+ * denial. An approval can't be undone, or players could re-roll for a match until they got
+ * one. The building goes back on top of the deck in the place it already had among today's
+ * buildings (so it works even after the last building of the day); no approval is handed
+ * back, because none was spent.
+ */
+export function undo(state: GameState, now: Date): UndoResult {
+  const s = rollover(state, now)
+  if (s.undo?.day === s.day) return { ok: false, error: 'used-today' }
+  const last = s.last
+  if (!last || last.day !== s.day || !s.seenToday.includes(last.id)) return { ok: false, error: 'nothing-to-undo' }
+  if (last.direction === 'approve' || approvedToday(s).includes(last.id) || isMatched(s, last.id)) return { ok: false, error: 'was-approved' }
+  // With no approvals left the building could only be denied again. (The limit on buildings
+  // shown doesn't stop an undo: the building keeps the place it already had.)
+  if (approvalsLeft(s, now) === 0) return { ok: false, error: 'out-of-approvals' }
+  const { last: _last, ...rest } = s
+  return { ok: true, id: last.id, state: { ...rest, undo: { day: s.day, id: last.id } } }
+}
+
+/** The building the Undo button would bring back right now, or null. */
+export function undoable(state: GameState, now: Date): string | null {
+  const r = undo(state, now)
+  return r.ok ? r.id : null
+}
+
+/**
  * Buildings still to show today, in order. Excludes ones already seen today and ones you've
  * matched with. Buildings you've never been shown come first, then the ones you saw longest
  * ago, so a denied building doesn't return until the rest have had their turn. Within each of
  * those groups the order is shuffled per day, and stays the same across reloads.
+ * A building brought back by undo() is on top until it is decided again.
  */
 export function deck(state: GameState, buildings: readonly Building[], now: Date): Building[] {
   const s = rollover(state, now)
   const last = s.lastSeen ?? {}
-  return shuffled(buildings, seededRandom(hashString(s.day)))
+  const again = reopened(s, now)
+  const rest = shuffled(buildings, seededRandom(hashString(s.day)))
     .filter((b) => !s.seenToday.includes(b.id) && !isMatched(s, b.id))
     .sort((a, b) => (last[a.id] ?? '').localeCompare(last[b.id] ?? '')) // stable: keeps the shuffle within ties
+  const back = again ? buildings.find((b) => b.id === again) : undefined
+  return back ? [back, ...rest] : rest
+}
+
+/** The part of the deck the player can still reach before the day's limit on buildings shown. */
+export function todaysDeck(state: GameState, buildings: readonly Building[], now: Date): Building[] {
+  // A building brought back by undo() doesn't use up another of the day's places.
+  return deck(state, buildings, now).slice(0, seenLeft(state, now) + (reopened(state, now) ? 1 : 0))
+}
+
+/** Which of today's buildings the top card is, e.g. 12 of 40, given todaysDeck()'s cards. */
+export function deckPosition(state: GameState, cards: number, now: Date): { n: number; of: number } {
+  const seen = rollover(state, now).seenToday.length - (reopened(state, now) ? 1 : 0)
+  return { n: seen + 1, of: seen + cards }
 }
 
 export type SwipeResult =
@@ -175,28 +259,38 @@ export function swipe(
 ): SwipeResult {
   const s = rollover(state, now)
   const approved = approvedToday(s)
+  // A building brought back by undo() already has its place among today's buildings and its
+  // denial in the totals; deciding it again changes the decision, not the counts.
+  const again = reopened(s, now) === building.id
   if (approved.length >= DAILY_APPROVALS) return { ok: false, error: 'no-approvals-left' }
-  if (s.seenToday.length >= DAILY_SEEN) return { ok: false, error: 'seen-limit' }
-  if (s.seenToday.includes(building.id)) return { ok: false, error: 'already-seen' }
+  if (!again && s.seenToday.length >= DAILY_SEEN) return { ok: false, error: 'seen-limit' }
+  if (!again && s.seenToday.includes(building.id)) return { ok: false, error: 'already-seen' }
   if (isMatched(s, building.id)) return { ok: false, error: 'already-matched' }
 
-  const matched = direction === 'approve' && rand() < chance
+  const approve = direction === 'approve'
+  const matched = approve && rand() < chance
   const lastSeen = { ...s.lastSeen }
   if (matched) delete lastSeen[building.id] // matched buildings never come back
   else lastSeen[building.id] = s.day
+  const seenToday = again ? s.seenToday : [...s.seenToday, building.id]
   const next: GameState = {
     ...s,
-    swipesToday: s.seenToday.length + 1,
-    seenToday: [...s.seenToday, building.id],
-    approvedToday: direction === 'approve' ? [...approved, building.id] : approved,
+    swipesToday: seenToday.length,
+    seenToday,
+    approvedToday: approve ? [...approved, building.id] : approved,
     lastSeen,
     matches: matched ? [...s.matches, { id: building.id, at: now.toISOString() }] : s.matches,
+    // All-time counts only ever go up, which is what lets two devices' counts be merged
+    // (src/game/merge.ts). So a denial that was taken back stays counted, and deciding the
+    // building again adds only an approval.
     totals: {
-      approved: s.totals.approved + (direction === 'approve' ? 1 : 0),
-      denied: s.totals.denied + (direction === 'deny' ? 1 : 0),
+      approved: s.totals.approved + (approve ? 1 : 0),
+      denied: s.totals.denied + (approve || again ? 0 : 1),
     },
     streak: extendStreak(s.streak, s.day),
+    last: { day: s.day, id: building.id, direction, at: now.toISOString() },
   }
+  if (again && s.undo) next.undo = { ...s.undo, redone: true }
   return { ok: true, state: next, matched }
 }
 

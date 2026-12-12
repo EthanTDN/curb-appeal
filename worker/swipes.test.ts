@@ -101,11 +101,70 @@ describe('POST /api/swipes', () => {
     const body = { device: DEVICE_A, events: [event('b01', 'approve'), event('b02', 'deny')] }
     expect((await api.request('POST', '/api/swipes', body)).data).toEqual({ accepted: 2 })
     expect((await api.request('POST', '/api/swipes', body)).data).toEqual({ accepted: 0 })
-    // Even changing your mind about a building doesn't count it again that day.
-    expect((await api.request('POST', '/api/swipes', { device: DEVICE_A, events: [event('b02', 'approve')] })).data).toEqual({ accepted: 0 })
     expect(await totals('b01')).toEqual({ approvals: 1, denials: 0, matches: 0 })
     expect(await totals('b02')).toEqual({ approvals: 0, denials: 1, matches: 0 })
     expect(await count('SELECT COUNT(*) n FROM swipes')).toBe(2)
+  })
+
+  describe('second thoughts: an approval replaces the same day\'s denial', () => {
+    it('moves the count from denials to approvals, once', async () => {
+      const api = start()
+      await api.request('POST', '/api/swipes', { device: DEVICE_A, events: [event('b01'), event('b02')] })
+      const again = { device: DEVICE_A, events: [event('b02', 'approve', { matched: true })] }
+      expect((await api.request('POST', '/api/swipes', again)).data).toEqual({ accepted: 1 })
+      expect(await totals('b02')).toEqual({ approvals: 1, denials: 0, matches: 1 })
+      expect(await totals('b01')).toEqual({ approvals: 0, denials: 1, matches: 0 })
+      // Still one swipe for that building, and a retry changes nothing.
+      expect(await count('SELECT COUNT(*) n FROM swipes')).toBe(2)
+      expect((await api.request('POST', '/api/swipes', again)).data).toEqual({ accepted: 0 })
+      expect(await totals('b02')).toEqual({ approvals: 1, denials: 0, matches: 1 })
+    })
+
+    it('never goes the other way: an approval can\'t be taken back', async () => {
+      const api = start()
+      await api.request('POST', '/api/swipes', { device: DEVICE_A, events: [event('b01', 'approve', { matched: true })] })
+      expect((await api.request('POST', '/api/swipes', { device: DEVICE_A, events: [event('b01', 'deny')] })).data).toEqual({ accepted: 0 })
+      // Nor can it be sent again to try for a match.
+      await api.request('POST', '/api/swipes', { device: DEVICE_A, events: [event('b02', 'approve')] })
+      expect((await api.request('POST', '/api/swipes', { device: DEVICE_A, events: [event('b02', 'approve', { matched: true })] })).data).toEqual({ accepted: 0 })
+      expect(await totals('b01')).toEqual({ approvals: 1, denials: 0, matches: 1 })
+      expect(await totals('b02')).toEqual({ approvals: 1, denials: 0, matches: 0 })
+    })
+
+    it('only counts on the day of the denial', async () => {
+      await start().request('POST', '/api/swipes', { device: DEVICE_A, events: [event('b01')] })
+      const tomorrow = start(new Date('2026-12-13T20:00:00Z'))
+      await tomorrow.request('POST', '/api/swipes', { device: DEVICE_A, events: [event('b01', 'approve', { day: '2026-12-13' })] })
+      expect(await totals('b01')).toEqual({ approvals: 0, denials: 1, matches: 0 })
+      expect(await totals('b01', '2026-12-13')).toEqual({ approvals: 1, denials: 0, matches: 0 })
+    })
+
+    it(`still has to fit under the day's ${DAILY_APPROVALS} approvals`, async () => {
+      const api = start()
+      await api.request('POST', '/api/swipes', { device: DEVICE_A, events: [event('b20'), ...ids.slice(0, DAILY_APPROVALS).map((id) => event(id, 'approve'))] })
+      expect((await api.request('POST', '/api/swipes', { device: DEVICE_A, events: [event('b20', 'approve')] })).data).toEqual({ accepted: 0 })
+      expect(await totals('b20')).toEqual({ approvals: 0, denials: 1, matches: 0 })
+      expect(await count(`SELECT COUNT(*) n FROM swipes WHERE direction = 'approve'`)).toBe(DAILY_APPROVALS)
+    })
+
+    it(`works after the day's ${DAILY_SEEN} buildings, because it doesn't add one`, async () => {
+      const api = start()
+      await api.request('POST', '/api/swipes', { device: DEVICE_A, events: ids.slice(0, DAILY_SEEN).map((id) => event(id)) })
+      const last = ids[DAILY_SEEN - 1]
+      const res = await api.request('POST', '/api/swipes', { device: DEVICE_A, events: [event(last, 'approve'), event('b60', 'approve')] })
+      expect(res.data).toEqual({ accepted: 1 }) // b60 would be a 41st building
+      expect(await totals(last)).toEqual({ approvals: 1, denials: 0, matches: 0 })
+      expect(await count('SELECT COUNT(*) n FROM swipes')).toBe(DAILY_SEEN)
+      expect(await count('SELECT SUM(approvals + denials) n FROM daily_totals')).toBe(DAILY_SEEN)
+    })
+
+    it('is one player\'s change of mind: another device\'s denial stays', async () => {
+      const api = start()
+      await api.request('POST', '/api/swipes', { device: DEVICE_A, events: [event('b01')] })
+      await api.request('POST', '/api/swipes', { device: DEVICE_B, events: [event('b01')] })
+      await api.request('POST', '/api/swipes', { device: DEVICE_A, events: [event('b01', 'approve')] })
+      expect(await totals('b01')).toEqual({ approvals: 1, denials: 1, matches: 0 })
+    })
   })
 
   it('drops events that fail a check and keeps the rest', async () => {

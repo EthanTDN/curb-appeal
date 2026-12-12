@@ -3,7 +3,7 @@
 // one player, a phone and a laptop.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createSync, type SyncOutcome } from '../src/api/sync'
-import { newState, swipe, type GameState } from '../src/game/game'
+import { deck, newState, reopened, swipe, undo, type GameState } from '../src/game/game'
 import { mergeProgress } from '../src/game/merge'
 import { memoryStorage } from '../src/game/storage'
 import type { Building } from '../src/data/schema'
@@ -28,6 +28,17 @@ function device(api: ReturnType<typeof createApi>, db: TestDb['db'], tokens: Tok
       const r = swipe(d.state, building(id), 'approve', NOW, () => 0)
       if (!r.ok) throw new Error(`could not swipe ${id}`)
       d.state = r.state
+    },
+    deny(id: string) {
+      const r = swipe(d.state, building(id), 'deny', NOW)
+      if (!r.ok) throw new Error(`could not swipe ${id}`)
+      d.state = r.state
+    },
+    /** Takes back the last denial; false if the game won't allow it. */
+    undo(): boolean {
+      const r = undo(d.state, NOW)
+      if (r.ok) d.state = r.state
+      return r.ok
     },
     signInAs(other: string) {
       who = other
@@ -76,6 +87,32 @@ describe('one account on two devices', () => {
     expect(phone.matches()).toEqual(['b01', 'b02', 'b03'])
     // Today's approvals add up across the two: three used, on either device.
     expect(phone.state.approvedToday).toEqual(['b01', 'b02', 'b03'])
+    expect(laptop.state).toEqual(phone.state)
+  })
+
+  it('the one undo a day is shared: used on the phone, it is used on the laptop', async () => {
+    const phone = make()
+    const laptop = make()
+    phone.deny('b01')
+    phone.deny('b02')
+    await phone.sync()
+    expect(phone.undo()).toBe(true)
+    await phone.sync()
+    await laptop.sync()
+    // The laptop has the building waiting on top, and no undo of its own.
+    expect(reopened(laptop.state, NOW)).toBe('b02')
+    expect(deck(laptop.state, TEST_BUILDINGS as unknown as Building[], NOW)[0].id).toBe('b02')
+    laptop.deny('b05')
+    expect(laptop.undo()).toBe(false)
+
+    // Approved there, it stops waiting on the phone.
+    laptop.match('b02')
+    await laptop.sync()
+    await phone.sync()
+    expect(reopened(phone.state, NOW)).toBeNull()
+    expect(phone.matches()).toEqual(['b02'])
+    expect(phone.state.undo).toEqual({ day: phone.state.day, id: 'b02', redone: true })
+    await laptop.sync()
     expect(laptop.state).toEqual(phone.state)
   })
 

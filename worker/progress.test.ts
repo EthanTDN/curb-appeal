@@ -75,6 +75,40 @@ describe('parseProgress', () => {
     for (const value of bad) expect(parseProgress(value, TODAY, known), JSON.stringify(value)?.slice(0, 80)).toBeNull()
   })
 
+  describe('second thoughts: the last swipe and the undo', () => {
+    const AT = '2026-12-12T19:00:00.000Z'
+    const last = { day: TODAY, id: 'b03', direction: 'deny' as const, at: AT }
+
+    it('keeps both as they are', () => {
+      const save = { ...full, last, undo: { day: TODAY, id: 'b02', redone: true } }
+      expect(parseProgress(save, TODAY, known)).toEqual(save)
+      const waiting = { ...full, undo: { day: TODAY, id: 'b02' } }
+      expect(parseProgress(waiting, TODAY, known)).toEqual(waiting)
+    })
+
+    it('keeps only their own fields', () => {
+      const parsed = parseProgress({ ...full, last: { ...last, note: 'x' }, undo: { day: TODAY, id: 'b02', redone: false, note: 'x' } }, TODAY, known)
+      expect(parsed).toEqual({ ...full, last, undo: { day: TODAY, id: 'b02' } })
+    })
+
+    it('drops ones from another day, or for a building that is not in the save', () => {
+      const stale = parseProgress({ ...full, last: { ...last, day: '2026-12-11' }, undo: { day: '2026-12-11', id: 'b02' } }, TODAY, known)
+      expect(stale).toEqual(full)
+      // The last swipe has to be one of today's buildings; the undo's building has to exist.
+      const strays = parseProgress({ ...full, last: { ...last, id: 'b09' }, undo: { day: TODAY, id: 'nope' } }, TODAY, known)
+      expect(strays).toEqual(full)
+    })
+
+    it('refuses a save where either is the wrong shape', () => {
+      const bad: unknown[] = [
+        { ...full, last: null }, { ...full, last: 'b03' }, { ...full, last: { ...last, id: 3 } }, { ...full, last: { ...last, day: 'today' } },
+        { ...full, last: { ...last, direction: 'sideways' } }, { ...full, last: { ...last, at: 'just now' } }, { ...full, last: { ...last, at: `${AT}${' '.repeat(40)}` } },
+        { ...full, undo: null }, { ...full, undo: [] }, { ...full, undo: { day: TODAY } }, { ...full, undo: { day: 'x', id: 'b02' } }, { ...full, undo: { day: TODAY, id: 'b02', redone: 'yes' } },
+      ]
+      for (const value of bad) expect(parseProgress(value, TODAY, known), JSON.stringify(value)?.slice(0, 120)).toBeNull()
+    })
+  })
+
   it('reads the epoch', () => {
     expect(parseEpoch(undefined)).toEqual({ ok: true, epoch: null })
     expect(parseEpoch(null)).toEqual({ ok: true, epoch: null })

@@ -370,3 +370,13 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - App.tsx: one polite live region, hidden from sight, that holds the last sentence. The approvals counter in the top bar is no longer a live region of its own, so nothing is read twice.
 - Tests: announce.test.ts for the wording, and App.test.tsx for the region after buttons, arrow keys, a match and both ways the day ends. A browser check that looked for '9 approvals' now asks for that exact text, since the hidden sentence contains it too.
 - Not checked: with a real screen reader (VoiceOver or TalkBack).
+
+## 2026-12-12: T027 Second thoughts: undo the last denial, once a day
+- src/game/game.ts: undo() takes back the last swipe if it was a denial, once per local day. An approval can't be undone, so nobody can re-roll a match. The building returns to the top of the deck in the place it already had among today's buildings, so it works after the day's last building too. No approval is handed back.
+- GameState gains two optional fields: last (the most recent decision) and undo (today's undo and whether its building was decided again). Both are dropped at midnight.
+- All-time totals only go up: a denial that was taken back stays in the all-time denied count. That keeps merging two devices' totals (larger of each) correct.
+- src/game/merge.ts: the undo is one a day for the player, not per device; the later of two last swipes wins. Still the same result in either order and when repeated.
+- worker/progress.ts accepts and rebuilds the two fields. worker/swipes.ts: an approval now replaces the same player's denial of the same building on the same day (never the other way), and a second database trigger moves that day's count from denials to approvals. API.md describes both.
+- UI: an Undo pill beside the building counter right after a denial; 'Back on top. That was today's undo.' once used; the card flies back in (not under reduced motion); its own sound; an Undo button on the two end-of-day screens when the day's last building was denied; screen readers are told which building came back; keyboard focus moves to Full profile when the button disappears. The intro's last step mentions it.
+- Tests: rules, merge, server parse, swipe replacement against a real local database, a two-device run, App tests, three new entries in e2e/screens.ts and a real-browser play-through.
+- Unclear and decided: the task said 'next to Approve/Deny'. A fourth button didn't fit at 320px, so Undo sits on the counter line just above them.

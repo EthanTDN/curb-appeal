@@ -47,19 +47,25 @@ export function parseSwipes(body: unknown, today: string, isBuilding: (id: strin
 /**
  * One insert per event. The daily limits are part of the statement itself and a batch runs
  * as one transaction, so two requests arriving together can't slip past them. A repeat of a
- * swipe already stored (same player, building and day) is ignored.
+ * swipe already stored (same player, building and day) is ignored, with one exception:
+ * an approval replaces that day's denial of the same building. That is the game's "second
+ * thoughts" (undo() in src/game/game.ts), and it never goes the other way, so an approval
+ * can't be taken back to roll for a match again. The replaced swipe keeps its place among the
+ * day's ${DAILY_SEEN}; the approval still has to fit under the day's ${DAILY_APPROVALS}.
  */
 export function insertStatements(db: D1, player: string, events: readonly SwipeEvent[]): D1Statement[] {
+  const today = 'FROM swipes WHERE player_hash = ?1 AND day = ?2'
   const sql = `
-    INSERT OR IGNORE INTO swipes (player_hash, day, building_id, direction, matched)
+    INSERT INTO swipes (player_hash, day, building_id, direction, matched)
     SELECT ?1, ?2, ?3, ?4, ?5
-    WHERE (SELECT COUNT(*) FROM swipes WHERE player_hash = ?1 AND day = ?2) < ${DAILY_SEEN}
-      AND (?4 = 'deny' OR
-           (SELECT COUNT(*) FROM swipes WHERE player_hash = ?1 AND day = ?2 AND direction = 'approve') < ${DAILY_APPROVALS})`
+    WHERE (?4 = 'deny' OR (SELECT COUNT(*) ${today} AND direction = 'approve') < ${DAILY_APPROVALS})
+      AND ((SELECT COUNT(*) ${today}) < ${DAILY_SEEN} OR EXISTS (SELECT 1 ${today} AND building_id = ?3))
+    ON CONFLICT (player_hash, day, building_id) DO UPDATE SET direction = 'approve', matched = excluded.matched
+      WHERE swipes.direction = 'deny' AND excluded.direction = 'approve'`
   return events.map((e) => db.prepare(sql).bind(player, e.day, e.building, e.direction, e.matched ? 1 : 0))
 }
 
-/** Stores the events that pass the limits and returns how many were new. */
+/** Stores the events that pass the limits and returns how many were new or replaced a denial. */
 export async function storeSwipes(db: D1, player: string, events: readonly SwipeEvent[]): Promise<number> {
   if (events.length === 0) return 0
   const results = await db.batch(insertStatements(db, player, events))

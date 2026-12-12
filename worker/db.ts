@@ -54,6 +54,14 @@ export const SCHEMA: readonly string[] = [
        denials = denials + excluded.denials,
        matches = matches + excluded.matches;
    END`,
+  // A denial replaced by an approval of the same building the same day (worker/swipes.ts):
+  // its count moves from one column to the other.
+  `CREATE TRIGGER IF NOT EXISTS swipes_recount AFTER UPDATE OF direction ON swipes
+   WHEN OLD.direction = 'deny' AND NEW.direction = 'approve' BEGIN
+     UPDATE daily_totals
+     SET approvals = approvals + 1, denials = MAX(denials - 1, 0), matches = matches + NEW.matched
+     WHERE day = NEW.day AND building_id = NEW.building_id;
+   END`,
   `CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID`,
   // Computed responses, so a busy leaderboard costs one row read instead of a recount.
   `CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, body TEXT NOT NULL, expires INTEGER NOT NULL) WITHOUT ROWID`,

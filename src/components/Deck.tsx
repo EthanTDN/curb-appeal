@@ -15,13 +15,29 @@ interface Props {
   onOpen: (building: Building) => void
   /** Which of today's buildings the top card is, e.g. 12 of 40. */
   position?: { n: number; of: number }
+  /** Offered right after a denial, once a day: brings that building back. */
+  undo?: SecondThoughts
+  /** Id of the building Undo just brought back, while it is on top again. */
+  returned?: string | null
   /** Turn off the arrow-key shortcuts, e.g. while a dialog is open. */
   keysEnabled: boolean
   /** Show a player who has never swiped that the card moves: it leans each way once. */
   hint?: boolean
 }
 
-export function Deck({ cards, onDecide, onOpen, position, keysEnabled, hint = false }: Props) {
+/** The last denial, which can be taken back. */
+export interface SecondThoughts {
+  /** The denied building's name. */
+  name: string
+  onUndo: () => void
+}
+
+/** The curved arrow on every Undo button. */
+export function UndoIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+}
+
+export function Deck({ cards, onDecide, onOpen, position, undo, returned = null, keysEnabled, hint = false }: Props) {
   const [dx, setDx] = useState(0)
   const [dy, setDy] = useState(0)
   const [dragging, setDragging] = useState(false)
@@ -32,6 +48,13 @@ export function Deck({ cards, onDecide, onOpen, position, keysEnabled, hint = fa
   const sound = useSound()
   const top = cards[0]
   const next = cards[1]
+  const isBack = !!top && top.id === returned
+  // Undo's button is gone once it's pressed; keyboard focus moves to the card's buttons
+  // instead of being dropped. "Full profile" is the one that can't decide anything by accident.
+  const info = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (isBack) info.current?.focus({ preventScroll: true })
+  }, [isBack])
 
   const decide = (direction: Direction) => {
     if (!top || leaving) return
@@ -102,7 +125,7 @@ export function Deck({ cards, onDecide, onOpen, position, keysEnabled, hint = fa
         )}
         {top && (
           <div
-            className={`slot slot-top${hint && !touched ? ' is-hinting' : ''}`}
+            className={`slot slot-top${hint && !touched ? ' is-hinting' : ''}${isBack ? ' is-returning' : ''}`}
             key={top.id}
             style={motion.top}
             onPointerDown={down}
@@ -117,7 +140,20 @@ export function Deck({ cards, onDecide, onOpen, position, keysEnabled, hint = fa
         )}
       </div>
 
-      {position && <p className="deck-count">Building {position.n} of {position.of} today. Denying is free.</p>}
+      {/* One line, the same height whatever it says, so the card above never jumps. */}
+      <div className="deck-line">
+        {isBack ? (
+          <p className="deck-count">Back on top. That was today's undo.</p>
+        ) : (
+          position && <p className="deck-count">Building {position.n} of {position.of} today.{undo ? '' : ' Denying is free.'}</p>
+        )}
+        {undo && !isBack && !leaving && (
+          <button type="button" className="undo" data-sound="undo" onClick={undo.onUndo} aria-label={`Undo denying ${undo.name}. You get one undo a day.`}>
+            <UndoIcon />
+            Undo
+          </button>
+        )}
+      </div>
 
       <div className="actions">
         <button type="button" className="act act-deny" data-sound="none" onClick={() => decide('deny')} aria-label={`Deny ${top?.name ?? ''}`}>
@@ -125,7 +161,7 @@ export function Deck({ cards, onDecide, onOpen, position, keysEnabled, hint = fa
           Deny
           <span className="keycap" aria-hidden="true">←</span>
         </button>
-        <button type="button" className="act act-info" onClick={() => top && onOpen(top)}>
+        <button type="button" className="act act-info" ref={info} onClick={() => top && onOpen(top)}>
           Full profile
         </button>
         <button type="button" className="act act-approve" data-sound="none" onClick={() => decide('approve')} aria-label={`Approve ${top?.name ?? ''}`}>
