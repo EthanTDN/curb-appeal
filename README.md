@@ -11,6 +11,7 @@ npm install
 npm run dev      # local dev server
 npm test         # unit and component tests
 npm run check-data  # validate building data
+npm run import-buildings -- buildings.csv  # add buildings from a filled-in copy of buildings-template.csv (IMPORTING.md)
 npm run build    # production build in dist/
 npm run e2e      # real-browser checks (first: npx playwright install chromium)
 npm run api      # after a build: the site and its API at localhost:8788, with a local database
