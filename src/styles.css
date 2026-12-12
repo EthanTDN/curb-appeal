@@ -321,6 +321,7 @@ p, h1, h2, h3 { margin: 0; }
 .tile-meta { font-size: 0.85rem; color: var(--ink-soft); padding: 0 10px; }
 .rarity-group:first-of-type .group-title.rarity-text-landmark { text-decoration: underline 3px var(--mixed-use); text-underline-offset: 4px; }
 .totals { font-size: 0.9rem; color: var(--ink-soft); }
+.reset.is-confirming { color: var(--deny); font-weight: 700; }
 .reset { align-self: flex-start; background: none; border: 0; padding: 4px 0; text-decoration: underline; color: var(--ink-soft); font-size: 0.85rem; }
 
 @media (prefers-reduced-motion: reduce) {

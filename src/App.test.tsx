@@ -105,3 +105,16 @@ describe('profile', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
+
+describe('reset', () => {
+  it('asks for a second tap before removing matches', async () => {
+    const { user } = setup({ rand: always })
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    await user.click(screen.getByRole('button', { name: 'See portfolio' }))
+    await user.click(screen.getByRole('button', { name: 'Reset progress' }))
+    expect(screen.getByRole('button', { name: new RegExp(order[0].name) })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Tap again to remove all matches' }))
+    expect(screen.getByText(`${DAILY_SWIPES} swipes left`)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Portfolio 0' })).toBeInTheDocument()
+  })
+})

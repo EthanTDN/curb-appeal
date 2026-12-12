@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Building, Rarity } from '../data/schema'
 import { RARITY_LABEL } from '../data/schema'
 import type { GameState } from '../game/game'
@@ -12,6 +13,7 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset }: {
   onBack: () => void
   onReset: () => void
 }) {
+  const [confirming, setConfirming] = useState(false)
   const byId = new Map(buildings.map((b) => [b.id, b]))
   const matched = state.matches.map((m) => byId.get(m.id)).filter((b): b is Building => !!b)
 
@@ -54,10 +56,13 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset }: {
       <p className="totals">
         All time: {state.totals.approved} approved, {state.totals.denied} denied.
       </p>
-      <button type="button" className="reset" onClick={() => {
-        if (window.confirm('Reset all progress? Your matches will be removed.')) onReset()
-      }}>
-        Reset progress
+      <button
+        type="button"
+        className={`reset${confirming ? ' is-confirming' : ''}`}
+        onClick={() => (confirming ? onReset() : setConfirming(true))}
+        onBlur={() => setConfirming(false)}
+      >
+        {confirming ? 'Tap again to remove all matches' : 'Reset progress'}
       </button>
     </section>
   )
