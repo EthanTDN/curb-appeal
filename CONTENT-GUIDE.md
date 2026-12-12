@@ -47,3 +47,19 @@ Each building gets 2 or 3. Pick questions that fit its personality:
 - Every photo needs `alt` text describing it and a `credit` line naming the photographer or
   source and license.
 - No photo? Leave `photos` empty and the app draws an illustration from the stats.
+
+## Player profile prompts and reaction lines
+
+Players build their own dating profile from the prompts and answers in
+`src/data/profilePrompts.ts`. When they match, the building may say one line about that profile,
+from `src/data/reactions.ts`.
+
+- **Answers** are picked from lists, never typed, so nothing needs moderating. Keep each answer
+  short enough to read on one or two lines of a phone, and give it a `topic` that finishes
+  "<building> liked your answer about ___".
+- **Reaction lines** start with `{building}` and are about the building's feelings ("blushed at",
+  "has a soft spot for"). Keep them under about 90 characters.
+- **No made-up facts.** A reaction line must not claim anything about a building ("has a taco shop
+  downstairs"). The only lines that mention a trait (under construction, lots of homes, affordable
+  homes, little parking, its height or type) are used only when the building's data really has it.
+- Same humor rules as building bios: affectionate, nothing about real people or businesses.

@@ -104,7 +104,8 @@ export type SwipeResult =
   | { ok: false; error: 'no-swipes-left' | 'already-seen' | 'already-matched' }
 
 /**
- * Records a decision. Approving rolls for a match using the building's rarity.
+ * Records a decision. Approving rolls for a match: by default with the building's rarity chance;
+ * the app passes a higher `chance` when the building is the player's type (see fit.ts).
  * `rand` returns a number in [0, 1); pass a seeded one in tests.
  */
 export function swipe(
@@ -113,13 +114,14 @@ export function swipe(
   direction: Direction,
   now: Date,
   rand: () => number = Math.random,
+  chance: number = MATCH_CHANCE[building.rarity],
 ): SwipeResult {
   const s = rollover(state, now)
   if (s.swipesToday >= DAILY_SWIPES) return { ok: false, error: 'no-swipes-left' }
   if (s.seenToday.includes(building.id)) return { ok: false, error: 'already-seen' }
   if (isMatched(s, building.id)) return { ok: false, error: 'already-matched' }
 
-  const matched = direction === 'approve' && rand() < MATCH_CHANCE[building.rarity]
+  const matched = direction === 'approve' && rand() < chance
   const next: GameState = {
     ...s,
     swipesToday: s.swipesToday + 1,

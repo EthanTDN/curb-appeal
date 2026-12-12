@@ -22,7 +22,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'It has to approve you back',
-    body: 'Approving gives you a chance at a match, and matches go into your portfolio. Rare buildings and landmarks play hard to get.',
+    body: 'Approving gives you a chance at a match. Rare buildings and landmarks play hard to get. Make a dating profile and buildings that are your type say yes more often.',
     art: (
       <ul className="intro-odds" aria-label="Chance of a match">
         {RARITIES.map((r) => (

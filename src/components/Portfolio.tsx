@@ -8,12 +8,15 @@ import { Facade } from './Facade'
 
 const ORDER: Rarity[] = ['landmark', 'rare', 'uncommon', 'common']
 
-export function Portfolio({ state, buildings, onOpen, onBack, onReset, account = { status: 'off' }, onAccount = () => {} }: {
+export function Portfolio({ state, buildings, onOpen, onBack, onReset, account = { status: 'off' }, onAccount = () => {}, hasProfile = true, onProfile = () => {} }: {
   state: GameState
   buildings: Building[]
   onOpen: (b: Building) => void
   account?: AccountState
   onAccount?: () => void
+  /** Without a profile, the page invites the player to make one. */
+  hasProfile?: boolean
+  onProfile?: () => void
   onBack: () => void
   onReset: () => void
 }) {
@@ -32,6 +35,13 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
         <h1 id="portfolio-title" className="page-title">Your portfolio</h1>
         <p className="portfolio-count">{matched.length} of {buildings.length} buildings</p>
       </div>
+
+      {!hasProfile && (
+        <div className="account-row invite-row">
+          <p>Buildings want to know who’s swiping. Make a dating profile.</p>
+          <button type="button" className="btn btn-small btn-primary" onClick={onProfile}>Make profile</button>
+        </div>
+      )}
 
       {account.status !== 'off' && (
         <div className="account-row">

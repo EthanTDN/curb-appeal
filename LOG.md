@@ -103,3 +103,37 @@ Agents append an entry after each session: date, task, what was done, notes for 
 ## 2026-12-12: Decisions on retention and player profiles
 - Retention: raw swipes are kept 30 days, then deleted once they're in daily_totals; daily totals are kept. Recorded in API.md, which now has no open questions (still no Worker code).
 - Player profiles: the owner wants the "your own dating profile" idea as a profile for the player that buildings react to. Added to GOAL.md and ROADMAP.md (new M4), with tasks T030-T034. Version 1 stays on the device with answers picked from lists, so there's nothing to moderate.
+
+## 2026-12-12: T030 Player profile: data format and rules
+- src/game/profile.ts: PlayerProfile (optional name up to 24 characters, avatar id, exactly 3 answers from 3 different prompts, and looking-for lists: building types, height, stage, extras), profileProblems validator, heightOf (low 1-4, mid 5-11, high 12+ stories), hasExtra (150+ homes; any affordable homes; parking at most half the homes, or none; unknown stats count as no), and save/load/clear on the device under curb-appeal:profile. A damaged save loads as no profile.
+- src/data/profilePrompts.ts: 6 prompts with 6 answers each, in the content guide's voice. Every answer has a topic for the match-screen reactions (T033).
+- src/data/avatars.ts: 10 avatar ids and labels (drawings come with the editor, T031).
+- No free text except the name, so there's nothing to moderate. 'Near transit' is left out until the building data has a transit field.
+- The profile is stored separately from game progress, so Reset progress keeps it.
+
+## 2026-12-12: T031 Profile editor page
+- src/components/ProfilePage.tsx: a 'You' page with an edit mode (name, avatar, three prompt slots, looking-for chips) and a view mode (the profile as a card with its prompts and looking-for tags, Edit, and Delete with a second tap). Prompt slots never offer a prompt already used in another slot; switching a slot's prompt clears its answer. Saving without three answers shows an error and moves focus to the first unanswered prompt. All choices are native radio buttons and checkboxes styled as chips, so keyboards and screen readers work.
+- src/components/Avatar.tsx: 10 drawn SVG avatars (hard hat, palm tree, trolley, taco, tower crane, surfboard, bicycle, dog, sun, coffee). No photo uploads.
+- Top bar: a round You button (your avatar, or an outline person icon before you have a profile). To fit it, phones narrower than 410px show the Portfolio button as a cards icon plus the count; screen readers still hear 'Portfolio N'. Checked at 320, 360, 390 and 420px.
+- The portfolio invites players without a profile to make one.
+- Tests cover making, saving, reloading, validation, prompt rules, optional name, editing with cancel, deleting and the invite; axe runs on the editor and the saved profile.
+- A real-browser contrast check found the red error text and the red 'Tap again' confirmations were 3.8:1 on the page background; added --deny-text (#a83223, 4.8:1) for small red text.
+
+## 2026-12-12: T032 Buildings that are your type are more likely to approve you back
+- src/game/fit.ts: fitScore (0 to 1, the share of the player's preference groups a building meets; empty groups don't count; extras count by the share the building has; no preferences is 0), matchChance (rarity chance x (1 + 0.25 x fit), so a perfect fit takes common from 60% to 75% and landmark from 10% to 12.5%; never lower than without a profile) and isTheirType (fit of 75% or more).
+- swipe() takes an optional chance, defaulting to the rarity chance; the app passes matchChance for the player's profile. Game rules stay independent of profiles.
+- The full profile sheet says "You're their type, so they're a little more likely to approve you back" when it fits. The intro's odds screen mentions the profile bonus.
+- Tests cover each preference, partial extras, averaging, the 25% cap, never-lower, no profile, the threshold, and an app test that the note shows only for a fitting building.
+
+## 2026-12-12: T033 Buildings react to your profile when you match
+- src/data/reactions.ts: lines for particular answers, three templates that use an answer's topic, and trait lines for building type, height, stage and extras.
+- src/game/reaction.ts: reactionCandidates and reactionLine. Trait lines are only candidates when the building's data really has that trait, so no made-up facts. The pick uses a hash of the building and the profile's answers and preferences, so the same building and profile always give the same line (name and avatar don't change it). No profile, no line.
+- The match screen shows the line in quotes under the match text.
+- CONTENT-GUIDE.md: new section on profile prompts and reaction lines (feelings, not facts; under about 90 characters).
+- Tests: stable picks, variety across buildings, trait lines only when true, every line starts with the building and fits a phone, line keys match real answers, and app tests for the match screen with and without a profile.
+
+## 2026-12-12: T034 Share your profile as an image
+- src/share/profileCard.ts: profileCardLayout (avatar beside the name, the three prompts in boxes, then what you're looking for) and makeProfileImage. Answers wrap to at most two lines with an ellipsis; tags are packed between whole tags into at most three lines, ending with '+N more' if needed (packTags, tested).
+- Shared code: share.ts now has a generic shareImage (share sheet, else download) used by shareMatch and the new shareProfile (file curb-appeal-profile.png). shareCard.ts has a generic renderShareImage; the match image works as before.
+- The profile page has a Share button next to Edit, with the same status messages as the match screen.
+- Tests: layout content, avatar position, empty name and no preferences, a worst case (longest answers, long name, every preference) staying inside the card, tag packing, profile share file name and text, and the Share button. Checked the real 1080x1350 PNG from Chromium, including the worst case.
