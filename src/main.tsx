@@ -42,7 +42,7 @@ const waited = performance.now() > 700
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <BuildingsLoader load={loadBuildings} waited={waited}>{(buildings) => <App buildings={buildings} storage={storage} auth={auth} sender={sender} leaderboards={leaderboards} teamStats={teamStats} progressSync={progressSync} sound={sound} installer={installer} backStack={backStack} />}</BuildingsLoader>
+      <BuildingsLoader load={loadBuildings} waited={waited}>{(buildings) => <App buildings={buildings} storage={storage} auth={auth} sender={sender} leaderboards={leaderboards} teamStats={teamStats} progressSync={progressSync} sound={sound} installer={installer} sharePages={apiEnabled()} backStack={backStack} />}</BuildingsLoader>
     </ErrorBoundary>
   </StrictMode>,
 )

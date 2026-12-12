@@ -32,6 +32,15 @@ export function buildingLink(pageUrl: string, id: string): string {
   return withBuilding(url.href, id)
 }
 
+/**
+ * The link to post where the site has share pages (/b/<id>, answered by worker/sharePage.ts):
+ * chat apps preview it with the building's own name and line, and it opens the game on that
+ * building. The site must be served from the top of its address, which Cloudflare Pages does.
+ */
+export function sharePageLink(pageUrl: string, id: string): string {
+  return new URL(`/b/${id}`, pageUrl).href
+}
+
 /** The page's address, read and rewritten without loading anything. */
 export interface Address {
   href(): string

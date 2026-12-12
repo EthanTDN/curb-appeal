@@ -170,3 +170,20 @@ by `linkPreview` in vite.config.ts), and the picture is `public/og.png`.
 - Discord keeps a link's preview for a while. After changing the picture, post the link with
   `?v=2` on the end to see the new one.
 
+### Links to one building
+
+The game's Share buttons post `https://<site>/b/<building id>`. That address is a tiny page of
+its own (worker/sharePage.ts, run by `functions/b/[id].ts`): it carries the building's name and
+the start of its bio in its `og:` tags, so the card in Discord reads "Jacaranda Flats on Curb
+Appeal", and it sends a person's browser straight on to the game with that building's profile
+open (`/?b=<id>`). The game's own page is still a plain file; no Function runs for it.
+
+- The picture is the game's `og.png`, unless the building has a photo at a full `https://`
+  address, in which case the card shows that photo.
+- A link to a building that has since been retired opens the game's front page.
+- A build without the API (`VITE_API=off`) has no Functions, so there the Share buttons post
+  `/?b=<id>` instead, which previews with the game's general card.
+- To try it: `npm run build && npm run api`, then
+  `curl -s http://127.0.0.1:8788/b/<a building id> | grep og:` shows the tags, and opening the
+  same address in a browser lands on the game with the profile open.
+

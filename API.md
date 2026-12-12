@@ -19,8 +19,9 @@ device and the leaderboards button simply isn't there. Nothing in the tallies id
 - A **Cloudflare Pages Function** answers everything under `/api/` on the site's own address, so
   there are no cross-site requests. `functions/api/[[path]].ts` is five lines; all the logic is in
   `worker/`, as a plain `(request, env, ctx)` handler that uses only web standards.
-  `public/_routes.json` sends only `/api/*` to the Function, so serving the site itself never
-  uses a Function request.
+  `public/_routes.json` sends only `/api/*` and `/b/*` to Functions, so serving the site itself
+  never uses a Function request. (`/b/<building id>` is the small page a shared link points at;
+  it reads no database and is described in DEPLOY.md, "Links to one building".)
 - **Cloudflare D1** (SQLite) stores everything. The tables create themselves on the first
   request; there is no migration step.
 - Without a database and a secret of at least 16 characters, every route answers

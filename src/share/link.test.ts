@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { browserAddress, buildingLink, linkedBuildingId, withBuilding } from './link'
+import { browserAddress, buildingLink, linkedBuildingId, sharePageLink, withBuilding } from './link'
 
 const site = 'https://curb-appeal.buildsd.org/'
 
@@ -37,6 +37,14 @@ describe('buildingLink', () => {
 
   it('round-trips through linkedBuildingId', () => {
     expect(linkedBuildingId(buildingLink(site, 'lorem-lofts'))).toBe('lorem-lofts')
+  })
+})
+
+describe('sharePageLink', () => {
+  it("is the building's share page at the top of the site, whatever the page address carries", () => {
+    expect(sharePageLink(site, 'lorem-lofts')).toBe('https://curb-appeal.buildsd.org/b/lorem-lofts')
+    expect(sharePageLink(`${site}?utm_source=discord&b=old#x`, 'tower-9')).toBe('https://curb-appeal.buildsd.org/b/tower-9')
+    expect(sharePageLink('http://localhost:4173/index.html', 'tower-9')).toBe('http://localhost:4173/b/tower-9')
   })
 })
 

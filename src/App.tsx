@@ -19,7 +19,7 @@ import { matchedBuildings } from './game/portfolio'
 import { reactionLine } from './game/reaction'
 import { hideTip, tipHidden, type Installer } from './install/install'
 import { useInstallWay } from './install/useInstall'
-import { browserAddress, buildingLink, linkedBuildingId, withBuilding, type Address } from './share/link'
+import { browserAddress, buildingLink, linkedBuildingId, sharePageLink, withBuilding, type Address } from './share/link'
 import { SILENT, type SoundPlayer } from './sound/player'
 import { SoundProvider, soundForClick } from './sound/SoundContext'
 import { applyRecord, clearProfile, loadProfile, localRecord, saveProfile, type PlayerProfile } from './game/profile'
@@ -67,13 +67,15 @@ interface Props {
   address?: Address
   /** Offers "Add to Home Screen" where the browser allows it; without one it is never offered. */
   installer?: Installer | null
+  /** The site answers /b/<id> with a preview page for that building (it has the API's Functions), so shared links use it. */
+  sharePages?: boolean
   /** Makes the phone's Back button close what is open; without one Back does what the browser does. */
   backStack?: BackStack | null
 }
 
 const realNow = () => new Date()
 
-export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = null, sender = null, leaderboards = null, teamStats = null, progressSync = null, sound = null, address = browserAddress, installer = null, backStack = null }: Props) {
+export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = null, sender = null, leaderboards = null, teamStats = null, progressSync = null, sound = null, address = browserAddress, installer = null, sharePages = false, backStack = null }: Props) {
   const kv = useMemo(() => storage ?? browserStorage(), [storage])
   const sfx = sound ?? SILENT
   const [state, setState] = useState(() => loadState(kv, now()))
@@ -117,7 +119,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     // Back and Forward land on entries with addresses of their own; the open profile still decides.
     return address.onMove?.(follow)
   }, [profile, address])
-  const linkTo = (b: Building) => buildingLink(address.href(), b.id)
+  const linkTo = (b: Building) => (sharePages ? sharePageLink(address.href(), b.id) : buildingLink(address.href(), b.id))
   const [match, setMatch] = useState<Building | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
   const [intro, setIntro] = useState(() => shouldShowIntro(kv))

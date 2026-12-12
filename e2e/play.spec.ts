@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { BUILDING_IDS, ID_TOKEN, PHOTOS, PROFILE, TODAY, matchesWith, mockLeaderboards, mockSignIn, newAccount, offerInstall, open, openWithPhotos, progress, signIn, tab } from './helpers'
+import { BUILDING_IDS, ID_TOKEN, PHOTOS, PROFILE, TODAY, matchesWith, mockLeaderboards, mockSignIn, newAccount, offerInstall, open, openWithPhotos, progress, serveSharePages, signIn, tab } from './helpers'
 
 const approve = /^Approve /
 
@@ -432,7 +432,8 @@ test('a link to a building opens its profile, and the address follows the open p
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await sheet.getByRole('button', { name: 'Share this building' }).click()
   await expect(sheet.getByText('Link copied. Paste it in Discord!')).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}?b=${id}`)
+  // The link is the building's share page, which previews with its name wherever it is pasted.
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}b/${id}`)
 
   // Closing the profile cleans the address; opening another one from the deck sets it again.
   await sheet.getByRole('button', { name: 'Close profile' }).click()
@@ -468,9 +469,10 @@ test('a match shared from a phone carries the link to its building', async ({ pa
   const [text, link] = shared.text.split('\n')
   // The day's first card is the building of the day, and the text says so.
   expect(text).toBe(`I matched with today's building of the day, ${name}, on Curb Appeal`)
-  expect(link).toMatch(new RegExp(`^${baseURL!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?b=[a-z0-9-]+$`))
+  expect(link).toMatch(new RegExp(`^${baseURL!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}b/[a-z0-9-]+$`))
 
-  // And the link really opens that building.
+  // And the link really opens that building: its share page sends the browser on to the game.
+  await serveSharePages(page)
   await page.goto(link)
   await expect(page.getByRole('dialog', { name: `${name} profile` })).toBeVisible()
 })

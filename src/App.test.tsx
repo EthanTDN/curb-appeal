@@ -36,10 +36,10 @@ function fakeAddress(start = SITE): Address {
   return { href: () => url, replace: (next) => void (url = next) }
 }
 
-function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[]; sender?: SwipeSender; leaderboards?: LoadLeaderboard; sound?: SoundPlayer; address?: Address; installer?: Installer; backStack?: BackStack } = {}) {
+function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[]; sender?: SwipeSender; leaderboards?: LoadLeaderboard; sound?: SoundPlayer; address?: Address; installer?: Installer; backStack?: BackStack; sharePages?: boolean } = {}) {
   const storage = opts.storage ?? seenIntro()
   const user = userEvent.setup()
-  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} sender={opts.sender} leaderboards={opts.leaderboards} sound={opts.sound} address={opts.address ?? fakeAddress()} installer={opts.installer} backStack={opts.backStack} />)
+  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} sender={opts.sender} leaderboards={opts.leaderboards} sound={opts.sound} address={opts.address ?? fakeAddress()} installer={opts.installer} backStack={opts.backStack} sharePages={opts.sharePages} />)
   return { user, storage, ...utils }
 }
 
@@ -987,6 +987,21 @@ describe('a link to a building', () => {
     expect(screen.queryByRole('dialog', { name: 'How to play' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Close profile' }))
     expect(screen.getByRole('dialog', { name: 'How to play' })).toBeInTheDocument()
+  })
+
+  it("shares the building's own page where the site has them, and the game's address where it doesn't", async () => {
+    const withPages = setup({ sharePages: true })
+    await withPages.user.click(screen.getByRole('button', { name: 'Full profile' }))
+    await withPages.user.click(screen.getByRole('button', { name: 'Share this building' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Link copied')
+    expect(await navigator.clipboard.readText()).toBe(`${SITE}b/${order[0].id}`)
+    withPages.unmount()
+
+    const without = setup()
+    await without.user.click(screen.getByRole('button', { name: 'Full profile' }))
+    await without.user.click(screen.getByRole('button', { name: 'Share this building' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Link copied')
+    expect(await navigator.clipboard.readText()).toBe(`${SITE}?b=${order[0].id}`)
   })
 
   it('the profile offers its link, and says what happened to it', async () => {

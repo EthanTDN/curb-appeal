@@ -562,3 +562,11 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Where the browser refuses history changes (some embedded frames) it switches itself off.
 - History changes settle at the end of the task that opened or closed something. A first version waited for a timer, and its late step back cancelled a reload in an existing browser check.
 - Tests: 11 for the history rules against a small fake browser, 3 for the hook, 9 in the app; two browser checks with page.goBack(), including 'closed with Escape, then one Back leaves the game'. Checked that a scrolled Portfolio does not jump when a sheet closes either way.
+
+## 2026-12-12: T080 Link previews that name the building
+- worker/sharePage.ts: /b/<building id> is a small page of its own. Its og: and twitter: tags carry the building's name ('Jacaranda Flats on Curb Appeal') and the start of its bio, so a link posted in Discord previews as that building; a person's browser is sent straight on to the game with the profile open (/?b=<id>). The picture is the game's og.png, or the building's first photo at a full https address. functions/b/[id].ts is the Pages adapter and public/_routes.json now sends /b/* to it.
+- Changed from the task as first written (rewrite the game's own page when it has ?b=): that would have put a Function in front of every page load, which API.md deliberately avoids, and a fault in it could have taken the game down. With a separate address the game's page stays a plain file. The task's 'Done when' line was updated to match.
+- The game's Share and copy-link buttons post /b/<id> where the site has share pages (a build with the API), and /?b=<id> as before where it has none (VITE_API=off, the phone preview). The address bar still shows ?b=, and old ?b= links still work.
+- An unknown, retired or malformed id is sent to the front page. Names and bios are escaped.
+- Tests: 13 for the page and its handler; link format; the app choosing the format. Browser checks serve the real page for /b/* and follow a shared link into the game. Also run in Cloudflare's local runtime: the page, HEAD, an unknown id (302), and a real browser following /b/jacaranda-flats to the open profile and pressing Back.
+- Not checked: how Discord itself draws the card (needs the real site).

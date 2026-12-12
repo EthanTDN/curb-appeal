@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
+import { createSharePage, type SharedBuilding } from '../worker/sharePage'
 
 /** Every check runs at this moment, so the day's shuffle and "today" never change under a test. */
 export const NOW = new Date('2026-12-12T10:00:00-08:00')
@@ -210,6 +211,18 @@ export async function mockSignIn(page: Page, account: FakeAccount = newAccount()
   await page.route('https://securetoken.googleapis.com/**', (route) =>
     route.fulfill({ json: { access_token: ID_TOKEN, id_token: ID_TOKEN, refresh_token: 'e2e-refresh', expires_in: '3600', token_type: 'Bearer', user_id: ACCOUNT.uid, project_id: 'e2e-project' } }),
   )
+}
+
+/**
+ * Answers /b/<id> with the site's real share page (worker/sharePage.ts). The checks run against
+ * the built site alone, with no Functions behind it, so without this those addresses don't exist.
+ */
+export async function serveSharePages(page: Page) {
+  const sharePage = createSharePage(BUILDINGS as unknown as SharedBuilding[])
+  await page.route(/\/b\/[^/?#]*$/, async (route) => {
+    const res = sharePage(new Request(route.request().url(), { method: route.request().method() }))
+    await route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() })
+  })
 }
 
 /** Opens one of the pages from the tab bar at the bottom. */
