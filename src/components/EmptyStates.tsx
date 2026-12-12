@@ -3,6 +3,9 @@ import type { Building } from '../data/schema'
 import { DAILY_SEEN, formatCountdown, msUntilReset, type DayEnd, type DaySummary } from '../game/game'
 import { UndoIcon, UndoKeycap, useUndoKey, type SecondThoughts } from './Deck'
 import { BuildingArt } from './BuildingArt'
+import { InstallTip, type InstallOffer } from './InstallHint'
+
+type InstallTipProps = InstallOffer & { onHide: () => void }
 
 /** How many of today's matches get a picture before the rest are counted as "+3". */
 const MATCHES_SHOWN = 5
@@ -70,7 +73,7 @@ function Actions({ onPortfolio, onLeaderboards, undo }: { onPortfolio: () => voi
 }
 
 /** Shown when today's swiping is over: out of approvals, or shown the daily number of buildings. */
-export function DayOver({ reason, approvalsLeft, now, onPortfolio, onLeaderboards, undo, ...today }: TodayProps & {
+export function DayOver({ reason, approvalsLeft, now, onPortfolio, onLeaderboards, undo, install, ...today }: TodayProps & {
   reason: DayEnd
   approvalsLeft: number
   now: () => Date
@@ -79,6 +82,8 @@ export function DayOver({ reason, approvalsLeft, now, onPortfolio, onLeaderboard
   onLeaderboards?: () => void
   /** The day's last building was denied and today's undo is unused: it can come back. */
   undo?: SecondThoughts
+  /** A tip to install the game, until the player hides it. */
+  install?: InstallTipProps
 }) {
   const [left, setLeft] = useState(() => msUntilReset(now()))
   useEffect(() => {
@@ -105,11 +110,12 @@ export function DayOver({ reason, approvalsLeft, now, onPortfolio, onLeaderboard
       )}
       <Today {...today} />
       <Actions onPortfolio={onPortfolio} onLeaderboards={onLeaderboards} undo={undo} />
+      {install && <InstallTip {...install} />}
     </section>
   )
 }
 
-export function AllCaughtUp({ onPortfolio, onLeaderboards, undo, ...today }: TodayProps & { onPortfolio: () => void; onLeaderboards?: () => void; undo?: SecondThoughts }) {
+export function AllCaughtUp({ onPortfolio, onLeaderboards, undo, install, ...today }: TodayProps & { onPortfolio: () => void; onLeaderboards?: () => void; undo?: SecondThoughts; install?: InstallTipProps }) {
   return (
     <section className="empty day-over">
       <span className="closed-stamp" aria-hidden="true">Closed for today</span>
@@ -117,6 +123,7 @@ export function AllCaughtUp({ onPortfolio, onLeaderboards, undo, ...today }: Tod
       <p className="empty-text">Buildings you didn't match with come back tomorrow, and new ones get added as BuildSD covers them.</p>
       <Today {...today} />
       <Actions onPortfolio={onPortfolio} onLeaderboards={onLeaderboards} undo={undo} />
+      {install && <InstallTip {...install} />}
     </section>
   )
 }

@@ -469,3 +469,16 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Three unit tests and one more step in the 'on a computer' browser check. Seen at 1280px.
 - Also on this branch's record: the full-stack check of the leaderboard server was rerun on the local Cloudflare runtime
   with a real local database after the tab bar, undo and profile sync were added: 25 of 25 passed (not a repo test).
+
+## 2026-12-12: T068 Offer to install the game (Add to Home Screen)
+- src/install/install.ts: catches the browser's install offer as the page loads (and holds back Chrome's own banner, which
+  would slide over the tab bar), and works out how this device installs: a prompt, the iPhone steps, already installed,
+  or not at all. Nothing is offered inside a frame, where installing would install the page around the game.
+- You page, under Settings: an Install button where the browser offers a prompt, 'Installed. Look for Curb Appeal on your
+  home screen.' afterwards; on an iPhone or iPad, 'In Safari, tap Share, then Add to Home Screen' with Safari's Share icon.
+- End-of-day screens: one dashed line, 'Back tomorrow? Install Curb Appeal...', with the button or the steps, and an x that
+  hides it for good on this device (curb-appeal:install-tip). The You page keeps offering it.
+- 17 tests of the rules, 6 of the screens, 4 new entries in e2e/screens.ts and a play-through check. The main script grew
+  from 93.3 to 94.3 kB of its 100 kB budget.
+- Not tried on a real phone: headless Chromium never offers to install, so the checks send the browser's event themselves,
+  and the iPhone screens run in Chromium with an iPhone's user agent.

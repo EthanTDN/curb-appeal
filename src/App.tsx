@@ -15,6 +15,8 @@ import { isTheirType, matchChance } from './game/fit'
 import { mergeProgress } from './game/merge'
 import { matchedBuildings } from './game/portfolio'
 import { reactionLine } from './game/reaction'
+import { hideTip, tipHidden, type Installer } from './install/install'
+import { useInstallWay } from './install/useInstall'
 import { browserAddress, buildingLink, linkedBuildingId, withBuilding, type Address } from './share/link'
 import { SILENT, type SoundPlayer } from './sound/player'
 import { SoundProvider, soundForClick } from './sound/SoundContext'
@@ -61,11 +63,13 @@ interface Props {
   sound?: SoundPlayer | null
   /** The page's address, for links that open a building (?b=<id>). */
   address?: Address
+  /** Offers "Add to Home Screen" where the browser allows it; without one it is never offered. */
+  installer?: Installer | null
 }
 
 const realNow = () => new Date()
 
-export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = null, sender = null, leaderboards = null, teamStats = null, progressSync = null, sound = null, address = browserAddress }: Props) {
+export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = null, sender = null, leaderboards = null, teamStats = null, progressSync = null, sound = null, address = browserAddress, installer = null }: Props) {
   const kv = useMemo(() => storage ?? browserStorage(), [storage])
   const sfx = sound ?? SILENT
   const [state, setState] = useState(() => loadState(kv, now()))
@@ -184,6 +188,31 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     } else if (dayEnd(r.state, now())) sfx.play('dayOver')
   }
 
+  // Installing the game: offered on the You page, and once a day's swiping is over.
+  const installWay = useInstallWay(installer)
+  const [justInstalled, setJustInstalled] = useState(false)
+  const [tipOff, setTipOff] = useState(() => tipHidden(kv))
+  const install = {
+    way: installWay,
+    justInstalled,
+    onInstall: () => {
+      void installer?.prompt().then((yes) => {
+        if (!yes) return
+        sfx.play('success')
+        setJustInstalled(true)
+      })
+    },
+  }
+  const installTip = tipOff
+    ? undefined
+    : {
+        ...install,
+        onHide: () => {
+          hideTip(kv)
+          setTipOff(true)
+        },
+      }
+
   const closeProfile = useCallback(() => setProfile(null), [])
   const closeAccount = useCallback(() => setAccountOpen(false), [])
   const openAccount = () => {
@@ -270,6 +299,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
               go('swipe')
             }}
             savedToAccount={uid !== null && saved.status !== 'off'}
+            install={install}
           />
         ) : view === 'portfolio' ? (
           <Portfolio
@@ -286,9 +316,9 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             onSignIn={signedOut ? openAccount : undefined}
           />
         ) : end ? (
-          <DayOver reason={end} approvalsLeft={left} now={now} onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} undo={second} {...today} />
+          <DayOver reason={end} approvalsLeft={left} now={now} onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} undo={second} install={installTip} {...today} />
         ) : cards.length === 0 ? (
-          <AllCaughtUp onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} undo={second} {...today} />
+          <AllCaughtUp onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} undo={second} install={installTip} {...today} />
         ) : (
           <Deck
             cards={cards}

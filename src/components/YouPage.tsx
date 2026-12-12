@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { AccountState } from '../auth/useAccount'
 import type { PlayerProfile } from '../game/profile'
 import type { shareProfile } from '../share/share'
+import { InstallRow, type InstallOffer } from './InstallHint'
 import { ProfilePage } from './ProfilePage'
 import { SoundSwitch } from './SoundSwitch'
 
@@ -9,7 +10,7 @@ import { SoundSwitch } from './SoundSwitch'
  * Everything about the player: their dating profile, their BuildSD account, the game's
  * settings, and starting over.
  */
-export function YouPage({ profile, onSave, onDelete, share, startInEditor = false, account = { status: 'off' }, onAccount = () => {}, onHowToPlay, onTeamStats, onReset, savedToAccount = false }: {
+export function YouPage({ profile, onSave, onDelete, share, startInEditor = false, account = { status: 'off' }, onAccount = () => {}, onHowToPlay, onTeamStats, onReset, savedToAccount = false, install }: {
   profile: PlayerProfile | null
   onSave: (p: PlayerProfile) => void
   onDelete: () => void
@@ -26,6 +27,8 @@ export function YouPage({ profile, onSave, onDelete, share, startInEditor = fals
   onReset: () => void
   /** Progress is being saved to the signed-in account, so a reset reaches every device. */
   savedToAccount?: boolean
+  /** Offers to install the game, where the browser can. */
+  install?: InstallOffer
 }) {
   const [confirming, setConfirming] = useState(false)
   return (
@@ -68,6 +71,7 @@ export function YouPage({ profile, onSave, onDelete, share, startInEditor = fals
           </span>
           <button type="button" className="btn btn-small" onClick={onHowToPlay}>Show me</button>
         </div>
+        {install && <InstallRow {...install} />}
       </section>
 
       <section className="you-section" aria-labelledby="you-reset">

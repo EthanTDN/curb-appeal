@@ -9,6 +9,7 @@ import type { SwipeSender } from './api/sender'
 import { buildingOfTheDay } from './game/featured'
 import { DAILY_APPROVALS, DAILY_SEEN, deck, newState } from './game/game'
 import { INTRO_KEY, STORAGE_KEY, memoryStorage, type KeyValue } from './game/storage'
+import { INSTALL_TIP_KEY, type Installer, type InstallWay } from './install/install'
 import type { Address } from './share/link'
 import { fakeAudio } from './sound/fakeAudio'
 import { SOUND_KEY, createSoundPlayer, type SoundPlayer } from './sound/player'
@@ -34,10 +35,10 @@ function fakeAddress(start = SITE): Address {
   return { href: () => url, replace: (next) => void (url = next) }
 }
 
-function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[]; sender?: SwipeSender; leaderboards?: LoadLeaderboard; sound?: SoundPlayer; address?: Address } = {}) {
+function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[]; sender?: SwipeSender; leaderboards?: LoadLeaderboard; sound?: SoundPlayer; address?: Address; installer?: Installer } = {}) {
   const storage = opts.storage ?? seenIntro()
   const user = userEvent.setup()
-  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} sender={opts.sender} leaderboards={opts.leaderboards} sound={opts.sound} address={opts.address ?? fakeAddress()} />)
+  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} sender={opts.sender} leaderboards={opts.leaderboards} sound={opts.sound} address={opts.address ?? fakeAddress()} installer={opts.installer} />)
   return { user, storage, ...utils }
 }
 
@@ -862,5 +863,110 @@ describe('sound', () => {
     await user.click(screen.getByRole('switch', { name: /Sound effects/ }))
     expect(storage.get(SOUND_KEY)).toBeNull()
     expect(fake.oscillators.length).toBe(before + 1)
+  })
+})
+
+describe('installing the game', () => {
+  const lots = (n: number) => Array.from({ length: n }, (_, i) => ({ ...buildings[0], id: `b-${i}`, name: `Building ${i}` }))
+  /** A browser that can install the game in the given way, and whose player answers the prompt. */
+  function fakeInstaller(start: InstallWay, accepts = true) {
+    let way = start
+    const listeners = new Set<() => void>()
+    const prompted = vi.fn()
+    const installer: Installer = {
+      way: () => way,
+      prompt: async () => {
+        prompted()
+        way = accepts ? 'installed' : 'none'
+        listeners.forEach((fn) => fn())
+        return accepts
+      },
+      subscribe: (fn) => {
+        listeners.add(fn)
+        return () => void listeners.delete(fn)
+      },
+    }
+    return { installer, prompted }
+  }
+  const outOfApprovals = async (user: ReturnType<typeof userEvent.setup>) => {
+    for (let i = 0; i < DAILY_APPROVALS; i++) await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('heading', { name: "That's all your approvals for today" })).toBeInTheDocument()
+  }
+
+  it('is offered on the You page with a button, where the browser can install it', async () => {
+    const { installer, prompted } = fakeInstaller('prompt')
+    const played: string[] = []
+    const sound: SoundPlayer = { play: (name) => void played.push(name), enabled: () => true, setEnabled: () => {}, unlock: () => {} }
+    const { user } = setup({ installer, sound })
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    expect(screen.getByText('One tap from your home screen, and it works offline.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Install' }))
+    expect(prompted).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText('Installed. Look for Curb Appeal on your home screen.')).toHaveAttribute('role', 'status')
+    expect(screen.queryByRole('button', { name: 'Install' })).not.toBeInTheDocument()
+    expect(played.at(-1)).toBe('success')
+  })
+
+  it('goes quiet when the player turns the prompt down', async () => {
+    const { installer } = fakeInstaller('prompt', false)
+    const { user } = setup({ installer })
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    await user.click(screen.getByRole('button', { name: 'Install' }))
+    expect(screen.queryByRole('button', { name: 'Install' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Installed\./)).not.toBeInTheDocument()
+  })
+
+  it('gives an iPhone the steps instead of a button', async () => {
+    const { user } = setup({ installer: fakeInstaller('ios').installer })
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    expect(screen.getByText(whole('In Safari, tap Share, then “Add to Home Screen”.'))).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Install' })).not.toBeInTheDocument()
+  })
+
+  it('is not offered where the game cannot be installed, or already is', async () => {
+    for (const way of ['none', 'installed'] as const) {
+      const { user, unmount } = setup({ installer: fakeInstaller(way).installer, list: lots(DAILY_APPROVALS + 5) })
+      await outOfApprovals(user)
+      expect(screen.queryByRole('complementary', { name: 'Install Curb Appeal' })).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'You' }))
+      expect(screen.queryByText('Install Curb Appeal')).not.toBeInTheDocument()
+      unmount()
+    }
+    // Nor when the app was given no installer at all.
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    expect(screen.queryByText('Install Curb Appeal')).not.toBeInTheDocument()
+  })
+
+  it('is suggested when the day is over, with a button that installs', async () => {
+    const { installer, prompted } = fakeInstaller('prompt')
+    const { user } = setup({ installer, list: lots(DAILY_APPROVALS + 5) })
+    expect(screen.queryByRole('complementary', { name: 'Install Curb Appeal' })).not.toBeInTheDocument()
+    await outOfApprovals(user)
+    const tip = screen.getByRole('complementary', { name: 'Install Curb Appeal' })
+    expect(tip).toHaveTextContent('Back tomorrow? Install Curb Appeal and it’s one tap from your home screen.')
+    await user.click(within(tip).getByRole('button', { name: 'Install' }))
+    expect(prompted).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('complementary', { name: 'Install Curb Appeal' })).not.toBeInTheDocument()
+  })
+
+  it('can be hidden from the end of the day for good, and stays on the You page', async () => {
+    const storage = seenIntro()
+    const { installer } = fakeInstaller('ios')
+    const { user, unmount } = setup({ installer, storage, list: lots(DAILY_APPROVALS + 5) })
+    await outOfApprovals(user)
+    const tip = screen.getByRole('complementary', { name: 'Install Curb Appeal' })
+    expect(tip).toHaveTextContent('Back tomorrow? Put Curb Appeal on your home screen. In Safari, tap Share, then “Add to Home Screen”.')
+    await user.click(within(tip).getByRole('button', { name: 'Hide this tip' }))
+    expect(screen.queryByRole('complementary', { name: 'Install Curb Appeal' })).not.toBeInTheDocument()
+    expect(storage.get(INSTALL_TIP_KEY)).toBe('hidden')
+    unmount()
+
+    // Next time the game is opened, the day still over.
+    const again = setup({ installer, storage, list: lots(DAILY_APPROVALS + 5) })
+    expect(screen.getByRole('heading', { name: "That's all your approvals for today" })).toBeInTheDocument()
+    expect(screen.queryByRole('complementary', { name: 'Install Curb Appeal' })).not.toBeInTheDocument()
+    await again.user.click(screen.getByRole('button', { name: 'You' }))
+    expect(screen.getByText('Install Curb Appeal')).toBeInTheDocument()
   })
 })

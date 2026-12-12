@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { BUILDING_IDS, ID_TOKEN, PHOTOS, PROFILE, TODAY, matchesWith, mockLeaderboards, mockSignIn, newAccount, open, openWithPhotos, progress, signIn, tab } from './helpers'
+import { BUILDING_IDS, ID_TOKEN, PHOTOS, PROFILE, TODAY, matchesWith, mockLeaderboards, mockSignIn, newAccount, offerInstall, open, openWithPhotos, progress, signIn, tab } from './helpers'
 
 const approve = /^Approve /
 
@@ -443,4 +443,28 @@ test('sharing a match with a photo still makes a real image, drawn from the illu
   expect(png.subarray(1, 4).toString()).toBe('PNG')
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350])
   await expect(match.getByText('Image saved. Post it in Discord!')).toBeVisible()
+})
+
+test('the game can be installed when the browser offers, and the end-of-day tip can be hidden for good', async ({ page }) => {
+  const outOfApprovals = progress({ swipesToday: 10, seenToday: BUILDING_IDS.slice(0, 10), approvedToday: BUILDING_IDS.slice(0, 10) })
+  await open(page, { progress: outOfApprovals })
+  const tip = page.getByRole('complementary', { name: 'Install Curb Appeal' })
+  // Nothing is offered until the browser says the game can be installed.
+  await expect(page.getByRole('heading', { name: "That's all your approvals for today" })).toBeVisible()
+  await expect(tip).toHaveCount(0)
+  await offerInstall(page)
+  await expect(tip).toBeVisible()
+
+  await tip.getByRole('button', { name: 'Hide this tip' }).click()
+  await expect(tip).toHaveCount(0)
+  await page.reload()
+  await offerInstall(page)
+  await expect(page.getByRole('heading', { name: "That's all your approvals for today" })).toBeVisible()
+  await expect(tip).toHaveCount(0)
+
+  // The You page still offers it.
+  await tab(page, 'You').click()
+  await page.getByRole('button', { name: 'Install' }).click()
+  await expect(page.getByText('Installed. Look for Curb Appeal on your home screen.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Install' })).toHaveCount(0)
 })

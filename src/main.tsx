@@ -12,6 +12,7 @@ import { SIGNED_IN_HINT, firebaseAuthService, firebaseSettings } from './auth/au
 import { BuildingsLoader } from './components/BuildingsLoader'
 import { loadBuildings } from './data/buildings'
 import { browserStorage } from './game/storage'
+import { browserInstaller } from './install/install'
 import { registerServiceWorker } from './registerServiceWorker'
 import { createSoundPlayer } from './sound/player'
 
@@ -28,10 +29,12 @@ const teamStats = apiEnabled() && auth ? teamStatsLoader(getToken) : null
 const progressSync = apiEnabled() && auth ? createSync({ kv: storage, getToken }) : null
 if (sender) sendOnLifecycle(sender)
 const sound = createSoundPlayer({ kv: storage })
+// Created now, not when it is first shown: the browser's offer to install arrives soon after the page loads.
+const installer = browserInstaller()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BuildingsLoader load={loadBuildings}>{(buildings) => <App buildings={buildings} storage={storage} auth={auth} sender={sender} leaderboards={leaderboards} teamStats={teamStats} progressSync={progressSync} sound={sound} />}</BuildingsLoader>
+    <BuildingsLoader load={loadBuildings}>{(buildings) => <App buildings={buildings} storage={storage} auth={auth} sender={sender} leaderboards={leaderboards} teamStats={teamStats} progressSync={progressSync} sound={sound} installer={installer} />}</BuildingsLoader>
   </StrictMode>,
 )
 

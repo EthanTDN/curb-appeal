@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { BUILDING_IDS, PHOTOS, PROFILE, TODAY, leaderboardReply, matchesWith, mockLeaderboards, mockSignIn, mockTeamStats, open, openWithPhotos, progress, signIn, tab, teamStatsReply } from './helpers'
+import { BUILDING_IDS, PHOTOS, PROFILE, TODAY, asIphone, leaderboardReply, matchesWith, mockLeaderboards, mockSignIn, mockTeamStats, offerInstall, open, openWithPhotos, progress, signIn, tab, teamStatsReply } from './helpers'
 
 export interface Screen {
   name: string
@@ -17,6 +17,7 @@ const afterDenial = (n: number) =>
     totals: { approved: 0, denied: n },
     last: { day: TODAY, id: BUILDING_IDS[n - 1], direction: 'deny', at: `${TODAY}T17:59:00.000Z` },
   })
+const outOfApprovals = progress({ swipesToday: 10, seenToday: BUILDING_IDS.slice(0, 10), approvedToday: BUILDING_IDS.slice(0, 10) })
 const threeMatches = progress({ matches: matchesWith(BUILDING_IDS.slice(0, 3)), streak: { count: 3, lastDay: TODAY } })
 
 async function openLeaderboards(page: Page) {
@@ -167,10 +168,44 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: 'you, with the offer to install',
+    go: async (page) => {
+      await open(page, { profile: PROFILE })
+      await offerInstall(page)
+      await tab(page, 'You').click()
+      await expect(page.getByRole('button', { name: 'Install' })).toBeVisible()
+    },
+  },
+  {
+    name: 'you, with the steps to install on an iPhone',
+    go: async (page) => {
+      await asIphone(page)
+      await open(page, { profile: PROFILE })
+      await tab(page, 'You').click()
+      await expect(page.getByText('Install Curb Appeal')).toBeVisible()
+    },
+  },
+  {
     name: 'out of approvals',
     go: async (page) => {
       await open(page, { progress: progress({ swipesToday: 10, seenToday: BUILDING_IDS.slice(0, 10), approvedToday: BUILDING_IDS.slice(0, 10) }) })
       await expect(page.getByRole('heading', { name: "That's all your approvals for today" })).toBeVisible()
+    },
+  },
+  {
+    name: 'out of approvals, with the tip to install',
+    go: async (page) => {
+      await open(page, { progress: outOfApprovals })
+      await offerInstall(page)
+      await expect(page.getByRole('complementary', { name: 'Install Curb Appeal' }).getByRole('button', { name: 'Install' })).toBeVisible()
+    },
+  },
+  {
+    name: 'out of approvals, with the tip to install on an iPhone',
+    go: async (page) => {
+      await asIphone(page)
+      await open(page, { progress: outOfApprovals })
+      await expect(page.getByRole('complementary', { name: 'Install Curb Appeal' })).toContainText('In Safari, tap')
     },
   },
   {

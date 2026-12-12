@@ -308,3 +308,24 @@ export async function expectFitsWidth(page: Page, what: string) {
   expect(m.crowded, `${what}: too wide for its tab at ${m.view}px`).toEqual([])
   expect(m.cutOff, `${what}: drawn past the edge of the ${m.view}px screen`).toEqual([])
 }
+
+/**
+ * Makes the browser offer to install the game, as Chrome on Android does a moment after the
+ * page loads. The player's answer to the prompt is `outcome`. Call after `open`.
+ */
+export async function offerInstall(page: Page, outcome: 'accepted' | 'dismissed' = 'accepted') {
+  await page.evaluate((outcome) => {
+    const e = new Event('beforeinstallprompt', { cancelable: true }) as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
+    e.prompt = async () => {}
+    e.userChoice = Promise.resolve({ outcome })
+    window.dispatchEvent(e)
+  }, outcome)
+}
+
+/** Makes the browser say it is Safari on an iPhone, which installs from its Share menu. Call before `open`. */
+export async function asIphone(page: Page) {
+  await page.addInitScript(() => {
+    const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+    Object.defineProperty(navigator, 'userAgent', { get: () => ua })
+  })
+}

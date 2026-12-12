@@ -900,6 +900,25 @@ button.board-row:active { transform: translateY(3px); box-shadow: none; }
   font-weight: 600;
 }
 .setting-row small { display: block; font-size: 0.86rem; font-weight: 400; color: var(--ink-soft); }
+/* Safari's Share button, drawn inline in the steps for installing on an iPhone. */
+.share-glyph { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.16em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* The tip on the end-of-day screens: quieter than the actions above it, and it can be hidden. */
+.install-tip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 8px 6px 8px 12px;
+  border: 2px dashed var(--ink);
+  border-radius: 8px;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+.install-tip p { flex: 1; min-width: 0; }
+.install-tip .btn { align-self: center; }
+.install-tip-hide { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); }
+.install-tip-hide svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.install-tip-hide:active { background: var(--tan); }
 .switch {
   flex: none;
   position: relative;
