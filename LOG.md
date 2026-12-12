@@ -196,3 +196,12 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Changed from API.md's sketch: the column is player_hash (it will hold account hashes too), the primary key is (player_hash, day, building_id) so the limit check is an index lookup, and totals are kept by trigger instead of a nightly job. API.md gets updated with the rest of the server.
 - The service worker now leaves /api/ alone. It was caching every same-site GET forever, which would have frozen the leaderboard.
 - Tests (worker/*.test.ts): 27 new, most against the real local D1: counting, repeats, dropped events, both limits (across requests, across days, and with three requests at once), hashing, bad bodies, size limit, missing settings, self-created tables, and the cleanup.
+
+## 2026-12-12: T042 GET /api/leaderboard
+- worker/leaderboard.ts: GET /api/leaderboard?period=week|month|all&which=current|previous. Weeks run Monday to Sunday and months are calendar months, by San Diego's date. Defaults to this week; all time has no 'previous'.
+- Ranking is the smoothed approval rate from API.md: (approvals + 5 x site average) / (swipes + 5). Anything with fewer than 20 swipes in the period is left off. Buildings no longer in the game are ignored.
+- To keep the 'no public most-denied board' decision true of the data as well as the page, the response holds only the top 10 buildings, the top 5 neighborhoods and the building types, each with its approvals and score. It has no denial or swipe counts, and the bottom of a list is never sent. This is narrower than API.md's sketch, which listed every building with its swipe count.
+- Computed boards are stored in the cache table: 10 minutes for a period in progress and for all time, 1 hour for a finished period. However many people look, the totals are recounted at most once per interval, and every other request costs one row read. Browsers may reuse a response for half that long.
+- The router is now a table of routes, and unknown paths such as /api/constructor are a plain 404.
+- Tested the whole thing in Cloudflare's local Pages runtime (wrangler pages dev dist --d1 DB=...): the Function compiles as is, the tables create themselves, a repeated swipe isn't counted twice, and the site's own files are served without touching the Function.
+- Tests: 22 new. Date ranges, query parsing, scoring, ranking and ties, roll-up into neighborhoods and types, each period against the real local D1, top-of-list only, the 20-swipe floor, caching and expiry, and swipes posted by 25 devices showing up on the board.

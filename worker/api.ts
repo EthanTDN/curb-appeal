@@ -5,6 +5,7 @@
 // Worker, and in the tests under Node.
 import { schemaKeeper, type D1 } from './db'
 import { playerHash } from './hash'
+import { TTL_SECONDS, leaderboardJson, parseQuery } from './leaderboard'
 import { MAX_BODY_BYTES, cleaner, parseSwipes, storeSwipes } from './swipes'
 import { sanDiegoDay } from './time'
 
@@ -93,10 +94,28 @@ export function createApi(options: ApiOptions): Api {
     return json({ accepted })
   }
 
+  async function getLeaderboard(request: Request, db: D1): Promise<Response> {
+    const query = parseQuery(new URL(request.url).searchParams)
+    if (!query.ok) return json({ error: 'bad-request' }, 400)
+    const time = now()
+    const body = await leaderboardJson(db, options.buildings, query.period, query.which, time, sanDiegoDay(time))
+    // Browsers may reuse it for half as long as the server does.
+    return new Response(body, {
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${TTL_SECONDS[query.which] / 2}` },
+    })
+  }
+
+  type Handler = (request: Request, db: D1, secret: string, ctx: Ctx) => Promise<Response>
+  const routes = new Map<string, Map<string, Handler>>([
+    ['/api/swipes', new Map([['POST', postSwipes]])],
+    ['/api/leaderboard', new Map([['GET', getLeaderboard]])],
+  ])
+
   return async function api(request, env, ctx) {
-    const route = new URL(request.url).pathname.replace(/\/+$/, '')
-    if (route !== '/api/swipes') return json({ error: 'not-found' }, 404)
-    if (request.method !== 'POST') return json({ error: 'method-not-allowed' }, 405, { Allow: 'POST' })
+    const methods = routes.get(new URL(request.url).pathname.replace(/\/+$/, ''))
+    if (!methods) return json({ error: 'not-found' }, 404)
+    const handler = methods.get(request.method)
+    if (!handler) return json({ error: 'method-not-allowed' }, 405, { Allow: [...methods.keys()].join(', ') })
 
     // Without a database and a real secret, store nothing at all.
     const db = env.DB
@@ -105,7 +124,7 @@ export function createApi(options: ApiOptions): Api {
 
     try {
       await ensureSchema(db)
-      return await postSwipes(request, db, secret, ctx)
+      return await handler(request, db, secret, ctx)
     } catch (e) {
       console.error('api error', e)
       return json({ error: 'server-error' }, 500)

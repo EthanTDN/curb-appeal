@@ -82,7 +82,7 @@
   Done when: after the service worker caches a new version of the page, it deletes cached files under assets/ that the new page no longer refers to (each deploy currently leaves the old script and building list in the phone's cache), a browser check covers it, and offline still works.
 - [x] T041: API foundation and POST /api/swipes
   Done when: a Cloudflare Pages Function at /api/swipes stores anonymous swipes in D1 as API.md describes (player ids stored only as keyed hashes, unknown buildings and out-of-range days dropped, the game's daily limits enforced inside the insert, repeats ignored), per-building daily totals are kept in step in the same transaction, raw swipes older than 30 days are deleted, the tables create themselves, nothing is stored without a database and a real secret, and tests run it against a real local D1.
-- [ ] T042: GET /api/leaderboard
+- [x] T042: GET /api/leaderboard
   Done when: the endpoint returns the most-approved buildings, neighborhoods and building types for this or last week or month (San Diego dates) or all time, ranked by the smoothed score in API.md, leaving out anything with fewer than 20 swipes, returning only the top of each list and no denial counts, cached in D1 so a busy board costs one row read, with tests.
 - [ ] T043: The app sends swipes to the API
   Done when: the app makes a random device id, queues each swipe on the device, sends the queue in batches (after a few swipes, when the app is hidden, and at launch), retries later after a failure, gives up quietly where there is no API, and the queue rules are tested pure functions.
