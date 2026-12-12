@@ -17,13 +17,17 @@ interface Props {
   position?: { n: number; of: number }
   /** Turn off the arrow-key shortcuts, e.g. while a dialog is open. */
   keysEnabled: boolean
+  /** Show a player who has never swiped that the card moves: it leans each way once. */
+  hint?: boolean
 }
 
-export function Deck({ cards, onDecide, onOpen, position, keysEnabled }: Props) {
+export function Deck({ cards, onDecide, onOpen, position, keysEnabled, hint = false }: Props) {
   const [dx, setDx] = useState(0)
   const [dy, setDy] = useState(0)
   const [dragging, setDragging] = useState(false)
   const [leaving, setLeaving] = useState<Direction | null>(null)
+  // The hint stops for good the moment the player touches the card or decides.
+  const [touched, setTouched] = useState(false)
   const start = useRef<{ x: number; y: number } | null>(null)
   const sound = useSound()
   const top = cards[0]
@@ -31,6 +35,7 @@ export function Deck({ cards, onDecide, onOpen, position, keysEnabled }: Props) 
 
   const decide = (direction: Direction) => {
     if (!top || leaving) return
+    setTouched(true)
     buzz(direction)
     sound.play(direction)
     if (prefersReducedMotion()) {
@@ -58,6 +63,7 @@ export function Deck({ cards, onDecide, onOpen, position, keysEnabled }: Props) 
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (leaving) return
+    setTouched(true)
     start.current = { x: e.clientX, y: e.clientY }
     setDragging(true)
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -96,7 +102,7 @@ export function Deck({ cards, onDecide, onOpen, position, keysEnabled }: Props) 
         )}
         {top && (
           <div
-            className="slot slot-top"
+            className={`slot slot-top${hint && !touched ? ' is-hinting' : ''}`}
             key={top.id}
             style={motion.top}
             onPointerDown={down}

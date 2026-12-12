@@ -22,6 +22,45 @@ test('a first visit: intro, a match, and the match is still there after a reload
   await expect(page.getByRole('dialog')).toHaveCount(0) // the intro doesn't come back
 })
 
+test('nothing moves for a player who asked for reduced motion', async ({ page }) => {
+  // Every check runs with reduced motion on (playwright.config.ts).
+  const moving = () => page.evaluate(() => document.getAnimations().length)
+  await open(page, { firstVisit: true, alwaysMatch: true })
+  expect(await moving()).toBe(0)
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await expect(page.locator('.slot-top')).toHaveClass(/is-hinting/)
+  expect(await moving()).toBe(0)
+  await page.getByRole('button', { name: approve }).click()
+  await expect(page.getByRole('dialog', { name: "It's a match" })).toBeVisible()
+  expect(await moving()).toBe(0)
+})
+
+test('with motion on, the swipe hint plays once and never gets in the way of a swipe', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, timezoneId: 'America/Los_Angeles', locale: 'en-US', reducedMotion: 'no-preference', serviceWorkers: 'block' })
+  const page = await context.newPage()
+  await open(page, { alwaysMatch: true })
+  const top = page.locator('.slot-top')
+  await expect(top).toHaveClass(/is-hinting/)
+  expect(await top.evaluate((el) => el.getAnimations().map((a) => (a as CSSAnimation).animationName))).toContain('hint-card')
+
+  // Dragging while the hint is still playing: the card follows the pointer straight away.
+  const box = (await top.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + 200)
+  await page.mouse.down()
+  await expect(top).not.toHaveClass(/is-hinting/)
+  await page.mouse.move(box.x + box.width / 2 + 180, box.y + 200, { steps: 6 })
+  expect((await top.boundingBox())!.x).toBeGreaterThan(box.x + 100)
+  await page.mouse.up()
+
+  // That was an approval, and here it matches: the celebration plays, with confetti.
+  const match = page.getByRole('dialog', { name: "It's a match" })
+  await expect(match).toBeVisible()
+  expect(await match.evaluate((el) => el.getAnimations({ subtree: true }).some((a) => (a as CSSAnimation).animationName === 'confetti'))).toBe(true)
+  await match.getByRole('button', { name: 'Keep swiping' }).click()
+  await expect(page.locator('.slot-top')).not.toHaveClass(/is-hinting/)
+  await context.close()
+})
+
 test('denying is free', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: /^Deny / }).click()

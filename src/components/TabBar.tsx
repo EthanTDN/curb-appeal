@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { AvatarId } from '../data/avatars'
 import { Avatar } from './Avatar'
 
@@ -52,6 +52,8 @@ export function TabBar({ current, onGo, matchCount, leaderboards, avatar }: {
   /** The player's avatar once they have a profile. */
   avatar?: AvatarId
 }) {
+  // The badge pops when the count changes, not when the page loads.
+  const [startCount] = useState(matchCount)
   const tabs: Tab[] = leaderboards ? ['swipe', 'portfolio', 'leaderboards', 'you'] : ['swipe', 'portfolio', 'you']
   return (
     <nav className="tabbar" aria-label="Main">
@@ -62,7 +64,7 @@ export function TabBar({ current, onGo, matchCount, leaderboards, avatar }: {
           {tab === 'portfolio' && matchCount > 0 && (
             <>
               {' '}
-              <span className="tab-count" key={matchCount}>{matchCount}</span>
+              <span className={`tab-count${matchCount !== startCount ? ' pop' : ''}`} key={matchCount}>{matchCount}</span>
             </>
           )}
         </button>

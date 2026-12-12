@@ -52,7 +52,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const last = i === STEPS.length - 1
   return (
     <Dialog label="How to play" onClose={onDone} className="sheet intro">
-      <div className="intro-art">{step.art}</div>
+      <div className="intro-art" key={i}>{step.art}</div>
       <div className="intro-body">
         <p className="intro-count">Step {i + 1} of {STEPS.length}</p>
         <h2 className="intro-title">{step.title}</h2>

@@ -101,6 +101,9 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   const matchCount = matchedBuildings(state, buildings).length
   const streak = currentStreak(state, now())
   const streakSafe = streakDoneToday(state, now())
+  // The counters in the top bar only animate when they change, not when the page loads.
+  const [startLeft] = useState(left)
+  const [startSafe] = useState(streakSafe)
 
   const decide = (b: Building, direction: Direction) => {
     const r = swipe(latest.current, b, direction, now(), rand, matchChance(b, player))
@@ -151,13 +154,13 @@ export default function App({ buildings, storage, rand = Math.random, now = real
         </button>
         <div className="status">
           <span className="swipes-left" aria-live="polite">
-            <span className="status-main">{left} {left === 1 ? 'approval' : 'approvals'}</span>
+            <span className={`status-main${left !== startLeft ? ' tick' : ''}`} key={left}>{left} {left === 1 ? 'approval' : 'approvals'}</span>
             <span className="status-extra"> left</span>
           </span>
           {streak > 0 && (
             <span className={`streak${streakSafe ? '' : ' is-pending'}`}>
               <span className="status-main">
-                <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 .8c.4 2.3 2 3.4 3.2 5A4.6 4.6 0 0 1 6 13.2a4.6 4.6 0 0 1-3.2-7.9c.2 1.3.8 2 1.6 2.4C4 5.5 4.6 2.6 6 .8Z" /></svg>
+                <svg viewBox="0 0 12 14" aria-hidden="true" key={String(streakSafe)} className={streakSafe !== startSafe ? 'pop' : undefined}><path d="M6 .8c.4 2.3 2 3.4 3.2 5A4.6 4.6 0 0 1 6 13.2a4.6 4.6 0 0 1-3.2-7.9c.2 1.3.8 2 1.6 2.4C4 5.5 4.6 2.6 6 .8Z" /></svg>
                 {streak}-day
               </span>
               <span className="status-extra"> streak</span>
@@ -216,6 +219,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             onDecide={decide}
             onOpen={setProfile}
             keysEnabled={!profile && !match && !accountOpen && !intro}
+            hint={state.totals.approved + state.totals.denied === 0 && !intro}
           />
         )}
       </main>

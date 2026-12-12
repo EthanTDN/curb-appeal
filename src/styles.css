@@ -409,8 +409,7 @@ p, h1, h2, h3 { margin: 0; }
 .match { padding-bottom: calc(24px + env(safe-area-inset-bottom)); text-align: center; }
 .match-art { position: relative; height: 220px; background: var(--use); border-bottom: 3px solid var(--ink); }
 .match-art svg { width: 100%; height: 100%; display: block; }
-.stamp-static { left: 50%; top: 50%; translate: -50% -50%; font-size: 3.6rem; animation: thunk 360ms cubic-bezier(.2, 1.6, .4, 1); }
-@keyframes thunk { from { transform: rotate(-14deg) scale(2.2); opacity: 0; } }
+.stamp-static { left: 50%; top: 50%; translate: -50% -50%; font-size: 3.6rem; }
 .match-title { font-size: 2.5rem; line-height: 1; margin: 18px 0 8px; }
 .match-text { font-size: 1.12rem; padding: 0 24px; line-height: 1.4; }
 /* The building's note about your profile, in its own handwriting. */
@@ -790,6 +789,68 @@ button.board-row:active { transform: translateY(3px); box-shadow: none; }
 .switch[aria-checked='true'] { background: var(--green-deep); color: var(--card); }
 .switch[aria-checked='true'] .switch-knob { transform: translateX(36px); }
 .switch[aria-checked='true'] .switch-word { right: auto; left: 12px; }
+
+/* ---------- Motion ---------- */
+/* Everything here is switched off by the reduced-motion rule at the end of the file. */
+
+/* A page settles in when its tab is opened. */
+.deck, .portfolio, .boards, .profile-page, .main > .empty { animation: page-in 180ms ease-out; }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+.backdrop { animation: backdrop-in 200ms ease-out; }
+@keyframes backdrop-in { from { background-color: rgb(0 0 0 / 0); } }
+
+/* Counters answer a change: the approvals left, the streak's flame, the portfolio badge. */
+.tick { animation: tick 280ms ease-out; transform-origin: right center; }
+@keyframes tick { from { transform: scale(1.22); color: var(--green-deep); } }
+.pop { animation: pop 380ms cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes pop { from { scale: 0.3; } }
+
+/* A stamp comes down hard. `scale` is animated on its own, so each stamp keeps its tilt. */
+@keyframes thunk { from { scale: 2.4; opacity: 0; } }
+
+/* The match: the stamp lands, the title pops, the building's note arrives, paper falls. */
+.match { position: relative; }
+.match .stamp-static { animation: thunk 380ms cubic-bezier(.2, 1.5, .4, 1) 160ms both; }
+.match-title { animation: title-pop 340ms cubic-bezier(.2, 1.4, .4, 1) 300ms both; }
+@keyframes title-pop { from { scale: 0.7; opacity: 0; } }
+.match-reaction { animation: page-in 280ms ease-out 560ms both; }
+.confetti { position: absolute; inset: 0 0 auto; height: 380px; overflow: hidden; pointer-events: none; z-index: 1; }
+.confetti i {
+  position: absolute;
+  top: -18px;
+  width: 9px;
+  height: 14px;
+  background: var(--c);
+  border: 1.5px solid var(--ink);
+  animation: confetti var(--time) cubic-bezier(.25, .5, .5, 1) var(--delay) both;
+}
+.confetti i:nth-child(3n) { width: 12px; height: 7px; }
+@keyframes confetti {
+  from { transform: translate(0, 0) rotate(0); opacity: 1; }
+  80% { opacity: 1; }
+  to { transform: translate(var(--drift), 380px) rotate(var(--turn)); opacity: 0; }
+}
+
+/* The intro's pictures arrive: stamps land one after the other, odds and the big number pop. */
+.intro-stamp { animation: thunk 360ms cubic-bezier(.2, 1.5, .4, 1) 220ms both; }
+.intro-stamp.is-approve { animation-delay: 520ms; }
+.intro-odds li { animation: pop 320ms cubic-bezier(.2, 1.4, .4, 1) both; }
+.intro-odds li:nth-child(2) { animation-delay: 70ms; }
+.intro-odds li:nth-child(3) { animation-delay: 140ms; }
+.intro-odds li:nth-child(4) { animation-delay: 210ms; }
+.intro-big strong { animation: pop 420ms cubic-bezier(.2, 1.5, .4, 1) both; }
+
+/* A player who has never swiped sees the top card lean each way once, with its stamps. */
+.slot-top.is-hinting { animation: hint-card 1900ms ease-in-out 700ms; }
+.slot-top.is-hinting .stamp-approve { animation: hint-approve 1900ms ease-in-out 700ms; }
+.slot-top.is-hinting .stamp-deny { animation: hint-deny 1900ms ease-in-out 700ms; }
+@keyframes hint-card {
+  0%, 44%, 56%, 100% { transform: none; }
+  20% { transform: translateX(38px) rotate(4deg); }
+  80% { transform: translateX(-38px) rotate(-4deg); }
+}
+@keyframes hint-approve { 0%, 44%, 100% { opacity: 0; } 20% { opacity: 0.95; } }
+@keyframes hint-deny { 0%, 56%, 100% { opacity: 0; } 80% { opacity: 0.95; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

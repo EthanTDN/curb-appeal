@@ -1,11 +1,36 @@
-import { useRef, useState } from 'react'
-import type { Building } from '../data/schema'
+import { useRef, useState, type CSSProperties } from 'react'
+import type { Building, Rarity } from '../data/schema'
 import { RARITY_LABEL } from '../data/schema'
 import { OUTCOME_MESSAGE, shareMatch, type ShareOutcome } from '../share/share'
 import { makeShareImage } from '../share/shareCard'
 import { useSound } from '../sound/SoundContext'
 import { Dialog } from './Dialog'
 import { Facade } from './Facade'
+
+/** Rarer finds get a bigger shower of confetti. */
+const CONFETTI: Record<Rarity, number> = { common: 12, uncommon: 16, rare: 22, landmark: 30 }
+const PAPER = ['residential', 'mixed-use', 'commercial', 'civic', 'park']
+
+/** Paper scraps in the land-use colours. Decoration only: hidden from screen readers and still under reduced motion. */
+function Confetti({ pieces }: { pieces: number }) {
+  return (
+    <div className="confetti" aria-hidden="true">
+      {Array.from({ length: pieces }, (_, i) => (
+        <i
+          key={i}
+          style={{
+            left: `${(i * 61 + 7) % 100}%`,
+            '--c': `var(--${PAPER[i % PAPER.length]})`,
+            '--delay': `${140 + ((i * 53) % 9) * 40}ms`,
+            '--time': `${950 + (i % 4) * 160}ms`,
+            '--turn': `${(i % 2 ? 1 : -1) * (280 + ((i * 37) % 300))}deg`,
+            '--drift': `${((i * 29) % 60) - 30}px`,
+          } as CSSProperties}
+        />
+      ))}
+    </div>
+  )
+}
 
 export function MatchScreen({ building, reaction, onKeepSwiping, onPortfolio, share = shareMatch }: {
   building: Building
@@ -32,6 +57,7 @@ export function MatchScreen({ building, reaction, onKeepSwiping, onPortfolio, sh
 
   return (
     <Dialog label="It's a match" onClose={onKeepSwiping} className="match">
+      <Confetti pieces={CONFETTI[building.rarity]} />
       <div className="match-art" data-land-use={building.landUse} ref={art}>
         <Facade building={building} />
         <span className="stamp stamp-approve stamp-static" aria-hidden="true">Approved</span>

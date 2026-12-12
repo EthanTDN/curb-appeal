@@ -302,3 +302,12 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - The card stack's minimum height went from 480px to 300px and the notice drops a line or two on short screens, so the whole deck fits a 390x664, 360x640 and 375x553 screen without scrolling. Checked in e2e/layout.spec.ts, with the tab bar staying at the bottom of a long page and every tab's contents fitting from 320 to 430px.
 - The swiping page had no main heading. The browser accessibility check had been passing it by mistake: axe skips that rule when one element covers most of the screen, which the top card used to. It now has a heading for screen readers ('Buildings to swipe').
 - e2e/screens.ts: the You page before a profile, with a profile, signed in, and signed in to a team account. `npm run shots` takes SHOTS_HEIGHT for short screens.
+
+## 2026-12-12: T055 Motion that answers the player
+- A match is one orchestrated moment: the APPROVED stamp lands, the title pops, the building's note arrives, and paper confetti in the land-use colours falls (12 pieces for a common building up to 30 for a landmark). The confetti is CSS only and hidden from screen readers.
+- Pages settle in when a tab opens, and a sheet dims the page behind it instead of cutting to dark.
+- The approvals counter, the streak's flame and the portfolio badge animate when they change, never on page load.
+- The intro's pictures arrive: DENIED then APPROVED land, the odds pop in, the big number pops.
+- A player who has never swiped sees the top card lean right with APPROVED and left with DENIED, once, after the intro closes. It stops for good the moment they touch the card or decide, so it can't get in the way of a swipe.
+- Stamps now animate the `scale` property, so each keeps its own tilt while landing.
+- None of it runs under reduced motion. e2e/play.spec.ts checks that in a real browser (no running animations on the intro, deck or match screen), and with motion on checks that a drag during the hint moves the card at once and that the match plays its confetti.

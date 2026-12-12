@@ -189,6 +189,57 @@ describe('getting around', () => {
   })
 })
 
+describe('motion', () => {
+  const topSlot = () => screen.getByRole('article', { name: order[0].name }).closest('.slot')!
+
+  it('hints at swiping for a player who has never swiped, until they touch the card', async () => {
+    const { user } = setup()
+    expect(topSlot()).toHaveClass('is-hinting')
+    await user.pointer({ keys: '[MouseLeft>]', target: topSlot() })
+    expect(topSlot()).not.toHaveClass('is-hinting')
+  })
+
+  it('waits for the intro to close before hinting, and stops after the first decision', async () => {
+    const { user } = setup({ storage: memoryStorage() })
+    expect(topSlot()).not.toHaveClass('is-hinting')
+    await user.click(screen.getByRole('button', { name: 'Skip' }))
+    expect(topSlot()).toHaveClass('is-hinting')
+    await user.click(screen.getByRole('button', { name: `Deny ${order[0].name}` }))
+    expect(screen.getByRole('article', { name: order[1].name }).closest('.slot')).not.toHaveClass('is-hinting')
+  })
+
+  it('does not hint to a player who has swiped before', () => {
+    const state = { ...newState(fixed), totals: { approved: 0, denied: 3 } }
+    setup({ storage: memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify(state) }) })
+    expect(topSlot()).not.toHaveClass('is-hinting')
+  })
+
+  it('the approvals counter ticks when it changes, not when the page loads', async () => {
+    const { user } = setup()
+    const counter = () => screen.getByText(whole(/^\d+ approvals? left$/)).querySelector('.status-main')!
+    expect(counter()).not.toHaveClass('tick')
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    expect(counter()).toHaveClass('tick')
+  })
+
+  it('throws more confetti for a rarer match, and hides it from screen readers', async () => {
+    const pieces = async (rarity: Building['rarity']) => {
+      const list = buildings.map((b) => ({ ...b, rarity }))
+      const { user, unmount } = setup({ rand: always, list })
+      await user.click(screen.getByRole('button', { name: /^Approve / }))
+      const confetti = screen.getByRole('dialog', { name: "It's a match" }).querySelector('.confetti')!
+      expect(confetti).toHaveAttribute('aria-hidden', 'true')
+      const count = confetti.children.length
+      unmount()
+      return count
+    }
+    const common = await pieces('common')
+    const landmark = await pieces('landmark')
+    expect(common).toBeGreaterThan(0)
+    expect(landmark).toBeGreaterThan(common)
+  })
+})
+
 describe('matches', () => {
   it('celebrates a match and adds it to the portfolio', async () => {
     const { user } = setup({ rand: always })
