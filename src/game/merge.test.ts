@@ -90,7 +90,7 @@ describe('mergeProgress', () => {
   })
 
   it('keeps the streak from the most recent swipe', () => {
-    expect(laterStreak({ count: 9, lastDay: '2026-12-10' }, { count: 2, lastDay: '2026-12-12' })).toEqual({ count: 2, lastDay: '2026-12-12' })
+    expect(laterStreak({ count: 9, lastDay: '2026-12-10' }, { count: 2, lastDay: '2026-12-12' })).toEqual({ count: 2, lastDay: '2026-12-12', best: 9 })
     expect(laterStreak({ count: 3, lastDay: '2026-12-12' }, { count: 5, lastDay: '2026-12-12' })).toEqual({ count: 5, lastDay: '2026-12-12' })
     expect(laterStreak(undefined, { count: 1, lastDay: '2026-12-12' })).toEqual({ count: 1, lastDay: '2026-12-12' })
     expect(mergeProgress(newState(today), newState(today), today)).not.toHaveProperty('streak')
@@ -114,6 +114,20 @@ describe('mergeProgress', () => {
     expect(mergeProgress(ab, laptop, today)).toEqual(ab)
     expect(mergeProgress(phone, ab, today)).toEqual(ab)
     expect(mergeProgress(ab, ab, today)).toEqual(ab)
+  })
+
+  it("keeps the longest streak either device has seen, in either order", () => {
+    const phone = { count: 1, lastDay: '2026-12-12', best: 6 }
+    const laptop = { count: 3, lastDay: '2026-12-11' }
+    const both = laterStreak(phone, laptop)
+    expect(both).toEqual({ count: 1, lastDay: '2026-12-12', best: 6 })
+    expect(laterStreak(laptop, phone)).toEqual(both)
+    expect(laterStreak(both, laptop)).toEqual(both)
+    // The same streak, written down by one device with its record and one without, merges to one form.
+    const a = { count: 3, lastDay: '2026-12-12' }
+    const b = { count: 3, lastDay: '2026-12-12', best: 3 }
+    expect(laterStreak(a, b)).toEqual(laterStreak(b, a))
+    expect(laterStreak(a, b)).toEqual({ count: 3, lastDay: '2026-12-12' })
   })
 
   it('handles matches saved with different timestamp formats', () => {

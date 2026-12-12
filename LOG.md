@@ -645,3 +645,17 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - BuildingArt now times the photo. If it hasn't arrived after 250ms the drawn illustration takes its place (the photo stays in the page, unseen, still loading) and the photo replaces it when it arrives. A photo that arrives sooner never shows the illustration first, so nothing changes on a normal connection. A photo that fails leaves the illustration, as before. Portfolio tiles, whose photos wait until they are near the screen, are not timed.
 - Changed from the task as first written: no cross-fade (the photo and the illustration would have to be stacked in every place a picture shows; this swap needs no layout change), and the next card's photo already loads while the top card shows, because the next card is in the page.
 - Tests: 4 unit tests (slow, quick, failed, list photo) with a fake clock; a browser check that holds the photo back 1.5s and sees the illustration, then the photo. The profile sheet's photo carousel is not covered: it still starts empty.
+
+## 2026-12-12: T092 Your numbers on the You page
+- The You page has a "Your numbers" section: all-time approvals, denials, matches and the longest
+  streak, plus "Buildings approve you back N% of the time" once there are 5 approvals ("less than
+  1%" rather than 0% when there are matches). Before the first swipe it says what will show up.
+- The numbers come from playerNumbers() in src/game/game.ts.
+- The longest streak is a new optional `best` on the saved streak, written only while it is longer
+  than the streak running (streakOf), so two devices that agree always save the same thing and the
+  merge stays order-independent. Older saves start from the current streak.
+- mergeProgress keeps the larger record; the API accepts `best` (never shorter than the streak) and
+  stores it in the same one form. API.md updated.
+- Days played isn't kept anywhere, so it is left out (TASKS.md reworded).
+- New browser-check screen "you, with your numbers" uses the largest numbers a long-time player
+  could have (10,950 denials, a 365-day record); it fits at 260px.

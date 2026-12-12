@@ -199,6 +199,25 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    // The biggest numbers a long-time player could have, so the boxes are checked at their widest.
+    name: 'you, with your numbers',
+    go: async (page) => {
+      await open(page, {
+        profile: PROFILE,
+        progress: progress({
+          matches: matchesWith(BUILDING_IDS.slice(0, 7)),
+          totals: { approved: 3650, denied: 10950 },
+          streak: { count: 2, lastDay: TODAY, best: 365 },
+        }),
+      })
+      await tab(page, 'You').click()
+      const numbers = page.getByRole('region', { name: 'Your numbers' })
+      await expect(numbers.getByText('10,950')).toBeVisible()
+      await expect(numbers.getByText('Buildings approve you back less than 1% of the time.')).toBeVisible()
+      await numbers.scrollIntoViewIfNeeded()
+    },
+  },
+  {
     name: 'you, with the offer to install',
     go: async (page) => {
       await open(page, { profile: PROFILE })

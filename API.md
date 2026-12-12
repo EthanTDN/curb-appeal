@@ -157,7 +157,9 @@ All three need a valid sign-in token; otherwise `401`.
 **Merging** uses `mergeProgress` in `src/game/merge.ts`, the same code the app runs: matches are
 the union (earliest match date kept); today's swipes are the union, capped at the daily limits,
 approvals first; all-time totals take the larger of each; the streak comes from the device that
-swiped most recently. Saving twice, or from two devices in either order, ends in the same place.
+swiped most recently, and its record (`best`, the longest streak so far, kept only while it is
+longer than the streak running) is the larger of the two. Saving twice, or from two devices in
+either order, ends in the same place.
 The save also carries today's last swipe and today's undo, so the one undo a day is one for the
 player, not one per device, and a building brought back on the phone is waiting on the laptop
 too. Because all-time totals only ever go up, a denial that was taken back stays in the

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
 import {
-  DAILY_APPROVALS, DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, dayKey, daySummary, deck, extendStreak, formatCountdown, msUntilReset,
-  deckPosition, newState, previousDay, reopened, rollover, seenLeft, streakDoneToday, streakMilestone, swipe, todaysDeck, undo, undoable, type GameState,
+  DAILY_APPROVALS, DAILY_SEEN, YES_BACK_MIN, approvalsLeft, bestStreak, currentStreak, dayEnd, dayKey, daySummary, deck, extendStreak, formatCountdown, msUntilReset,
+  deckPosition, newState, playerNumbers, previousDay, reopened, rollover, seenLeft, streakDoneToday, streakOf, streakMilestone, swipe, todaysDeck, undo, undoable, type GameState,
 } from './game'
 import { buildingOfTheDay } from './featured'
 import { seededRandom } from './random'
@@ -268,13 +268,30 @@ describe('daily streak', () => {
     s = swipeOn(s, '2026-12-12T09:00:00', 2)
     expect(s.streak?.count).toBe(2)
     s = swipeOn(s, '2026-12-14T09:00:00', 3)
-    expect(s.streak).toEqual({ count: 1, lastDay: '2026-12-14' })
+    expect(s.streak).toEqual({ count: 1, lastDay: '2026-12-14', best: 2 })
   })
 
   it('works across month and year ends', () => {
     expect(previousDay('2027-01-01')).toBe('2026-12-31')
     expect(previousDay('2028-03-01')).toBe('2028-02-29')
     expect(extendStreak({ count: 4, lastDay: '2026-12-31' }, '2027-01-01')).toEqual({ count: 5, lastDay: '2027-01-01' })
+  })
+
+  it('remembers the longest streak after it ends, and only writes it down while it is longer', () => {
+    let s = newState(morning)
+    for (const day of ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']) s = swipeOn(s, `${day}T09:00:00`, 1)
+    expect(s.streak).toEqual({ count: 4, lastDay: '2026-12-04' })
+    s = swipeOn(s, '2026-12-07T09:00:00', 2)
+    expect(s.streak).toEqual({ count: 1, lastDay: '2026-12-07', best: 4 })
+    expect(bestStreak(s.streak)).toBe(4)
+    for (const day of ['2026-12-08', '2026-12-09', '2026-12-10']) s = swipeOn(s, `${day}T09:00:00`, 3)
+    expect(s.streak).toEqual({ count: 4, lastDay: '2026-12-10' })
+    s = swipeOn(s, '2026-12-11T09:00:00', 4)
+    expect(s.streak).toEqual({ count: 5, lastDay: '2026-12-11' })
+    expect(bestStreak(s.streak)).toBe(5)
+    expect(bestStreak(undefined)).toBe(0)
+    expect(streakOf(3, '2026-12-11', 3)).toEqual({ count: 3, lastDay: '2026-12-11' })
+    expect(streakOf(3, '2026-12-11', 8)).toEqual({ count: 3, lastDay: '2026-12-11', best: 8 })
   })
 
   it('treats saves from before streaks as no streak', () => {
@@ -472,5 +489,33 @@ describe('building of the day', () => {
     const r = undo(s, morning)
     if (!r.ok) throw new Error(r.error)
     expect(deck(r.state, lots, morning).slice(0, 2).map((b) => b.id)).toEqual([other.id, featured.id])
+  })
+})
+
+describe('your numbers', () => {
+  const base = newState(new Date('2026-12-12T09:00:00'))
+  const withTotals = (approved: number, denied: number, matches: number): GameState => ({
+    ...base,
+    totals: { approved, denied },
+    matches: Array.from({ length: matches }, (_, i) => ({ id: `m${i}`, at: '2026-12-01T10:00:00.000Z' })),
+  })
+
+  it('starts at nothing, with no approve-back rate to show', () => {
+    expect(playerNumbers(base)).toEqual({ approved: 0, denied: 0, matches: 0, bestStreak: 0, yesBack: null })
+  })
+
+  it('counts all-time approvals, denials, matches and the longest streak', () => {
+    const s = { ...withTotals(12, 30, 7), streak: { count: 2, lastDay: '2026-12-12', best: 9 } }
+    expect(playerNumbers(s)).toEqual({ approved: 12, denied: 30, matches: 7, bestStreak: 9, yesBack: 58 })
+  })
+
+  it('waits for a few approvals before saying how often buildings approve back', () => {
+    expect(playerNumbers(withTotals(YES_BACK_MIN - 1, 0, 3)).yesBack).toBeNull()
+    expect(playerNumbers(withTotals(YES_BACK_MIN, 0, 3)).yesBack).toBe(60)
+    expect(playerNumbers(withTotals(8, 0, 0)).yesBack).toBe(0)
+  })
+
+  it('never says more than 100%, even if a merged save has more matches than approvals', () => {
+    expect(playerNumbers(withTotals(5, 0, 9)).yesBack).toBe(100)
   })
 })

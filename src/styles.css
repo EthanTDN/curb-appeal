@@ -667,6 +667,29 @@ p, h1, h2, h3 { margin: 0; }
 .you-section { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .you-heading { font-family: var(--display); font-weight: 400; font-size: 1.3rem; line-height: 1.1; }
 .you-note { font-size: 0.98rem; line-height: 1.4; color: var(--ink-soft); }
+.you-note strong { color: var(--ink); }
+.your-numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--ink);
+}
+.your-numbers > div { padding: 8px 12px 9px; min-width: 0; }
+.your-numbers > div:nth-child(even) { border-left: 2px solid var(--ink); }
+.your-numbers > div:nth-child(n + 3) { border-top: 2px solid var(--ink); }
+.your-numbers dt { font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); }
+.your-numbers dd {
+  margin: 0;
+  font-family: var(--display);
+  font-size: min(1.9rem, 9.5vw);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.your-numbers small { font-family: var(--text); font-size: 0.95rem; font-weight: 600; color: var(--ink-soft); }
 .about { display: grid; gap: 8px; margin-top: 6px; padding-top: 12px; border-top: 2px solid var(--line); font-size: 0.92rem; line-height: 1.4; color: var(--ink-soft); }
 .about a { color: var(--ink); font-weight: 700; }
 .profile-page { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; padding-bottom: 8px; }

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import type { AccountState } from '../auth/useAccount'
+import type { PlayerNumbers } from '../game/game'
 import type { PlayerProfile } from '../game/profile'
 import { shareGame, type LinkOutcome, type shareProfile } from '../share/share'
 import { InstallRow, type InstallOffer } from './InstallHint'
 import { ProfilePage } from './ProfilePage'
 import { SoundSwitch } from './SoundSwitch'
+import { YourNumbers } from './YourNumbers'
 
 /**
  * Everything about the player: their dating profile, their BuildSD account, the game's
@@ -31,7 +33,7 @@ function ShareGameRow({ link, share }: { link: string; share: typeof shareGame }
   )
 }
 
-export function YouPage({ profile, onSave, onDelete, share, gameLink, onShareGame = shareGame, startInEditor = false, account = { status: 'off' }, onAccount = () => {}, onHowToPlay, onTeamStats, onReset, savedToAccount = false, install, countsSwipes = false }: {
+export function YouPage({ profile, onSave, onDelete, share, gameLink, onShareGame = shareGame, startInEditor = false, account = { status: 'off' }, onAccount = () => {}, onHowToPlay, onTeamStats, onReset, savedToAccount = false, install, countsSwipes = false, numbers }: {
   profile: PlayerProfile | null
   onSave: (p: PlayerProfile) => void
   onDelete: () => void
@@ -56,10 +58,13 @@ export function YouPage({ profile, onSave, onDelete, share, gameLink, onShareGam
   install?: InstallOffer
   /** This build reports swipes for the leaderboards (API.md). */
   countsSwipes?: boolean
+  /** All-time approvals, denials, matches and longest streak. */
+  numbers?: PlayerNumbers
 }) {
   const [confirming, setConfirming] = useState(false)
   return (
     <ProfilePage profile={profile} onSave={onSave} onDelete={onDelete} share={share} startInEditor={startInEditor}>
+      {numbers && <YourNumbers numbers={numbers} />}
       {account.status !== 'off' && (
         <section className="you-section" aria-labelledby="you-account">
           <h2 id="you-account" className="you-heading">BuildSD account</h2>

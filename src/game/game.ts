@@ -74,6 +74,8 @@ export interface Streak {
   count: number
   /** Local date (YYYY-MM-DD) of the most recent day with a swipe. */
   lastDay: string
+  /** The longest the streak has ever been. Missing in saves from before it was kept: the count stands in. */
+  best?: number
 }
 
 /** The local calendar date, so the daily limit resets at the player's midnight. */
@@ -96,7 +98,6 @@ export function currentStreak(state: GameState, now: Date): number {
   return s.lastDay === today || s.lastDay === previousDay(today) ? s.count : 0
 }
 
-/** Whether today's swipe has already kept the streak going. */
 /** Streak lengths that get a word of congratulation, and the word. */
 const MILESTONES: Record<number, string> = { 7: 'a full week', 30: 'a whole month', 100: 'triple digits', 365: 'a full year' }
 
@@ -105,6 +106,7 @@ export function streakMilestone(count: number): string | null {
   return MILESTONES[count] ?? null
 }
 
+/** Whether today's swipe has already kept the streak going. */
 export function streakDoneToday(state: GameState, now: Date): boolean {
   return state.streak?.lastDay === dayKey(now)
 }
@@ -112,8 +114,47 @@ export function streakDoneToday(state: GameState, now: Date): boolean {
 /** The streak after swiping today: same day keeps it, the next day adds one, a gap starts over. */
 export function extendStreak(streak: Streak | undefined, today: string): Streak {
   if (streak?.lastDay === today) return streak
-  if (streak?.lastDay === previousDay(today)) return { count: streak.count + 1, lastDay: today }
-  return { count: 1, lastDay: today }
+  const count = streak?.lastDay === previousDay(today) ? streak.count + 1 : 1
+  return streakOf(count, today, bestStreak(streak))
+}
+
+/**
+ * A streak in its one written form: `best` is there only while the record is longer than the
+ * streak now running, so two devices that agree always save the same thing.
+ */
+export function streakOf(count: number, lastDay: string, best: number): Streak {
+  return best > count ? { count, lastDay, best } : { count, lastDay }
+}
+
+/** The longest streak so far, whether or not it is still running. */
+export function bestStreak(streak: Streak | undefined): number {
+  return streak ? Math.max(streak.best ?? 0, streak.count) : 0
+}
+
+export interface PlayerNumbers {
+  approved: number
+  denied: number
+  matches: number
+  /** Longest streak, in days. */
+  bestStreak: number
+  /** Share of approvals that were approved back, as a whole percent; null until there are enough to mean something. */
+  yesBack: number | null
+}
+
+/** How many approvals it takes before "approved you back N% of the time" is worth saying. */
+export const YES_BACK_MIN = 5
+
+/** The player's all-time numbers, for the You page. */
+export function playerNumbers(state: GameState): PlayerNumbers {
+  const { approved, denied } = state.totals
+  const matches = state.matches.length
+  return {
+    approved,
+    denied,
+    matches,
+    bestStreak: bestStreak(state.streak),
+    yesBack: approved >= YES_BACK_MIN ? Math.min(100, Math.round((matches / approved) * 100)) : null,
+  }
 }
 
 export function newState(now: Date): GameState {

@@ -4,7 +4,7 @@
 // The row is keyed by the hash of the account id (worker/hash.ts), like everything else here.
 // What is stored is the game state the app already keeps on the device: building ids, dates
 // and counts. No name, email or account id.
-import { DAILY_APPROVALS, DAILY_SEEN, type GameState, type Match, type Streak } from '../src/game/game'
+import { DAILY_APPROVALS, DAILY_SEEN, streakOf, type GameState, type Match, type Streak } from '../src/game/game'
 import { mergeProgress } from '../src/game/merge'
 import { newerRecord, parseProfileRecord, type ProfileRecord } from '../src/game/profile'
 import type { D1 } from './db'
@@ -82,7 +82,9 @@ export function parseProgress(value: unknown, today: string, known: (id: string)
   if (v.streak !== undefined) {
     const s = v.streak as Streak | null
     if (!s || typeof s !== 'object' || !count(s.count) || s.count < 1 || !isDay(s.lastDay)) return null
-    state.streak = { count: s.count, lastDay: s.lastDay }
+    // The longest streak so far: optional, and never shorter than the one running.
+    if (s.best !== undefined && (!count(s.best) || s.best < s.count)) return null
+    state.streak = streakOf(s.count, s.lastDay, s.best ?? 0)
   }
 
   // "Second thoughts" (undo() in src/game/game.ts). Both only matter on the day they were made.

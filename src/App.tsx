@@ -10,7 +10,7 @@ import { BackProvider, useBackCloses } from './back/BackContext'
 import type { BackStack } from './back/backStack'
 import { useAccount } from './auth/useAccount'
 import type { Building } from './data/schema'
-import { approvalsLeft, currentStreak, dayEnd, dayKey, daySummary, deckPosition, isMatched, newState, rollover, streakDoneToday, streakMilestone, swipe, todaysDeck, undo, undoable, type Direction, type GameState } from './game/game'
+import { approvalsLeft, currentStreak, dayEnd, dayKey, daySummary, deckPosition, isMatched, newState, playerNumbers, rollover, streakDoneToday, streakMilestone, swipe, todaysDeck, undo, undoable, type Direction, type GameState } from './game/game'
 import { announceSwipe, announceUndo } from './game/announce'
 import { buildingOfTheDay } from './game/featured'
 import { isTheirType, matchChance } from './game/fit'
@@ -311,6 +311,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
         ) : view === 'you' || view === 'team' ? (
           <YouPage
             profile={player}
+            numbers={playerNumbers(state)}
             startInEditor={startInEditor}
             onSave={updateProfile}
             onDelete={() => updateProfile(null)}

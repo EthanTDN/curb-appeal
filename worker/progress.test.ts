@@ -60,6 +60,14 @@ describe('parseProgress', () => {
     expect(parseProgress(progress({ day: '2026-12-14' }), TODAY, known)).toBeNull()
   })
 
+  it("keeps the streak's record, in the one form the app writes it", () => {
+    const record = (streak: unknown) => parseProgress({ ...full, streak }, TODAY, known)?.streak
+    expect(record({ count: 2, lastDay: TODAY, best: 9 })).toEqual({ count: 2, lastDay: TODAY, best: 9 })
+    // A record no longer than the streak running says nothing more, so it isn't stored.
+    expect(record({ count: 4, lastDay: TODAY, best: 4 })).toEqual({ count: 4, lastDay: TODAY })
+    expect(record({ count: 4, lastDay: TODAY })).toEqual({ count: 4, lastDay: TODAY })
+  })
+
   it('refuses anything that is not a save', () => {
     const many = (n: number) => Array.from({ length: n }, (_, i) => `b${String(i % 60 + 1).padStart(2, '0')}`)
     const bad: unknown[] = [
@@ -70,7 +78,8 @@ describe('parseProgress', () => {
       { ...full, matches: Array.from({ length: MAX_LIST + 1 }, () => match('b01')) },
       { ...full, totals: null }, { ...full, totals: { approved: -1, denied: 0 } }, { ...full, totals: { approved: 1.5, denied: 0 } }, { ...full, totals: { approved: 1e12, denied: 0 } },
       { ...full, lastSeen: [] }, { ...full, lastSeen: { b01: 'yesterday' } }, { ...full, lastSeen: null },
-      { ...full, streak: null }, { ...full, streak: { count: 0, lastDay: TODAY } }, { ...full, streak: { count: 2, lastDay: 'x' } }, { ...full, streak: 'long' },
+      { ...full, streak: null }, { ...full, streak: { count: 0, lastDay: TODAY } }, { ...full, streak: { count: 4, lastDay: TODAY, best: 3 } },
+      { ...full, streak: { count: 4, lastDay: TODAY, best: 'lots' } }, { ...full, streak: { count: 4, lastDay: TODAY, best: 1e12 } }, { ...full, streak: { count: 2, lastDay: 'x' } }, { ...full, streak: 'long' },
     ]
     for (const value of bad) expect(parseProgress(value, TODAY, known), JSON.stringify(value)?.slice(0, 80)).toBeNull()
   })
@@ -209,7 +218,7 @@ describe('/api/progress', () => {
         lastSeen: { b02: TODAY, b07: '2026-12-01' },
         matches: [match('b05', '2026-12-01T10:00:00.000Z'), match('b01', '2026-12-12T19:00:00.000Z')],
         totals: { approved: 9, denied: 6 },
-        streak: { count: 1, lastDay: TODAY },
+        streak: { count: 1, lastDay: TODAY, best: 3 },
       },
     })
     expect(await get(a, sam)).toEqual({ progress: (res.data as { progress: GameState }).progress, epoch: 0 })
