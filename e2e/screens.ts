@@ -281,6 +281,8 @@ export const SCREENS: Screen[] = [
       await mockLeaderboards(page)
       await openLeaderboards(page)
       await expect(page.getByRole('heading', { name: 'Building types' })).toBeVisible()
+      // The three buildings already matched wear the mark; the other seven don't.
+      await expect(page.getByText('In your portfolio')).toHaveCount(3)
     },
   },
   {

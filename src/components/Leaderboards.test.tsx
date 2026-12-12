@@ -38,12 +38,12 @@ function board(period: Period = 'week', which: Which = 'current', extra: Partial
 
 const linkTo = (b: Building) => `https://curb-appeal.test/?b=${b.id}`
 
-function setup(load: LoadLeaderboard = vi.fn(async (p, w) => board(p, w))) {
+function setup(load: LoadLeaderboard = vi.fn(async (p, w) => board(p, w)), mine?: ReadonlySet<string>) {
   const onOpen = vi.fn()
   const onBack = vi.fn()
   const share = vi.fn().mockResolvedValue('downloaded')
   const user = userEvent.setup()
-  const utils = render(<Leaderboards load={load} buildings={buildings} onOpen={onOpen} onBack={onBack} linkTo={linkTo} share={share} />)
+  const utils = render(<Leaderboards load={load} buildings={buildings} mine={mine} onOpen={onOpen} onBack={onBack} linkTo={linkTo} share={share} />)
   return { user, load, onOpen, onBack, share, ...utils }
 }
 
@@ -203,8 +203,25 @@ describe('Leaderboards', () => {
     expect(document.querySelector('.board svg')).toBeNull()
   })
 
+  it("marks the buildings in the player's portfolio, in words", async () => {
+    setup(undefined, new Set([second.id]))
+    await screen.findByRole('heading', { name: 'Buildings' })
+    const row = (b: Building) => screen.getByRole('button', { name: new RegExp(`^\\d+\\s*${b.name}`) })
+    expect(row(second)).toHaveTextContent('In your portfolio')
+    expect(row(first)).not.toHaveTextContent('In your portfolio')
+    expect(row(third)).not.toHaveTextContent('In your portfolio')
+    // Neighborhoods and building types are never marked: a portfolio holds buildings.
+    expect(screen.getAllByText('In your portfolio')).toHaveLength(1)
+  })
+
+  it('marks nothing for a player with no matches', async () => {
+    setup(undefined, new Set())
+    await screen.findByRole('heading', { name: 'Buildings' })
+    expect(screen.queryByText('In your portfolio')).not.toBeInTheDocument()
+  })
+
   it('has no accessibility problems, loaded or failed', async () => {
-    const loaded = setup()
+    const loaded = setup(undefined, new Set([first.id, second.id]))
     await screen.findByRole('heading', { name: 'Buildings' })
     expect(await axeProblems(loaded.container)).toEqual([])
     loaded.unmount()

@@ -157,6 +157,20 @@ describe('leaderboards', () => {
     expect(screen.getByRole('heading', { name: 'Leaderboards' })).toBeInTheDocument()
   })
 
+  it("marks the buildings already in the player's portfolio", async () => {
+    const [mine, notMine] = order
+    const board: LoadLeaderboard = async (period, which) => ({
+      ...(await empty(period, which)),
+      buildings: [{ building: notMine.id, approvals: 90, score: 0.6 }, { building: mine.id, approvals: 40, score: 0.5 }],
+    })
+    const storage = memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify({ ...newState(fixed), matches: [{ id: mine.id, at: '2026-12-10T18:00:00.000Z' }] }) })
+    const { user } = setup({ leaderboards: board, storage })
+    await user.click(screen.getByRole('button', { name: 'Leaderboards' }))
+    const marks = await screen.findAllByText('In your portfolio')
+    expect(marks).toHaveLength(1)
+    expect(marks[0].closest('button')).toHaveTextContent(mine.name)
+  })
+
   it('is nowhere to be found in a build without the API', async () => {
     const { user } = setup({ storage: outOfApprovals() })
     expect(screen.queryByRole('button', { name: /leaderboards/i })).not.toBeInTheDocument()

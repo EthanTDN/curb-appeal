@@ -64,9 +64,11 @@ function ShareTop({ board, building, approvals, art, link, share }: {
  * What everyone is approving: the top buildings, neighborhoods and building types for a week,
  * a month or all time. Only the top of each list exists; there is no "most denied" (API.md).
  */
-export function Leaderboards({ load, buildings, onOpen, onBack, linkTo, share = shareTop }: {
+export function Leaderboards({ load, buildings, mine, onOpen, onBack, linkTo, share = shareTop }: {
   load: LoadLeaderboard
   buildings: Building[]
+  /** Ids of the buildings in this player's portfolio. Worked out on the device; the API never hears of it. */
+  mine?: ReadonlySet<string>
   onOpen: (b: Building) => void
   onBack: () => void
   /** The web address that opens a building's profile; it goes out with a shared image. */
@@ -177,6 +179,12 @@ export function Leaderboards({ load, buildings, onOpen, onBack, linkTo, share = 
                             <span className="board-what">
                               <span className="board-name">{b.name}</span>
                               <span className="board-meta">{b.neighborhood}</span>
+                              {mine?.has(b.id) && (
+                                <span className="board-mine">
+                                  <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.6 2.6L10 3.4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                                  In your portfolio
+                                </span>
+                              )}
                             </span>
                             {approvals(r.approvals)}
                           </button>

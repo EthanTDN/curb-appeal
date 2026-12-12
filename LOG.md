@@ -536,3 +536,8 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - End-of-day screens say '7 days in a row: a full week. Swipe tomorrow to make it 8.' on those days and read as before otherwise.
 - The closing sound on a milestone day is 'success' in place of 'dayOver'. It plays once, when the day ends. When the last approval is a match the match fanfare plays instead, as it always has.
 - Tests: the rule, the end-of-day line and the sound; a browser screen for a 7-day streak. Looked at 7 and 365 days at 320 and 390px.
+
+## 2026-12-12: T076 Show the player's own matches on the leaderboards
+- Leaderboards page: a building already in the player's portfolio wears a small 'In your portfolio' mark (a tick plus the words) under its neighborhood.
+- Worked out on the device from saved progress (App passes the matched ids); nothing more is sent to the API, and the API's replies are unchanged.
+- Tests: matched and unmatched rows, a player with no matches, the whole app with saved progress; the 'leaderboards' browser screen expects three marks. Looked at 320 and 390px.

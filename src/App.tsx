@@ -130,6 +130,8 @@ export default function App({ buildings, storage, rand = Math.random, now = real
 
   // Once the deck is on screen, fetch the pages behind the other tabs.
   const hasLeaderboards = !!leaderboards
+  // For the leaderboards' "In your portfolio" marks. It stays on the device.
+  const mine = useMemo(() => new Set(state.matches.map((m) => m.id)), [state.matches])
   useEffect(() => {
     const timer = window.setTimeout(() => void preloadPages(hasLeaderboards), PRELOAD_AFTER_MS)
     return () => window.clearTimeout(timer)
@@ -279,7 +281,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
       <main className="main">
         <Suspense fallback={<p className="loading" role="status">Loading…</p>}>
         {view === 'leaderboards' && leaderboards ? (
-          <Leaderboards load={leaderboards} buildings={buildings} onOpen={setProfile} onBack={() => go('swipe')} linkTo={linkTo} />
+          <Leaderboards load={leaderboards} buildings={buildings} mine={mine} onOpen={setProfile} onBack={() => go('swipe')} linkTo={linkTo} />
         ) : view === 'team' && teamStats && onTeam ? (
           <Suspense fallback={<p className="loading" role="status">Loading team stats…</p>}>
             <TeamStats load={teamStats} buildings={buildings} onBack={() => go('you')} />

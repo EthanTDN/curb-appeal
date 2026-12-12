@@ -843,6 +843,8 @@ button.board-row:active { transform: translateY(3px); box-shadow: none; }
 .board-what { display: flex; flex-direction: column; gap: 1px; }
 .board-name { font-size: 1.12rem; line-height: 1.1; overflow-wrap: anywhere; }
 .board-meta { font-size: 0.86rem; color: var(--ink-soft); }
+.board-mine { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 0.8rem; font-weight: 700; line-height: 1.2; color: var(--green-deep); }
+.board-mine svg { flex: none; width: 11px; height: 11px; }
 .board-count { text-align: right; font-family: var(--cond); font-weight: 700; font-size: 1.45rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .board-count small { display: block; margin-top: 2px; font-family: var(--text); font-size: 0.74rem; font-weight: 600; color: var(--ink-soft); }
 .board-none { color: var(--ink-soft); }
