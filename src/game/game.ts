@@ -97,6 +97,14 @@ export function currentStreak(state: GameState, now: Date): number {
 }
 
 /** Whether today's swipe has already kept the streak going. */
+/** Streak lengths that get a word of congratulation, and the word. */
+const MILESTONES: Record<number, string> = { 7: 'a full week', 30: 'a whole month', 100: 'triple digits', 365: 'a full year' }
+
+/** What a streak of exactly `count` days is called on the day it gets there, or null on an ordinary day. */
+export function streakMilestone(count: number): string | null {
+  return MILESTONES[count] ?? null
+}
+
 export function streakDoneToday(state: GameState, now: Date): boolean {
   return state.streak?.lastDay === dayKey(now)
 }

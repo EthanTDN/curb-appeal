@@ -530,3 +530,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
   the tab and the picture.
 - Tests for the text, the image layout, the match screen and the app; the share-sheet browser check now expects the new
   text for the day's first card. Seen at 390px, and the downloaded image was opened.
+
+## 2026-12-12: T073 Streak milestones
+- src/game/game.ts: streakMilestone(count) names the day a streak reaches 7, 30, 100 or 365 days ('a full week', 'a whole month', 'triple digits', 'a full year'); null on every other day.
+- End-of-day screens say '7 days in a row: a full week. Swipe tomorrow to make it 8.' on those days and read as before otherwise.
+- The closing sound on a milestone day is 'success' in place of 'dayOver'. It plays once, when the day ends. When the last approval is a match the match fanfare plays instead, as it always has.
+- Tests: the rule, the end-of-day line and the sound; a browser screen for a 7-day streak. Looked at 7 and 365 days at 320 and 390px.

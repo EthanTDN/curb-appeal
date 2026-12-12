@@ -8,7 +8,7 @@ import { useTeamAccess } from './api/useTeamAccess'
 import type { AuthService } from './auth/auth'
 import { useAccount } from './auth/useAccount'
 import type { Building } from './data/schema'
-import { approvalsLeft, currentStreak, dayEnd, dayKey, daySummary, deckPosition, isMatched, newState, rollover, streakDoneToday, swipe, todaysDeck, undo, undoable, type Direction, type GameState } from './game/game'
+import { approvalsLeft, currentStreak, dayEnd, dayKey, daySummary, deckPosition, isMatched, newState, rollover, streakDoneToday, streakMilestone, swipe, todaysDeck, undo, undoable, type Direction, type GameState } from './game/game'
 import { announceSwipe, announceUndo } from './game/announce'
 import { buildingOfTheDay } from './game/featured'
 import { isTheirType, matchChance } from './game/fit'
@@ -185,7 +185,10 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     if (r.matched) {
       sfx.play('match')
       setMatch(b)
-    } else if (dayEnd(r.state, now())) sfx.play('dayOver')
+    } else if (over) {
+      // The closing sound; brighter on the day a streak reaches a week, a month, a hundred days or a year.
+      sfx.play(streakMilestone(currentStreak(r.state, at)) ? 'success' : 'dayOver')
+    }
   }
 
   // Installing the game: offered on the You page, and once a day's swiping is over.

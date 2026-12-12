@@ -251,6 +251,16 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: 'out of approvals, on the day a streak reaches a week',
+    go: async (page) => {
+      await open(page, {
+        progress: progress({ swipesToday: 10, seenToday: BUILDING_IDS.slice(0, 10), approvedToday: BUILDING_IDS.slice(0, 10), totals: { approved: 10, denied: 0 }, streak: { count: 7, lastDay: TODAY } }),
+      })
+      await expect(page.getByText('7 days in a row: a full week.')).toBeVisible()
+      await expect(page.getByText('Swipe tomorrow to make it 8.')).toBeVisible()
+    },
+  },
+  {
     name: 'seen every building, with the last denial still undoable',
     go: async (page) => {
       await open(page, { progress: afterDenial(BUILDING_IDS.length) })

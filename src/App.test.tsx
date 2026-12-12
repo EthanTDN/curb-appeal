@@ -54,6 +54,13 @@ function whole(text: string | RegExp) {
   return (_: string, el: Element | null) => !!el && hit(el) && !Array.from(el.children).some(hit)
 }
 
+/** A sound player that only writes down what it was asked to play. */
+function recorder() {
+  const played: string[] = []
+  const sound: SoundPlayer = { play: (name) => void played.push(name), enabled: () => true, setEnabled: () => {}, unlock: () => {} }
+  return { sound, played }
+}
+
 const topCardName = () => within(screen.getByRole('article', { name: order[0].name })).getByRole('heading')
 
 describe('swiping', () => {
@@ -481,6 +488,25 @@ describe('streak', () => {
     setup({ storage: saved({ count: 5, lastDay: '2026-12-10' }) })
     expect(screen.queryByText(whole(/day streak/))).not.toBeInTheDocument()
   })
+
+  it('is called a full week at the end of its seventh day, with a brighter closing sound', async () => {
+    const { sound, played } = recorder()
+    const { user } = setup({ sound, storage: saved({ count: 6, lastDay: '2026-12-11' }) })
+    for (let i = 0; i < DAILY_APPROVALS; i++) await user.click(screen.getByRole('button', { name: /^Approve / }))
+    expect(screen.getByText('7 days in a row: a full week.')).toBeInTheDocument()
+    expect(screen.getByText(whole(/Swipe tomorrow to make it 8\./))).toBeInTheDocument()
+    expect(played.slice(-2)).toEqual(['approve', 'success'])
+    expect(played).not.toContain('dayOver')
+  })
+
+  it('reads as before on an ordinary day', async () => {
+    const { sound, played } = recorder()
+    const { user } = setup({ sound, storage: saved({ count: 7, lastDay: '2026-12-11' }) })
+    for (let i = 0; i < DAILY_APPROVALS; i++) await user.click(screen.getByRole('button', { name: /^Approve / }))
+    expect(screen.getByText('8-day streak.')).toBeInTheDocument()
+    expect(screen.queryByText(/days in a row/)).not.toBeInTheDocument()
+    expect(played.slice(-2)).toEqual(['approve', 'dayOver'])
+  })
 })
 
 describe('share', () => {
@@ -795,13 +821,6 @@ describe('a link to a building', () => {
 })
 
 describe('sound', () => {
-  /** A player that only writes down what it was asked to play. */
-  const recorder = () => {
-    const played: string[] = []
-    const sound: SoundPlayer = { play: (name) => void played.push(name), enabled: () => true, setEnabled: () => {}, unlock: () => {} }
-    return { sound, played }
-  }
-
   it('plays the stamp for each decision, up for approve and down for deny', async () => {
     const { sound, played } = recorder()
     const { user } = setup({ sound })

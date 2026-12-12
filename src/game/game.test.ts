@@ -3,7 +3,7 @@ import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
 import {
   DAILY_APPROVALS, DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, dayKey, daySummary, deck, extendStreak, formatCountdown, msUntilReset,
-  deckPosition, newState, previousDay, reopened, rollover, seenLeft, streakDoneToday, swipe, todaysDeck, undo, undoable, type GameState,
+  deckPosition, newState, previousDay, reopened, rollover, seenLeft, streakDoneToday, streakMilestone, swipe, todaysDeck, undo, undoable, type GameState,
 } from './game'
 import { buildingOfTheDay } from './featured'
 import { seededRandom } from './random'
@@ -229,6 +229,17 @@ describe('daily streak', () => {
     const s1 = swipeOn(s0, '2026-12-12T09:00:00', 1)
     expect(currentStreak(s1, morning)).toBe(1)
     expect(streakDoneToday(s1, morning)).toBe(true)
+  })
+
+  it('names the day a streak reaches a week, a month, a hundred days and a year', () => {
+    expect(streakMilestone(7)).toBe('a full week')
+    expect(streakMilestone(30)).toBe('a whole month')
+    expect(streakMilestone(100)).toBe('triple digits')
+    expect(streakMilestone(365)).toBe('a full year')
+  })
+
+  it('has no name for an ordinary day, including the days either side of a milestone', () => {
+    for (const count of [0, 1, 6, 8, 29, 31, 99, 101, 364, 366]) expect(streakMilestone(count)).toBeNull()
   })
 
   it('counts a day only once, however many swipes', () => {

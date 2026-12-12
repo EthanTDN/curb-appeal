@@ -144,7 +144,7 @@
   Done when: the main screens have been looked at on a phone on its side (844×390, 667×375) and on a tablet both ways (768×1024, 1024×768); a phone on its side, where the card is cut off and the buttons fall off the screen, is asked to turn upright and finds the game as it was when it does; tablets and short computer windows keep the game; browser checks cover both.
 - [x] T072: Say so when a match is the building of the day
   Done when: matching with today's building of the day shows "Building of the day" on the match screen and on the "It's a match" share image, and the share text starts "I matched with today's building of the day"; a match with any other building is unchanged; the rule is in src/game or src/share with tests, and a match screen in e2e/screens.ts shows it.
-- [ ] T073: Streak milestones
+- [x] T073: Streak milestones
   Done when: on the day a streak reaches 7, 30, 100 or 365 days, the end-of-day streak line says so (for example "7 days in a row. A full week.") and the 'success' sound plays once when that screen first shows; on every other day the line reads as it does now; which days are milestones and the line for each is a tested function in src/game; nothing new is saved.
 - [x] T074: Mark today's matches in the portfolio
   Done when: the tile of a building matched today wears a "New" tag (top left, opposite the rarity tag) until the day rolls over, and the order stays rarest first; the rule is a tested function with a fixed clock, and a portfolio screen in e2e/screens.ts shows one.
