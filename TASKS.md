@@ -36,11 +36,35 @@
   Done when: DEPLOY.md explains connecting the GitHub repo to Cloudflare Pages (build command, output folder), and `npm run build` output works when served from a subfolder.
 - [x] T018: Design a swipe-tally API (Cloudflare Worker + D1), written up first, no code
   Done when: API.md describes endpoints, the anonymous data stored (no personal data), rate limiting, and how leaderboards are computed, ready for a human to approve.
-- [ ] T019: First-visit intro: three short screens explaining swiping, matches and the daily limit
+- [x] T019: First-visit intro: three short screens explaining swiping, matches and the daily limit
   Done when: it shows once on the first visit (remembered in storage), can be skipped, and a component test covers showing, skipping and not showing again.
-- [ ] T020: Automated accessibility checks for the main screens
+- [x] T020: Automated accessibility checks for the main screens
   Done when: tests run axe (via vitest-axe or @axe-core/react; note the dependency in LOG.md) on the deck, full profile, match screen and portfolio, and report no violations.
-- [ ] T021: Portfolio stats and filters
+- [x] T021: Portfolio stats and filters
   Done when: the portfolio shows totals by rarity and land use, can filter by neighborhood, and the filtering is a tested pure function.
-- [ ] T022: Daily streak
+- [x] T022: Daily streak
   Done when: swiping on consecutive days increases a streak shown in the top bar, missing a day resets it, and the rules are pure functions with tests (including across midnight and a skipped day).
+- [x] T023: Sign in with a BuildSD account (Firebase Auth, email and password)
+  Done when: a sign-in sheet on the Portfolio page signs in, signs out and sends password resets through an AuthService interface, Firebase loads only on demand, sign-in is hidden without the VITE_FIREBASE_* settings, new players are linked to buildsd.org to sign up, and tests cover each path with a fake AuthService. ACCOUNTS.md explains the setup.
+- [x] T024: Progress merge rules for syncing between devices
+  Done when: a pure function in src/game/ merges two saved progress states as described under "Signed-in players" in API.md (portfolio union keeping the earliest match date, today's swipes union capped at the daily limit, older days dropped), with tests including the same building matched on two devices and two devices that together swiped more than the limit.
+- [x] T025: Firebase ID token verification for the future API Worker
+  Done when: a standalone module (e.g. worker/verifyIdToken.ts) checks a token's RS256 signature against a supplied key set, plus issuer, audience, expiry, issued-at and subject, as listed in API.md; tests use a locally generated key pair and never hit the network; any new dependency (such as jose) is noted in LOG.md. Do not build the rest of the Worker until a human approves API.md.
+- [ ] T026: Announce swipe results to screen readers
+  Done when: after each approve/deny a polite live region says what happened and what's next (e.g. "Denied Lorem Lofts. Next: Ipsum Commons, Hillcrest"), matches and the out-of-swipes state are announced too, and a component test checks the messages.
+- [ ] T027: "Second thoughts": undo the last swipe, once a day
+  Done when: an Undo button next to Approve/Deny brings back the last card if it was denied (approvals can't be undone, so nobody can re-roll matches), it can be used once per local day, the rule is a pure function in src/game/ with tests (including that an approval can't be undone and the allowance resets at midnight), and the swipe count goes back up by one.
+- [ ] T028: Font loading and performance budget
+  Done when: only the font files the page needs load on first paint (check the Network panel or Playwright's request list; note before/after sizes in LOG.md), the main fonts are preloaded or use font-display swap, and a test or script fails the build if the main JS bundle grows past 100 KB gzipped.
+- [ ] T029: Building of the day
+  Done when: one building per day (picked with a seeded random from the date, the same for every player) is shown first in the deck with a "Building of the day" badge, it's skipped if already matched, and the pick is a tested pure function.
+- [ ] T030: Player profile: data format and rules
+  Done when: src/game/profile.ts defines a player profile (optional display name, at most 24 characters; an avatar id; answers to 3 prompts picked from preset lists in src/data/profilePrompts.ts, e.g. "My ideal neighborhood...", "Dealbreaker...", "My love language..."; and "looking for" picks: building types, height as low-rise 1-4 / mid-rise 5-11 / high-rise 12+ stories, status, and extras such as "lots of homes", "affordable homes", "little or no parking"), a validator, save and load on the device behind the KeyValue storage (key curb-appeal:profile), and tests. No free text except the name. Not in this version: "near transit", which needs a new field in the building data.
+- [ ] T031: Profile editor page
+  Done when: a "You" page, reachable from the top bar, lets players create and edit their profile: name, one of at least 8 drawn SVG avatars (no photo uploads), prompt answers and "looking for" picks. It saves on the device. The portfolio invites players without a profile to make one. Component tests and an axe check cover it; checked at 320 and 390px wide.
+- [ ] T032: Buildings that are your type are more likely to approve you back
+  Done when: a pure function scores how well a building fits the player's "looking for" (0 to 1), and the match chance goes up by at most 25% at a perfect fit (common 60% to 75%); buildings that don't fit are never less likely than without a profile, and no profile means today's odds. Tests cover each preference, the cap and no profile. The full profile sheet says "You're their type" when the fit is high, and the intro's odds screen mentions the bonus.
+- [ ] T033: Buildings react to your profile when you match
+  Done when: the match screen can add one line about the player's profile ("Jacaranda Flats liked your answer about bike lanes"), picked by a pure function from pre-written lines in src/data/reactions.ts, keyed by prompt answers and "looking for" picks and following CONTENT-GUIDE.md; there's no line without a profile; the same building and profile always give the same line; tests cover it.
+- [ ] T034: Share your profile as an image
+  Done when: the You page has a Share button that makes a profile card image (avatar, name, prompt answers, what they're looking for) using the same share code as matches (Web Share API, download fallback), with the layout unit tested like the match card.

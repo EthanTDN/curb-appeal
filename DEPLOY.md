@@ -20,6 +20,9 @@ so you can try an agent's PR on your phone before merging it.
    | Build output directory | `dist` |
    | Environment variable | `NODE_VERSION` = `22` |
 
+   For BuildSD sign-in, also add the four `VITE_FIREBASE_*` variables from ACCOUNTS.md (for
+   Production and Preview). Without them the site works and simply hides sign-in.
+
 4. Save and deploy. The site goes live at `https://<project-name>.pages.dev`.
 
 After that:
@@ -45,3 +48,4 @@ repo, an S3 bucket, ...). Serve `sw.js` and `index.html` with `Cache-Control: no
 
 - Put the public URL in `shareText()` in `src/share/share.ts`, so shared match images link back.
 - Open the site on a phone and use **Add to Home Screen** to check it installs.
+- If sign-in is set up, add the site's domain to Firebase's authorized domains (ACCOUNTS.md, step 3).

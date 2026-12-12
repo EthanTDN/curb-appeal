@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import raw from '../data/buildings.json'
+import type { Building } from '../data/schema'
+import { newState } from './game'
+import { inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats } from './portfolio'
+
+const all = raw as Building[]
+const b = (id: string, over: Partial<Building>): Building => ({ ...all[0], id, ...over })
+const pool = [
+  b('a', { rarity: 'common', landUse: 'residential', neighborhood: 'North Park' }),
+  b('b', { rarity: 'common', landUse: 'mixed-use', neighborhood: 'North Park' }),
+  b('c', { rarity: 'rare', landUse: 'residential', neighborhood: 'Hillcrest' }),
+  b('d', { rarity: 'landmark', landUse: 'civic', neighborhood: 'Gaslamp Quarter' }),
+  b('e', { rarity: 'uncommon', landUse: 'residential', neighborhood: 'Hillcrest' }),
+]
+const [a, , c, d, e] = pool
+
+describe('matchedBuildings', () => {
+  it('lists matches in the order they happened and skips removed buildings', () => {
+    const state = { ...newState(new Date()), matches: [{ id: 'c', at: '1' }, { id: 'gone', at: '2' }, { id: 'a', at: '3' }] }
+    expect(matchedBuildings(state, pool).map((x) => x.id)).toEqual(['c', 'a'])
+  })
+})
+
+describe('portfolioStats', () => {
+  it('counts each rarity out of how many exist', () => {
+    const s = portfolioStats([a, c], pool)
+    expect(s.rarity).toEqual({
+      common: { have: 1, total: 2 },
+      uncommon: { have: 0, total: 1 },
+      rare: { have: 1, total: 1 },
+      landmark: { have: 0, total: 1 },
+    })
+  })
+
+  it('totals land uses, most first, leaving out ones you have none of', () => {
+    expect(portfolioStats([a, c, d, e], pool).landUse).toEqual([
+      { landUse: 'residential', count: 3 },
+      { landUse: 'civic', count: 1 },
+    ])
+    expect(portfolioStats([], pool).landUse).toEqual([])
+  })
+})
+
+describe('neighborhood filter', () => {
+  it('lists neighborhoods by count, then alphabetically', () => {
+    expect(neighborhoodCounts([d, a, c, e])).toEqual([
+      { name: 'Hillcrest', count: 2 },
+      { name: 'Gaslamp Quarter', count: 1 },
+      { name: 'North Park', count: 1 },
+    ])
+  })
+
+  it('filters to one neighborhood, or returns everything for null', () => {
+    expect(inNeighborhood([a, c, e], 'Hillcrest')).toEqual([c, e])
+    expect(inNeighborhood([a, c, e], null)).toEqual([a, c, e])
+    expect(inNeighborhood([a, c, e], 'Nowhere')).toEqual([])
+  })
+
+  it('works out totals for a filtered neighborhood against that neighborhood only', () => {
+    const s = portfolioStats(inNeighborhood([a, c], 'Hillcrest'), inNeighborhood(pool, 'Hillcrest'))
+    expect(s.rarity.rare).toEqual({ have: 1, total: 1 })
+    expect(s.rarity.uncommon).toEqual({ have: 0, total: 1 })
+    expect(s.rarity.common).toEqual({ have: 0, total: 0 })
+  })
+})

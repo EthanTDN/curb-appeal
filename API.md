@@ -1,6 +1,7 @@
 # Swipe tallies and leaderboards: API design
 
-**Status: proposal for a human to approve. No code yet.**
+**Status: all open questions answered (2026-12-12). No code yet.** See Decisions: no public
+"most denied" board, weekly and monthly leaderboards, 30 days of raw swipes.
 
 ## Goal
 
@@ -9,7 +10,9 @@ Count approvals and denials across all players, anonymously, to power:
 1. Public leaderboards: most-loved buildings, neighborhoods and building types.
 2. A private view for the BuildSD team: what readers respond to, to help pick future stories.
 
-Players never sign in, and nothing collected identifies a person.
+Playing never needs an account. Players who choose to sign in with their BuildSD account (see
+ACCOUNTS.md) can also sync their progress; see "Signed-in players" below. Nothing in the tallies
+identifies a person.
 
 ## Architecture
 
@@ -48,11 +51,19 @@ Server checks, silently dropping events that fail:
   the ballot from one device.
 - At most 50 events per request.
 
-### `GET /api/leaderboard?period=week|all`
+### `GET /api/leaderboard?period=week|month|all&which=current|previous`
+
+- `week`: Monday 00:00 to Sunday 23:59, San Diego time.
+- `month`: the calendar month, San Diego time.
+- `which=previous` returns last week's or last month's final results, for "winner of the week"
+  posts in Discord. The default is `current`, the period in progress.
 
 ```json
 {
   "period": "week",
+  "which": "current",
+  "from": "2026-12-07",
+  "to": "2026-12-13",
   "updated": "2026-12-12T18:00:00Z",
   "buildings": [{ "building": "the-placeholder", "approvals": 412, "swipes": 530, "score": 0.77 }],
   "neighborhoods": [{ "neighborhood": "North Park", "approvals": 1201, "swipes": 1650, "score": 0.72 }],
@@ -60,11 +71,14 @@ Server checks, silently dropping events that fail:
 }
 ```
 
-Computed with SQL and cached at the edge for 10 minutes, so traffic spikes don't reach D1.
+Computed with SQL from `daily_totals` (so it works however long raw swipes are kept) and cached
+at the edge for 10 minutes, so traffic spikes don't reach D1. A finished period never changes, so
+`which=previous` can be cached for a day.
 
 ### `GET /api/team-stats` (BuildSD team only)
 
-The same numbers plus denials, match rates and trends over time. Protected by Cloudflare
+The same numbers plus denials, match rates and trends over time. **Denials only appear here,
+never on a public board.** Protected by Cloudflare
 Access (team members sign in with their email), not by anything in the app.
 
 ## Data stored
@@ -79,7 +93,7 @@ CREATE TABLE swipes (
   PRIMARY KEY (device_hash, building_id, day)
 );
 
-CREATE TABLE daily_totals (   -- rolled up nightly; raw swipes older than 90 days are deleted
+CREATE TABLE daily_totals (   -- rolled up nightly and kept; raw swipes are deleted after 30 days
   day TEXT NOT NULL, building_id TEXT NOT NULL,
   approvals INTEGER NOT NULL, denials INTEGER NOT NULL, matches INTEGER NOT NULL,
   PRIMARY KEY (day, building_id)
@@ -107,13 +121,70 @@ Buildings with fewer than 20 swipes in the period are left off public boards.
 - If someone scripts fake devices anyway: add Cloudflare Turnstile (invisible challenge) to
   the first request from a new device. Not needed at launch.
 
+## Signed-in players
+
+Players signed in with a BuildSD account send their Firebase ID token with each request:
+`Authorization: Bearer <token>`. The app gets a fresh token from Firebase (`getIdToken()`), so
+it's never more than an hour old. Requests without a token work exactly as described above.
+
+### Verifying the token in the Worker
+
+No Firebase Admin SDK, service account or extra library is needed. `worker/verifyIdToken.ts`
+already does these checks with Web Crypto (tested, not yet deployed anywhere):
+
+- Signature: RS256, against Google's public keys at
+  `https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com`
+  (cached for as long as the response's `Cache-Control` says).
+- `aud` is BuildSD's Firebase project id, and `iss` is `https://securetoken.google.com/<project id>`.
+- `exp` is in the future, `iat` and `auth_time` are in the past (30 seconds of clock difference
+  allowed), and `sub` (the user id) is 1 to 128 characters.
+
+A token that fails any check is treated as no token: the request still counts anonymously.
+
+### What changes when signed in
+
+- **Swipes:** stored under `HMAC-SHA256(uid, server secret)` instead of the device hash. The
+  10-a-day cap then applies per account across all of a player's devices, which also makes
+  ballot stuffing harder. The raw uid and the email are never stored.
+- **Progress sync:**
+  - `GET /api/progress` returns the saved portfolio and today's swipes, or `{}` if none.
+  - `PUT /api/progress` sends the device's progress. The server merges it with what's saved
+    (portfolio: union of matches, keeping the earliest match date; today's swipes: union, capped
+    at the daily limit; older days dropped; all-time totals: the larger of each; streak: from the
+    most recent swipe) and returns the merged result, which the device keeps.
+  - `DELETE /api/progress` deletes everything stored for the account, for players who want out.
+
+  The merge rules are `mergeProgress` in `src/game/merge.ts`, shared by the app and the Worker so
+  both agree. The order of syncs doesn't matter and repeating one changes nothing.
+
+```sql
+CREATE TABLE progress (
+  account_hash TEXT PRIMARY KEY,  -- HMAC-SHA256(uid, server secret)
+  data         TEXT NOT NULL,     -- JSON game state: matches, today's swipes, totals, streak
+  updated_at   TEXT NOT NULL
+);
+```
+
+Curb Appeal stores nothing in BuildSD's own Firebase project (no Firestore writes), so it can't
+affect buildsd.org.
+
+## Decisions
+
+1. **No public "most denied" board** (decided 2026-12-12). These are real projects and real
+   developers, and a public "most hated" list could read as BuildSD taking sides. Denials stay in
+   the team view.
+2. **Weekly and monthly leaderboards** (decided 2026-12-12), plus all-time. The leaderboards page
+   gets Week / Month / All time tabs.
+
+3. **Raw swipes are kept for 30 days** (decided 2026-12-12), then a nightly job deletes them
+   once they're in `daily_totals`. They're only needed to enforce today's limit, skip duplicates,
+   and rebuild the totals if a bug is found. Daily totals cover every leaderboard and the team view,
+   and are kept. Unlike dating apps, which keep each person's swipes for as long as the account
+   exists, nothing here builds a history of what one person liked.
+
 ## Open questions for you
 
-1. **Public "most denied" board?** Recommendation: no. These are real projects and real
-   developers, and a public "most hated" list could read as BuildSD taking sides. Keep denials
-   in the team view.
-2. **Retention:** is 90 days of raw swipes right, or should only daily totals be kept?
-3. **Period:** weekly boards (fresh, good for Discord posts) or monthly?
+None right now.
 
 ## Later: chatting with matches
 

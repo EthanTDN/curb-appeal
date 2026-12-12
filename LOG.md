@@ -51,3 +51,55 @@ Agents append an entry after each session: date, task, what was done, notes for 
 ## 2026-12-12: T018 API design
 - API.md: anonymous swipe tallies on a Cloudflare Worker + D1. Random device id (stored only as an HMAC), batched idempotent POST /api/swipes, 10-per-device-per-day cap mirroring the game, smoothed leaderboard scores, team-only stats behind Cloudflare Access, no IPs or cookies stored. Open questions for a human: public "most denied" board (recommend no), retention, leaderboard period.
 - Added T019-T022 to TASKS.md.
+
+## 2026-12-12: Decision on denials
+- The owner decided: no public "most denied" board. Denials stay in the team-only view. Recorded in API.md (Decisions); retention and leaderboard period are still open.
+
+## 2026-12-12: T023 BuildSD sign-in
+- New dependency: firebase (Auth only), because BuildSD's accounts are Firebase Auth. It's split into its own chunk and loaded only when a player opens sign-in, or at launch if the device was signed in last time (flag `curb-appeal:signed-in` in storage). Players who never sign in don't download it.
+- Email and password sign-in, sign-out and password reset. No sign-up: new players are linked to buildsd.org, since buildsd.org may set up profile data when an account is created there.
+- Settings come from VITE_FIREBASE_* env vars (.env.example). Without them sign-in is hidden, so the phone preview and local builds are unchanged. Setup steps for the BuildSD team are in ACCOUNTS.md.
+- The UI talks to an AuthService interface (src/auth/auth.ts); tests use a fake, so they never touch Firebase. Wrong-password and unknown-email errors share one message, matching Firebase's email enumeration protection.
+- Nothing is stored in the account yet. API.md now describes sync through the Worker using verified Firebase ID tokens, keyed by HMAC(uid). Added T024 (merge rules) and T025 (token verification).
+
+## 2026-12-12: T022 Daily streak
+- Streak rules are pure functions in src/game/game.ts: extendStreak (same day keeps it, the next day adds one, a gap starts over at 1), currentStreak (alive until the end of the day after the last swipe, then 0) and previousDay (calendar math, so month/year ends and DST are fine). Tested across midnight, a skipped day, month and year ends, and old saves without a streak.
+- The streak is saved as an optional streak field on the game state, so existing saves keep working (version stays 1).
+- Top bar shows it under the swipes count: an orange flame once today's swipe is in, an outlined flame (and 'swipe today to keep it' for screen readers) until then. Hidden at 0.
+- Top bar items no longer wrap; checked at 320, 360 and 390px wide.
+
+## 2026-12-12: T024 Progress merge rules for syncing between devices
+- mergeProgress in src/game/merge.ts combines two devices' saved progress: matches are a union keeping the earliest match time; today's swipes are a union capped at the daily limit; swipes from earlier days are dropped; all-time totals take the larger of each (adding would double count on every re-sync); the streak comes from the device that swiped most recently.
+- The result doesn't depend on which state comes first, and merging again with either input changes nothing, so retries and out-of-order syncs are safe. Tests cover both, plus a building matched on two devices and two devices that together swiped past the limit.
+- API.md updated with the totals and streak rules. Not wired into the app yet: that needs the /api/progress endpoint.
+
+## 2026-12-12: T021 Portfolio stats and filters
+- Pure functions in src/game/portfolio.ts: matchedBuildings, portfolioStats (each rarity as 'have of total', land uses most first), neighborhoodCounts and inNeighborhood. Tested.
+- Portfolio page: a stats box (rarity collected out of how many exist, plus land use totals with their colors) and a scrolling row of neighborhood chips with counts. Picking a neighborhood filters the tiles and the stats (rarity totals then count only that neighborhood's buildings). The chips only appear when matches span 2+ neighborhoods; a filter for a neighborhood no longer in the portfolio falls back to All.
+- Added LAND_USE_LABEL to src/data/schema.ts.
+- Checked at 390x844, filtered and unfiltered.
+
+## 2026-12-12: T019 First-visit intro
+- src/components/Intro.tsx: three screens (how to swipe, matches with each rarity's real match chance from MATCH_CHANCE, the daily limit and streak), with Next, Skip and Start swiping. Escape or tapping outside also closes it.
+- Shown once: shouldShowIntro/markIntroSeen in src/game/storage.ts use the key curb-appeal:intro-seen. Players who already have saved progress never see it. Arrow-key swiping is paused while it's open.
+- Existing app tests now start from a device that has seen the intro; new tests cover the walkthrough, skipping, Escape, not showing again and existing players.
+- Checked at 320 and 390px wide.
+
+## 2026-12-12: T020 Automated accessibility checks
+- New dev dependency: axe-core (the standard accessibility rule engine). Used directly through a small helper, src/test/axe.ts, instead of a wrapper package, so it doesn't depend on a particular Vitest version.
+- src/a11y.test.tsx runs axe on the deck, every intro step, the full profile, the match screen, the portfolio (with stats, filter and sign-in row), the empty portfolio, the sign-in sheet with an error showing, and the out-of-swipes screen: no violations. A first test feeds axe a deliberately broken page to prove the checker catches problems.
+- jsdom can't measure colour contrast, so I also ran axe in real Chromium against the production build (390x844, same screens). It found two problems, now fixed: the Approve button's white text on green was 4.4:1 (needs 4.5:1), so --approve is now #2a7344 (5.0:1, share image updated to match); and the out-of-swipes and all-caught-up screens had no main heading, so their titles are now h1. After the fixes: no violations on any screen.
+
+## 2026-12-12: T025 Firebase ID token verification for the API Worker
+- worker/verifyIdToken.ts: verifyIdToken checks the RS256 signature against the supplied key set first, then audience (project id), issuer, expiry, issued-at and sign-in time (30 seconds of clock difference allowed) and a 1-128 character user id. It returns the uid, email and email-verified flag, or a reason code; bad input never throws. googleKeys() fetches Google's securetoken keys and caches them for the response's max-age.
+- No new dependency: Web Crypto does the RSA check and is built into Cloudflare Workers, browsers and Node, so jose isn't needed.
+- Tests sign tokens with key pairs generated in the test (no network): valid token, wrong key with a known kid, edited claims, unknown kid, HS256 and alg none, another project, each time check including the 30-second edge, user id length, and malformed input. The key cache is tested with a fake fetch and clock.
+- worker/ is now type-checked (tsconfig include). The test setup file skips browser-only steps when a test runs in plain Node.
+- The rest of the Worker still waits for API.md to be approved.
+
+## 2026-12-12: Decision on leaderboard periods
+- The owner decided: weekly and monthly leaderboards (plus all-time). API.md updated: period=week|month|all, which=current|previous for last period's final results, weeks Monday to Sunday and months by calendar, both in San Diego time, all computed from daily_totals. Retention is still open (recommendation in API.md: 30 days of raw swipes).
+
+## 2026-12-12: Decisions on retention and player profiles
+- Retention: raw swipes are kept 30 days, then deleted once they're in daily_totals; daily totals are kept. Recorded in API.md, which now has no open questions (still no Worker code).
+- Player profiles: the owner wants the "your own dating profile" idea as a profile for the player that buildings react to. Added to GOAL.md and ROADMAP.md (new M4), with tasks T030-T034. Version 1 stays on the device with answers picked from lists, so there's nothing to moderate.
