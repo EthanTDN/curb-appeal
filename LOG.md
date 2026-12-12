@@ -388,3 +388,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - UI: a 'Building of the day' tab on the bottom-left of the card's picture, and a line in its full profile ('First in everyone's deck today.').
 - Tests: the pick (same for any list order, one day each per round, the minimum wait, 0/1/2 buildings, a pinned sample), its place in the deck, App tests, and a real-browser check of the tag's position.
 - Decided: the pick gives no gameplay bonus; it is a shared talking point. A first version reshuffled whole rounds, which let a building come up twice within a few days where two rounds met; the two-halves rule replaced it.
+
+## 2026-12-12: T060 Play inside a sandboxed frame
+- Found by loading the build inside a frame with sandbox='allow-scripts' (how embedded previews run): the game played, but registering the service worker threw an uncaught SecurityError, because in such a frame even reading navigator.serviceWorker throws.
+- src/registerServiceWorker.ts now catches that. Unit tests cover it (and fail without the fix).
+- e2e/sandbox.spec.ts plays intro, deny, undo, full profile, approve and the portfolio tab inside such a frame and fails on any uncaught error. It leaves service workers on in the test browser, since the other checks' 'block' setting hides the real refusal. Checked that it fails without the fix; 12 of 12 runs pass with it.
+- Storage and address changes were already handled: nothing is remembered and the address doesn't follow the open profile, but the game plays.

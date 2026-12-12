@@ -118,3 +118,5 @@
   Done when: the built page carries Open Graph and Twitter-card tags (title, description, a full-address picture and page address taken from `VITE_SITE_URL`, which defaults to https://curb-appeal.buildsd.org), public/og.png is a 1200x630 picture in the game's look drawn by `npm run og`, a browser check confirms the tags and that the picture is served at that size, and DEPLOY.md explains the setting and how to redraw the picture.
 - [x] T059: Arrow-key hints for players on a computer
   Done when: in a wide window with a mouse, the Deny and Approve buttons each show the arrow key that does the same thing, phones and touch tablets never see the hints, the hints are not part of the buttons' accessible names, and a browser check covers both sizes and that the key works.
+- [x] T060: Play inside a sandboxed frame
+  Done when: the game starts and plays in a frame that refuses storage, service workers and address changes (embedded previews work like this) with no uncaught error, there is a unit test for the service-worker registration, and a real-browser check plays a few swipes inside such a frame.
