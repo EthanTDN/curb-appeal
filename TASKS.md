@@ -28,7 +28,7 @@
   Done when: a vibration (where supported) fires on approve/deny, the behaviours work on a phone-sized viewport, and reduced-motion users get no animation (test the reduced-motion path).
 - [x] T014: Photo carousel on the full profile when a building has several photos
   Done when: tapping the left/right half of the photo moves between photos, dots show position, and a component test covers 1 and 3 photos.
-- [ ] T015: Make it an installable PWA with offline support
+- [x] T015: Make it an installable PWA with offline support
   Done when: a service worker caches the app shell, the app loads offline after the first visit, and the manifest passes Lighthouse's installability check (note the result in LOG.md).
 - [ ] T016: Share card: "I matched with ___" image for Discord
   Done when: the match screen has a Share button that uses the Web Share API with a generated PNG of the card (fallback: download the image), and the image generation is unit tested.

@@ -29,3 +29,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
 
 ## 2026-12-12: T014 photo carousel
 - src/components/PhotoCarousel.tsx on the full profile: invisible left/right half buttons (labelled Previous/Next photo, disabled at the ends, no wrap-around), progress bars at the top, and a hidden 'Photo n of m' for screen readers. One photo shows no controls; no photos falls back to the drawn facade. The swipe card still shows only the first photo.
+
+## 2026-12-12: T015 installable PWA, offline
+- public/sw.js (hand-written, no new dependency): on install it caches the page, every file the page and its stylesheet refer to (JS, CSS, fonts) and the icons. Pages are network-first so new deploys show up; everything else is cache-first (built files have hashed names). Registered only in production builds (src/registerServiceWorker.ts); failures are ignored, e.g. in sandboxed previews.
+- PNG icons (192, 512, maskable 512) generated from public/icon.svg; manifest has id, scope, start_url, standalone display.
+- Checked in Chromium: page becomes controlled by the service worker, all files cached, and after going offline a reload still shows the deck with fonts.
+- Lighthouse: version 12 removed its PWA/installability audit, so instead I used Chrome's own check (DevTools protocol Page.getInstallabilityErrors and Page.getAppManifest): no installability errors, no manifest errors.
+- If you change sw.js, bump CACHE in it. Old hashed files stay in the cache after deploys (small); prune them later if it matters.
