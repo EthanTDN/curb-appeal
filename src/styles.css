@@ -373,6 +373,9 @@ p, h1, h2, h3 { margin: 0; }
 .empty-big { font-weight: 900; font-stretch: 62%; font-size: 2.8rem; line-height: 0.95; text-wrap: balance; }
 .empty-text { font-family: var(--serif); font-size: 1.15rem; line-height: 1.45; max-width: 34ch; }
 .empty .btn { align-self: flex-start; }
+/* The building list usually arrives with the page, so only show "Loading" if it's slow. */
+.loading { animation: appear 0.2s 0.5s both; }
+@keyframes appear { from { opacity: 0; } }
 
 /* ---------- Portfolio ---------- */
 .portfolio { display: flex; flex-direction: column; gap: 18px; padding-top: 6px; }

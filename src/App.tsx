@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { firebaseAuthService, firebaseSettings, type AuthService } from './auth/auth'
 import { useAccount } from './auth/useAccount'
-import { buildings as allBuildings } from './data/buildings'
 import type { Building } from './data/schema'
 import { DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, deck, isMatched, seenLeft, streakDoneToday, swipe, type Direction } from './game/game'
 import { isTheirType, matchChance } from './game/fit'
@@ -19,7 +18,7 @@ import { ProfilePage } from './components/ProfilePage'
 import { ProfileSheet } from './components/ProfileSheet'
 
 interface Props {
-  buildings?: Building[]
+  buildings: Building[]
   storage?: KeyValue
   rand?: () => number
   now?: () => Date
@@ -31,7 +30,7 @@ const realNow = () => new Date()
 const settings = firebaseSettings()
 const defaultAuth = settings ? firebaseAuthService(settings) : null
 
-export default function App({ buildings = allBuildings, storage, rand = Math.random, now = realNow, auth = defaultAuth }: Props) {
+export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = defaultAuth }: Props) {
   const kv = useMemo(() => storage ?? browserStorage(), [storage])
   const [state, setState] = useState(() => loadState(kv, now()))
   const [view, setView] = useState<'swipe' | 'portfolio' | 'you'>('swipe')

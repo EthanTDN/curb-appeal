@@ -147,3 +147,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Top bar on narrow phones: the longer wording overflowed at 360px. Below 390px it reads '10 approvals', below 370px the streak reads '365-day', and the Portfolio button uses its icon below 425px (was 410px). The hidden words stay for screen readers. Swept every width from 320 to 430px with a 365-day streak and 48 matches: no overflow.
 - Docs: README, GOAL, ROADMAP and API.md use the new limits (the server cap becomes 40 events a day, at most 10 approvals). API.md's Ranking section notes that a denial now often means 'not a top pick today', not dislike. T026 and T027 are reworded to match.
 - Tests: limits, both ways the day ends, deck order, old saves, merge caps, the counter, both end-of-day screens, and axe on the new screens. Real-browser axe with contrast checks is clean on 10 screens at 390px and 340px.
+
+## 2026-12-12: T036 Ship the building list as its own file
+- buildings.json is no longer baked into the main script. src/data/buildings.ts imports it with ?url, so the build gives it its own hashed file (assets/buildings-<hash>.json), and loadBuildings() fetches it at start.
+- vite.config.ts has a small plugin (preload-buildings) that adds a preload link for that file to index.html. It downloads alongside the script, and the service worker, which caches whatever index.html refers to, keeps it for offline. The build fails if the file wasn't given its own file.
+- src/components/BuildingsLoader.tsx fetches the list, shows 'Loading buildings' only if that takes more than half a second, and shows 'Couldn't load the buildings' with a Try again button if it fails. main.tsx wraps App in it. App's buildings prop is now required.
+- Why: at about 900 bytes a building, 200 buildings would add about 175 KB to a main script that was at 89 KB gzipped of T028's 100 KB budget. The main script is now 87 KB gzipped and no longer grows with the building list.
+- Tests: the loader's loading, failed and retry states; loadBuildings on good, failed and malformed responses.

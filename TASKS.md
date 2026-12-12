@@ -70,3 +70,13 @@
   Done when: the You page has a Share button that makes a profile card image (avatar, name, prompt answers, what they're looking for) using the same share code as matches (Web Share API, download fallback), with the layout unit tested like the match card.
 - [x] T035: Daily limit on approvals instead of swipes
   Done when: players get 10 approvals a day and denying is free, at most 40 buildings are shown a day, the day ends when either runs out (unused approvals don't carry over), buildings a player hasn't seen come before ones they denied, old saved progress still loads, the top bar, deck, end-of-day screens and intro say so, the sync merge and API.md use the new caps, and all of it is tested.
+- [x] T036: Ship the building list as its own file
+  Done when: buildings.json is no longer baked into the main script: the build gives it its own hashed file, index.html preloads it, the app fetches it at start with a loading state and a retry if it fails, it is in the offline cache after the first visit, and tests cover the loader.
+- [ ] T037: Permanent building ids
+  Done when: src/data/building-ids.json lists every id that has ever shipped as active or retired, `npm run check-data` fails on an unregistered, renamed, deleted or reused id (`-- --register` adds new ones), the rules are a tested pure function, the app ignores saved matches with retired buildings, and IMPORTING.md explains adding and removing buildings.
+- [ ] T038: Real-browser checks in the repo
+  Done when: `npm run e2e` runs Playwright against the production build and checks that no screen scrolls sideways at phone widths (including every width from 320 to 430px for the top bar), an axe accessibility run with colour contrast on every main screen, a play-through that survives a reload, and that the game loads offline after the first visit.
+- [ ] T039: Run the checks on every pull request
+  Done when: a GitHub Actions workflow runs check-data, the unit tests, the build and the browser checks on every pull request and on main, and AGENTS.md says the pull request must be green.
+- [ ] T040: Clear out old cached files after an update
+  Done when: after the service worker caches a new version of the page, it deletes cached files under assets/ that the new page no longer refers to (each deploy currently leaves the old script and building list in the phone's cache), a browser check covers it, and offline still works.
