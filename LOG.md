@@ -99,3 +99,7 @@ Agents append an entry after each session: date, task, what was done, notes for 
 
 ## 2026-12-12: Decision on leaderboard periods
 - The owner decided: weekly and monthly leaderboards (plus all-time). API.md updated: period=week|month|all, which=current|previous for last period's final results, weeks Monday to Sunday and months by calendar, both in San Diego time, all computed from daily_totals. Retention is still open (recommendation in API.md: 30 days of raw swipes).
+
+## 2026-12-12: Decisions on retention and player profiles
+- Retention: raw swipes are kept 30 days, then deleted once they're in daily_totals; daily totals are kept. Recorded in API.md, which now has no open questions (still no Worker code).
+- Player profiles: the owner wants the "your own dating profile" idea as a profile for the player that buildings react to. Added to GOAL.md and ROADMAP.md (new M4), with tasks T030-T034. Version 1 stays on the device with answers picked from lists, so there's nothing to moderate.

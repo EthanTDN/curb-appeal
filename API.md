@@ -1,7 +1,7 @@
 # Swipe tallies and leaderboards: API design
 
-**Status: proposal, partly approved. No code yet.** Decided so far: no public "most denied"
-board, and weekly plus monthly leaderboards (see Decisions). Retention is still open.
+**Status: all open questions answered (2026-12-12). No code yet.** See Decisions: no public
+"most denied" board, weekly and monthly leaderboards, 30 days of raw swipes.
 
 ## Goal
 
@@ -93,7 +93,7 @@ CREATE TABLE swipes (
   PRIMARY KEY (device_hash, building_id, day)
 );
 
-CREATE TABLE daily_totals (   -- rolled up nightly and kept; raw swipes are deleted after the retention period
+CREATE TABLE daily_totals (   -- rolled up nightly and kept; raw swipes are deleted after 30 days
   day TEXT NOT NULL, building_id TEXT NOT NULL,
   approvals INTEGER NOT NULL, denials INTEGER NOT NULL, matches INTEGER NOT NULL,
   PRIMARY KEY (day, building_id)
@@ -176,11 +176,15 @@ affect buildsd.org.
 2. **Weekly and monthly leaderboards** (decided 2026-12-12), plus all-time. The leaderboards page
    gets Week / Month / All time tabs.
 
+3. **Raw swipes are kept for 30 days** (decided 2026-12-12), then a nightly job deletes them
+   once they're in `daily_totals`. They're only needed to enforce today's limit, skip duplicates,
+   and rebuild the totals if a bug is found. Daily totals cover every leaderboard and the team view,
+   and are kept. Unlike dating apps, which keep each person's swipes for as long as the account
+   exists, nothing here builds a history of what one person liked.
+
 ## Open questions for you
 
-1. **Retention:** how long to keep raw swipes before only the daily totals remain? Recommendation:
-   30 days. Raw swipes are only needed to enforce today's limit, skip duplicates, and rebuild the
-   totals if a bug is found. Daily totals cover every leaderboard and the team view, and are kept.
+None right now.
 
 ## Later: chatting with matches
 

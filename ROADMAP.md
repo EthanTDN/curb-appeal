@@ -17,6 +17,13 @@
 - [x] Optional sign-in with a BuildSD account
 - [ ] Portfolio sync across devices for signed-in players
 
-## M4: Stretch
+## M4: Your dating profile
+- [ ] Profile data and rules: name, avatar, prompt answers, "looking for" (T030)
+- [ ] Profile editor page (T031)
+- [ ] Buildings that are your type are more likely to approve you back (T032)
+- [ ] Buildings react to your profile when you match (T033)
+- [ ] Share your profile as an image (T034)
+
+## M5: Stretch
 - [ ] Pre-written in-character chat with matches
 - [ ] Reader-suggested buildings

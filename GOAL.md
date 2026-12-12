@@ -21,6 +21,10 @@ so a link in Discord is all anyone needs.
 - Public leaderboards: most-liked buildings, neighborhoods and building types, tallied
   anonymously across all players. Fun to share, and it shows BuildSD what readers want to hear about.
 - Share cards: "I matched with [building]!" images for Discord and socials.
+- Your own dating profile: players make a profile (name, a drawn avatar, prompt answers and what
+  they're looking for in a building) that the buildings react to. Buildings that are your type are a
+  bit more likely to approve you back. Kept on the device, with answers picked from lists, so there's
+  nothing to moderate.
 
 ## Later / stretch
 - Chat with your matches: silly in-character messages. Start with lines pre-written at build
@@ -28,6 +32,7 @@ so a link in Discord is all anyone needs.
   can't power a public app), so it comes last.
 - More buildings from public data (e.g. city permit data), plus readers suggesting buildings.
 - Sync your portfolio across devices for players signed in with their BuildSD account.
+- Profiles other players can see, with free-text answers, behind BuildSD sign-in and moderation.
 
 ## Not in scope (for now)
 - Accounts of our own. Players can optionally sign in with their existing BuildSD account
