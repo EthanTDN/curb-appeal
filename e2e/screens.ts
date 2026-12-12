@@ -142,6 +142,16 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: 'portfolio, choosing among many neighborhoods',
+    go: async (page) => {
+      // All ten sample buildings matched: ten neighborhoods, two more than fit the row.
+      await open(page, { progress: progress({ matches: matchesWith(BUILDING_IDS) }) })
+      await tab(page, 'Portfolio').click()
+      await page.getByRole('group', { name: 'Filter by neighborhood' }).getByRole('button', { name: /^More/ }).click()
+      await expect(page.getByRole('dialog', { name: 'Choose a neighborhood' })).toBeVisible()
+    },
+  },
+  {
     name: 'you, before making a profile',
     go: async (page) => {
       await mockSignIn(page)

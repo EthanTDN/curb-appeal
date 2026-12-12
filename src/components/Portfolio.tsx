@@ -2,8 +2,9 @@ import { useState } from 'react'
 import type { Building, Rarity } from '../data/schema'
 import { LAND_USE_LABEL, RARITY_LABEL } from '../data/schema'
 import type { GameState } from '../game/game'
-import { inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats, rarestFirst } from '../game/portfolio'
+import { filterChips, inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats, rarestFirst } from '../game/portfolio'
 import { BuildingArt } from './BuildingArt'
+import { Dialog } from './Dialog'
 
 const ORDER: Rarity[] = ['landmark', 'rare', 'uncommon', 'common']
 
@@ -21,11 +22,18 @@ export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true,
   onBack: () => void
 }) {
   const [picked, setPicked] = useState<string | null>(null)
+  const [choosing, setChoosing] = useState(false)
   const matched = matchedBuildings(state, buildings)
   const hoods = neighborhoodCounts(matched)
   // Forget a filter whose neighborhood is no longer in the portfolio (e.g. after a reset).
   const hood = picked !== null && hoods.some((h) => h.name === picked) ? picked : null
   const shown = rarestFirst(inNeighborhood(matched, hood))
+  // With many neighborhoods the row keeps the biggest, and "More" opens the full list.
+  const chips = filterChips(hoods, hood)
+  const choose = (name: string | null) => {
+    setPicked(name)
+    setChoosing(false)
+  }
   const stats = portfolioStats(shown, inNeighborhood(buildings, hood))
 
   return (
@@ -55,12 +63,44 @@ export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true,
               <button type="button" className="chip" aria-pressed={hood === null} onClick={() => setPicked(null)}>
                 All <span>{matched.length}</span>
               </button>
-              {hoods.map((h) => (
+              {chips.row.map((h) => (
                 <button key={h.name} type="button" className="chip" aria-pressed={hood === h.name} onClick={() => setPicked(h.name)}>
                   {h.name} <span>{h.count}</span>
                 </button>
               ))}
+              {chips.more > 0 && (
+                <button type="button" className="chip chip-more" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+                  More <span>{chips.more}</span>
+                </button>
+              )}
             </div>
+          )}
+
+          {choosing && (
+            <Dialog label="Choose a neighborhood" onClose={() => setChoosing(false)} className="sheet">
+              <div className="sheet-body">
+                <div className="account-head">
+                  <h2 className="sheet-title">Neighborhoods</h2>
+                  <button type="button" className="close close-inline" onClick={() => setChoosing(false)} aria-label="Close">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </div>
+                <ul className="hood-list">
+                  <li>
+                    <button type="button" className="hood-pick" aria-pressed={hood === null} onClick={() => choose(null)}>
+                      All neighborhoods <span>{matched.length}</span>
+                    </button>
+                  </li>
+                  {[...hoods].sort((a, b) => a.name.localeCompare(b.name)).map((h) => (
+                    <li key={h.name}>
+                      <button type="button" className="hood-pick" aria-pressed={hood === h.name} onClick={() => choose(h.name)}>
+                        {h.name} <span>{h.count}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Dialog>
           )}
 
           <section className="stats" aria-label={hood ? `Stats for ${hood}` : 'Portfolio stats'}>

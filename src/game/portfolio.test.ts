@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
 import { newState } from './game'
-import { inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats, rarestFirst } from './portfolio'
+import { CHIPS_IN_ROW, filterChips, inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats, rarestFirst } from './portfolio'
 
 const all = raw as Building[]
 const b = (id: string, over: Partial<Building>): Building => ({ ...all[0], id, ...over })
@@ -80,5 +80,34 @@ describe('neighborhood filter', () => {
     expect(s.rarity.rare).toEqual({ have: 1, total: 1 })
     expect(s.rarity.uncommon).toEqual({ have: 0, total: 1 })
     expect(s.rarity.common).toEqual({ have: 0, total: 0 })
+  })
+})
+
+describe('which neighborhoods get a chip in the filter row', () => {
+  // Most matches first, as neighborhoodCounts gives them.
+  const hoods = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `Hood ${String(i + 1).padStart(2, '0')}`, count: n - i }))
+  const names = (list: { name: string }[]) => list.map((h) => h.name)
+
+  it('gives every neighborhood a chip while they fit', () => {
+    expect(filterChips(hoods(CHIPS_IN_ROW), null)).toEqual({ row: hoods(CHIPS_IN_ROW), more: 0 })
+    expect(filterChips([], null)).toEqual({ row: [], more: 0 })
+  })
+
+  it('keeps the ones with the most matches and counts the rest, leaving room for "More"', () => {
+    const { row, more } = filterChips(hoods(30), null)
+    expect(names(row)).toEqual(names(hoods(30).slice(0, CHIPS_IN_ROW - 1)))
+    expect(more).toBe(30 - (CHIPS_IN_ROW - 1))
+  })
+
+  it('always shows the chosen neighborhood, in the last place if it would be behind "More"', () => {
+    const { row, more } = filterChips(hoods(30), 'Hood 22')
+    expect(names(row)).toEqual([...names(hoods(30).slice(0, CHIPS_IN_ROW - 2)), 'Hood 22'])
+    expect(more).toBe(30 - (CHIPS_IN_ROW - 1))
+  })
+
+  it('leaves the row alone when the chosen one already has a chip, or is not a neighborhood at all', () => {
+    const plain = filterChips(hoods(30), null)
+    expect(filterChips(hoods(30), 'Hood 03')).toEqual(plain)
+    expect(filterChips(hoods(30), 'Nowhere')).toEqual(plain)
   })
 })

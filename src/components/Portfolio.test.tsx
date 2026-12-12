@@ -88,3 +88,64 @@ describe('neighborhood filter', () => {
     expect(screen.queryByRole('group', { name: 'Filter by neighborhood' })).not.toBeInTheDocument()
   })
 })
+
+describe('finding a neighborhood among many', () => {
+  // 30 neighborhoods: 'Hood 01' has the most matches (3), 'Hood 02' has 2, the rest one each.
+  const hood = (i: number) => `Hood ${String(i).padStart(2, '0')}`
+  const many = [
+    ...Array.from({ length: 30 }, (_, i) => b(`m${i + 1}`, { neighborhood: hood(i + 1) })),
+    b('x1', { neighborhood: hood(1) }),
+    b('x2', { neighborhood: hood(1) }),
+    b('x3', { neighborhood: hood(2) }),
+  ]
+  function showMany() {
+    const state = { ...newState(new Date('2026-12-12T09:00:00')), matches: many.map((x) => ({ id: x.id, at: '2026-12-01T00:00:00Z' })) }
+    render(<Portfolio state={state} buildings={many} onOpen={() => {}} onBack={() => {}} />)
+    return userEvent.setup()
+  }
+  const row = () => within(screen.getByRole('group', { name: 'Filter by neighborhood' })).getAllByRole('button').map((x) => x.textContent)
+
+  it('keeps the row short: the biggest neighborhoods, then "More" with how many are behind it', () => {
+    showMany()
+    expect(row()).toEqual(['All 33', 'Hood 01 3', 'Hood 02 2', 'Hood 03 1', 'Hood 04 1', 'Hood 05 1', 'Hood 06 1', 'Hood 07 1', 'More 23'])
+  })
+
+  it('lists every neighborhood A to Z behind "More", and picking one filters like a chip', async () => {
+    const user = showMany()
+    await user.click(screen.getByRole('button', { name: 'More 23' }))
+    const sheet = screen.getByRole('dialog', { name: 'Choose a neighborhood' })
+    const picks = within(sheet).getAllByRole('button').filter((x) => x.classList.contains('hood-pick')).map((x) => x.textContent)
+    expect(picks).toEqual(['All neighborhoods 33', 'Hood 01 3', 'Hood 02 2', ...Array.from({ length: 28 }, (_, i) => `${hood(i + 3)} 1`)])
+    expect(within(sheet).getByRole('button', { name: 'All neighborhoods 33' })).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(within(sheet).getByRole('button', { name: 'Hood 22 1' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Your matches in Hood 22' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Stats for Hood 22' })).toBeInTheDocument()
+    expect(document.querySelectorAll('.tile')).toHaveLength(1)
+    // The row now shows it as chosen, in the last place before "More".
+    expect(row()).toEqual(['All 33', 'Hood 01 3', 'Hood 02 2', 'Hood 03 1', 'Hood 04 1', 'Hood 05 1', 'Hood 06 1', 'Hood 22 1', 'More 23'])
+    expect(screen.getByRole('button', { name: 'Hood 22 1' })).toHaveAttribute('aria-pressed', 'true')
+
+    // And back to everything from the sheet.
+    await user.click(screen.getByRole('button', { name: 'More 23' }))
+    await user.click(screen.getByRole('button', { name: 'All neighborhoods 33' }))
+    expect(document.querySelectorAll('.tile')).toHaveLength(33)
+  })
+
+  it('closes without changing anything on Escape or the Close button', async () => {
+    const user = showMany()
+    await user.click(screen.getByRole('button', { name: 'More 23' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'More 23' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(document.querySelectorAll('.tile')).toHaveLength(33)
+  })
+
+  it('has no "More" while every neighborhood fits the row', () => {
+    show(['a', 'c', 'd'])
+    expect(screen.queryByRole('button', { name: /^More/ })).not.toBeInTheDocument()
+  })
+})

@@ -148,7 +148,7 @@
   Done when: on the day a streak reaches 7, 30, 100 or 365 days, the end-of-day streak line says so (for example "7 days in a row. A full week.") and the 'success' sound plays once when that screen first shows; on every other day the line reads as it does now; which days are milestones and the line for each is a tested function in src/game; nothing new is saved.
 - [ ] T074: Mark today's matches in the portfolio
   Done when: the tile of a building matched today wears a "New" tag (top left, opposite the rarity tag) until the day rolls over, and the order stays rarest first; the rule is a tested function with a fixed clock, and a portfolio screen in e2e/screens.ts shows one.
-- [ ] T075: Find a neighborhood among many
+- [x] T075: Find a neighborhood among many
   Done when: with more than 8 neighborhoods in the portfolio's filter, the row shows "All", the 7 with the most matches, and a "More" chip that opens the full list (alphabetical, with counts) in a sheet built on src/components/Dialog.tsx; picking one there filters the grid and the stats exactly as a chip does and the row then shows it as chosen; with 8 or fewer the row is as it is now; tests with 30 neighborhoods, and the sheet is in e2e/screens.ts.
 - [ ] T076: Show the player's own matches on the leaderboards
   Done when: on the Leaderboards page a building in the player's portfolio wears a small "In your portfolio" mark (words for screen readers, not colour alone); it is worked out on the device from saved progress and nothing more is sent to the API; tests cover a matched and an unmatched row, and the leaderboards screen in e2e/screens.ts shows one.

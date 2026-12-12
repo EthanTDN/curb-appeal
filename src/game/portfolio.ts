@@ -34,6 +34,23 @@ export function neighborhoodCounts(matched: readonly Building[]): { name: string
   return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
 
+/** How many neighborhood chips fit the filter row before the rest move behind "More". */
+export const CHIPS_IN_ROW = 8
+
+/**
+ * Which neighborhoods get a chip in the filter row. Up to CHIPS_IN_ROW all do. Past that the row
+ * shows the ones with the most matches, one fewer than the limit to leave room for "More", and
+ * `more` counts the rest. The chosen neighborhood always has a chip, taking the last place if it
+ * wouldn't otherwise.
+ */
+export function filterChips<H extends { name: string }>(hoods: readonly H[], picked: string | null, limit = CHIPS_IN_ROW): { row: H[]; more: number } {
+  if (hoods.length <= limit) return { row: [...hoods], more: 0 }
+  const row = hoods.slice(0, limit - 1)
+  const chosen = picked === null ? undefined : hoods.find((h) => h.name === picked)
+  if (chosen && !row.includes(chosen)) row[row.length - 1] = chosen
+  return { row, more: hoods.length - row.length }
+}
+
 /** The order the portfolio shows them in: rarest first, and within a rarity the newest match first. */
 export function rarestFirst(matched: readonly Building[]): Building[] {
   const rank = (b: Building) => RARITIES.length - RARITIES.indexOf(b.rarity)

@@ -748,6 +748,26 @@ p, h1, h2, h3 { margin: 0; }
 .chip span { color: var(--ink-soft); font-weight: 600; margin-left: 2px; }
 .chip[aria-pressed='true'] { background: var(--ink); color: var(--card); }
 .chip[aria-pressed='true'] span { color: var(--tan); }
+/* Every neighborhood, A to Z, in the sheet that "More" opens. */
+.hood-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.hood-pick {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--white);
+  font-weight: 600;
+  font-size: 1.02rem;
+  text-align: left;
+}
+.hood-pick span { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.hood-pick[aria-pressed='true'] { background: var(--ink); color: var(--card); }
+.hood-pick[aria-pressed='true'] span { color: var(--tan); }
 .stats { background: var(--card); border: 2px solid var(--ink); border-radius: 12px; padding: 12px 12px 10px; }
 .stats-rarity { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; }
 .stats-rarity > div { display: flex; flex-direction: column-reverse; align-items: flex-start; }

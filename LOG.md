@@ -508,3 +508,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Only short, wide touch screens are asked: not tablets, not a short window on a computer, and not an upright phone with
   its keyboard up (never 560px wide). Two browser checks.
 - Not built: a real sideways layout. The installed app is already locked upright by its manifest.
+
+## 2026-12-12: T075 Find a neighborhood among many
+- With more than 8 neighborhoods the filter row shows All, the 7 with the most matches, and a 'More' chip counting the
+  rest. 'More' opens a sheet listing every neighborhood A to Z with its count; picking one filters the grid and the stats
+  as a chip does, and the row then shows it as chosen in the last place. With 8 or fewer the row is unchanged.
+- The rule is filterChips in src/game/portfolio.ts. Tests with 30 neighborhoods; the sheet is in e2e/screens.ts (the ten
+  sample buildings are in ten neighborhoods). Seen at 320 and 390px.
