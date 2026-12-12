@@ -49,6 +49,12 @@ export function gameLink(pageUrl: string): string {
   return url.href
 }
 
+/** An address as people write it: "curb-appeal.buildsd.org", no https:// or closing slash. */
+export function displayAddress(link: string): string {
+  const url = new URL(link)
+  return `${url.host}${url.pathname}`.replace(/\/+$/, '')
+}
+
 /** The page's address, read and rewritten without loading anything. */
 export interface Address {
   href(): string

@@ -269,7 +269,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   const goLeaderboards = leaderboards ? () => go('leaderboards') : undefined
   // For the end-of-day screens.
   // The streak line promises tomorrow, so it only shows once today's swipe has kept the streak.
-  const today = { summary: daySummary(state, now()), buildings, streak: streakSafe ? streak : 0, onOpen: setProfile }
+  const today = { summary: daySummary(state, now()), buildings, streak: streakSafe ? streak : 0, onOpen: setProfile, link: gameLink(address.href()) }
   const signedOut = account.state.status !== 'off' && account.state.status !== 'signed-in'
   // The team page is reached from the You page, so that tab stays lit while it shows.
   const tab: Tab = view === 'team' ? 'you' : view

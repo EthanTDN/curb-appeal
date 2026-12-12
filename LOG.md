@@ -659,3 +659,16 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Days played isn't kept anywhere, so it is left out (TASKS.md reworded).
 - New browser-check screen "you, with your numbers" uses the largest numbers a long-time player
   could have (10,950 denials, a 365-day record); it fits at 260px.
+
+## 2026-12-12: T095 Share a streak milestone
+- On the day a streak reaches 7, 30, 100 or 365 days, the end-of-day screen has a Share button
+  beside the milestone line (it moves under the line on narrow screens or with large text).
+- The image (src/share/streakCard.ts, tested layout) is a flame on BuildSD's orange, the day count,
+  "days in a row", the milestone's words ("A whole month."), the game's name and its address
+  (displayAddress in src/share/link.ts). Nothing else about the player.
+- shareStreak() in src/share/share.ts shares it like the match image: the phone's share sheet, or a
+  download on a computer; the text is "30 days in a row on Curb Appeal: a whole month." with the
+  game's link. The drawing code loads only when someone shares.
+- Checks: layout unit tests, component tests for the button (milestone vs ordinary day, failure
+  message), the milestone screen in e2e/screens.ts shows the button, and a browser check that a
+  real 1080x1350 PNG is made.

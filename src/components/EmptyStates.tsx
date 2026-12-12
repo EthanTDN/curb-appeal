@@ -4,6 +4,9 @@ import { DAILY_SEEN, formatCountdown, msUntilReset, streakMilestone, type DayEnd
 import { UndoIcon, UndoKeycap, useUndoKey, type SecondThoughts } from './Deck'
 import { BuildingArt } from './BuildingArt'
 import { InstallTip, type InstallOffer } from './InstallHint'
+import { displayAddress } from '../share/link'
+import { OUTCOME_MESSAGE, shareStreak, type ShareOutcome } from '../share/share'
+import { useSound } from '../sound/SoundContext'
 
 type InstallTipProps = InstallOffer & { onHide: () => void }
 
@@ -17,10 +20,40 @@ interface TodayProps {
   /** The streak including today, or 0 when there is none or today hasn't counted towards it yet. */
   streak: number
   onOpen: (b: Building) => void
+  /** The game's address, passed on with a shared streak milestone. */
+  link?: string
+  /** How a streak milestone is shared; tests stand in their own. */
+  share?: typeof shareStreak
+}
+
+/** "Share" beside a streak milestone: an image of the day count and the milestone's words. */
+function ShareMilestone({ days, words, link, share }: { days: number; words: string; link?: string; share: typeof shareStreak }) {
+  const [busy, setBusy] = useState(false)
+  const [outcome, setOutcome] = useState<ShareOutcome | null>(null)
+  const sound = useSound()
+  const onShare = async () => {
+    setBusy(true)
+    const address = link ? displayAddress(link) : ''
+    // The code that draws the image loads when someone first shares, not with the game.
+    const result = await share(days, words, () => import('../share/streakCard').then((m) => m.makeStreakImage({ days, words, address })), link)
+    setOutcome(result)
+    setBusy(false)
+    if (result === 'failed') sound.play('error')
+    else if (result !== 'cancelled') sound.play('success')
+  }
+  return (
+    <>
+      <button type="button" className="btn btn-small streak-share" onClick={onShare} disabled={busy} aria-label={busy ? undefined : `Share your ${days}-day streak`}>
+        {busy ? 'Making image…' : 'Share'}
+      </button>
+      <p className="share-status" role="status">{outcome ? OUTCOME_MESSAGE[outcome] : ''}</p>
+    </>
+  )
 }
 
 /** Today's numbers, the buildings matched today, and the streak. */
-function Today({ summary, buildings, streak, onOpen }: TodayProps) {
+function Today({ summary, buildings, streak, onOpen, link, share = shareStreak }: TodayProps) {
+  const milestone = streakMilestone(streak)
   const matched = summary.matched.flatMap((id) => buildings.find((b) => b.id === id) ?? [])
   const more = matched.length - MATCHES_SHOWN
   return (
@@ -46,13 +79,14 @@ function Today({ summary, buildings, streak, onOpen }: TodayProps) {
         )}
       </section>
       {streak > 0 && (
-        <p className="day-streak">
+        <div className={`day-streak${milestone ? ' is-milestone' : ''}`}>
           <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 .8c.4 2.3 2 3.4 3.2 5A4.6 4.6 0 0 1 6 13.2a4.6 4.6 0 0 1-3.2-7.9c.2 1.3.8 2 1.6 2.4C4 5.5 4.6 2.6 6 .8Z" /></svg>
-          <span>
-            <strong>{streakMilestone(streak) ? `${streak} days in a row: ${streakMilestone(streak)}.` : `${streak}-day streak.`}</strong>
+          <p className="day-streak-text">
+            <strong>{milestone ? `${streak} days in a row: ${milestone}.` : `${streak}-day streak.`}</strong>
             {' '}Swipe tomorrow to make it {streak + 1}.
-          </span>
-        </p>
+          </p>
+          {milestone && <ShareMilestone days={streak} words={milestone} link={link} share={share} />}
+        </div>
       )}
     </>
   )

@@ -111,6 +111,16 @@ export function shareTop(b: Building, heading: string, makeImage: () => Promise<
   return shareImage({ fileName: `curb-appeal-top-${b.id}.png`, text: `${heading} on Curb Appeal: ${b.name}${link ? `\n${link}` : ''}` }, makeImage)
 }
 
+/** "30 days in a row on Curb Appeal: a whole month.", with the game's address. */
+export function streakShareText(days: number, words: string, link?: string): string {
+  return `${days} days in a row on Curb Appeal: ${words}.${link ? `\n${link}` : ''}`
+}
+
+/** A streak milestone. Only the day count and the milestone's words: nothing else about the player. */
+export function shareStreak(days: number, words: string, makeImage: () => Promise<Blob>, link?: string): Promise<ShareOutcome> {
+  return shareImage({ fileName: `curb-appeal-streak-${days}.png`, text: streakShareText(days, words, link) }, makeImage)
+}
+
 export const PROFILE_FILE_NAME = 'curb-appeal-profile.png'
 export const PROFILE_SHARE_TEXT = 'My dating profile on Curb Appeal. Which San Diego buildings would swipe right?'
 

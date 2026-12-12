@@ -278,6 +278,7 @@ export const SCREENS: Screen[] = [
       })
       await expect(page.getByText('7 days in a row: a full week.')).toBeVisible()
       await expect(page.getByText('Swipe tomorrow to make it 8.')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Share your 7-day streak' })).toBeVisible()
     },
   },
   {

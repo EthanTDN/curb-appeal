@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { browserAddress, buildingLink, gameLink, linkedBuildingId, sharePageLink, withBuilding } from './link'
+import { browserAddress, buildingLink, displayAddress, gameLink, linkedBuildingId, sharePageLink, withBuilding } from './link'
 
 const site = 'https://curb-appeal.buildsd.org/'
 
@@ -63,5 +63,13 @@ describe('browserAddress', () => {
     expect(linkedBuildingId(browserAddress.href())).toBe('lorem-lofts')
     browserAddress.replace(before)
     expect(browserAddress.href()).toBe(before)
+  })
+})
+
+describe('displayAddress', () => {
+  it('writes an address the way people do', () => {
+    expect(displayAddress('https://curb-appeal.buildsd.org/')).toBe('curb-appeal.buildsd.org')
+    expect(displayAddress('https://buildsd.org/curb-appeal/')).toBe('buildsd.org/curb-appeal')
+    expect(displayAddress('http://localhost:4173/')).toBe('localhost:4173')
   })
 })

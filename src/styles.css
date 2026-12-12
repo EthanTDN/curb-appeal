@@ -581,7 +581,13 @@ p, h1, h2, h3 { margin: 0; }
 .day-match:active { transform: translateY(3px); box-shadow: none; }
 .day-match svg, .day-match img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .day-more { font-weight: 700; color: var(--ink-soft); padding-left: 2px; }
-.day-streak { display: flex; align-items: center; gap: 8px; font-size: 1.04rem; line-height: 1.3; }
+.day-streak { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 1.04rem; line-height: 1.3; }
+.day-streak-text { flex: 1 1 0; min-width: 0; }
+/* On a milestone day the line gets a Share button: beside it where there's room, under it where there isn't. */
+.day-streak.is-milestone .day-streak-text { flex-basis: 11em; }
+.day-streak .streak-share { flex: none; margin-left: auto; }
+/* Kept in place while empty, so it is announced when it fills in; it adds no space until then. */
+.day-streak .share-status { flex-basis: 100%; min-height: 0; margin-top: -8px; text-align: right; }
 .day-streak svg { flex: none; width: 16px; height: 19px; fill: var(--flame); stroke: var(--ink); stroke-width: 0.9; }
 /* The building list usually arrives with the page, so only show "Loading" if it's slow. */
 .loading { animation: appear 0.2s 0.5s both; }

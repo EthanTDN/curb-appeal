@@ -505,6 +505,19 @@ test("sharing the leaderboard's top building makes a real image", async ({ page 
   await expect(page.getByText('Image saved. Post it in Discord!')).toBeVisible()
 })
 
+test('sharing a streak milestone makes a real image', async ({ page }) => {
+  await open(page, {
+    progress: progress({ swipesToday: 10, seenToday: BUILDING_IDS.slice(0, 10), approvedToday: BUILDING_IDS.slice(0, 10), totals: { approved: 10, denied: 0 }, streak: { count: 30, lastDay: TODAY } }),
+  })
+  await expect(page.getByText('30 days in a row: a whole month.')).toBeVisible()
+  const share = page.getByRole('button', { name: 'Share your 30-day streak' })
+  const [download] = await Promise.all([page.waitForEvent('download'), share.click()])
+  expect(download.suggestedFilename()).toBe('curb-appeal-streak-30.png')
+  const png = readFileSync(await download.path())
+  expect(png.subarray(1, 4).toString()).toBe('PNG')
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350])
+  await expect(page.getByText('Image saved. Post it in Discord!')).toBeVisible()
+})
 
 test("a photo that can't be loaded gives way to the next photo, or to the illustration", async ({ page }) => {
   // Matched buildings leave the deck, so Sample Point (photos, first in the deck today) stays unmatched.

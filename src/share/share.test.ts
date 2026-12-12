@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LAND_USE_COLOR } from '../theme'
 import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
-import { GAME_SHARE_TEXT, PROFILE_FILE_NAME, PROFILE_SHARE_TEXT, fileName, shareGame, shareLink, shareMatch, shareProfile, shareText, shareTop } from './share'
+import { GAME_SHARE_TEXT, PROFILE_FILE_NAME, PROFILE_SHARE_TEXT, fileName, shareGame, shareLink, shareMatch, shareProfile, shareStreak, shareText, shareTop, streakShareText } from './share'
 import { SHARE_H, SHARE_W, drawShareCard, shareCardLayout, wrapText, type Op } from './shareCard'
 
 const b = raw[0] as Building
@@ -96,6 +96,16 @@ describe('shareMatch', () => {
     const data = share.mock.calls[0][0]
     expect(data.text).toBe(`This week's most approved on Curb Appeal: ${b.name}\n${link}`)
     expect(data.files[0].name).toBe(`curb-appeal-top-${b.id}.png`)
+  })
+
+  it('shares a streak milestone with the day count, its words and the game, nothing more', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { canShare: () => true, share })
+    expect(await shareStreak(30, 'a whole month', png, 'https://curb-appeal.buildsd.org/')).toBe('shared')
+    const data = share.mock.calls[0][0]
+    expect(data.text).toBe('30 days in a row on Curb Appeal: a whole month.\nhttps://curb-appeal.buildsd.org/')
+    expect(data.files[0].name).toBe('curb-appeal-streak-30.png')
+    expect(streakShareText(7, 'a full week')).toBe('7 days in a row on Curb Appeal: a full week.')
   })
 
   it('shares a profile with its own file name and text', async () => {
