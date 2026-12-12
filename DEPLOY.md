@@ -32,6 +32,10 @@ the site later would empty their portfolio.
    For BuildSD sign-in, also add the four `VITE_FIREBASE_*` variables from ACCOUNTS.md (for
    Production and Preview). Without them the site works and simply hides sign-in.
 
+   If the game will live anywhere other than `https://curb-appeal.buildsd.org`, also set
+   `VITE_SITE_URL` to its full address. The link preview (the title, description and picture
+   Discord shows when someone posts the link) needs it; see "Link preview" below.
+
 4. Save and deploy. The site goes live at `https://<project-name>.pages.dev`.
 
 After that:
@@ -152,3 +156,17 @@ repo, an S3 bucket, ...). Serve `sw.js` and `index.html` with `Cache-Control: no
 - Sign in on a phone and a laptop with the same BuildSD account and check a match made on one
   shows up on the other. This has only been tested with a stand-in for Firebase (API.md, "How it
   was checked").
+
+## Link preview
+
+When someone posts the game's link in Discord, iMessage or Slack, those apps show a card with
+a title, a description and a picture. The page's `og:` tags provide them (added at build time
+by `linkPreview` in vite.config.ts), and the picture is `public/og.png`.
+
+- The tags must carry full web addresses, so they use `VITE_SITE_URL`, which defaults to
+  `https://curb-appeal.buildsd.org`. A preview deploy on a `pages.dev` address still points
+  its picture at the main address, which is fine once the main site is live.
+- To change the picture, edit `scripts/make-og.mjs` and run `npm run og`. Commit the new PNG.
+- Discord keeps a link's preview for a while. After changing the picture, post the link with
+  `?v=2` on the end to see the new one.
+

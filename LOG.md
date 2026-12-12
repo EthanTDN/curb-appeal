@@ -325,3 +325,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - e2e/screens.ts: a day that ends with seven matches and a 128-day streak.
 - Found while running the checks: on a 320px screen the deck was 17px too wide until the web fonts loaded (the fallback fonts are wider), and a card flying off the side made the page briefly wider. The page now clips sideways overflow, the stamps scale with the screen, and the three action buttons tighten up under 340px. The layout check waits for fonts, looks for anything drawn past the screen's edges, and has a case with the fonts blocked.
 - A check on sending swipes read the saved batch a moment too early; it now waits for the app to clear it.
+
+## 2026-12-12: T058 A link preview for Discord
+- vite.config.ts: a linkPreview build step adds Open Graph and Twitter-card tags to index.html (title, description, page address, picture with size and alt text). Addresses are full ones taken from VITE_SITE_URL, which defaults to https://curb-appeal.buildsd.org.
+- scripts/make-og.mjs (npm run og) draws public/og.png, 1200x630: the wordmark, the pitch and two building cards stamped Approved and Denied, in the game's colours and typefaces. The picture is committed; it is not part of the offline cache.
+- e2e/link-preview.spec.ts checks the tags on the built page and that the picture is served as a PNG at the promised size.
+- DEPLOY.md and .env.example explain VITE_SITE_URL and how to redraw the picture.
+- Not checked: how Discord itself renders the card, which needs the site to be live.

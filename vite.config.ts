@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 /**
@@ -84,9 +84,49 @@ function serviceWorkerFiles(): Plugin {
   }
 }
 
-export default defineConfig({
+/**
+ * The title, description and picture that Discord, iMessage and others show when someone
+ * posts the game's link. Those apps need full web addresses, so the address the game is
+ * served from is a build setting (VITE_SITE_URL). The picture is public/og.png, drawn by
+ * `npm run og`.
+ */
+const DEFAULT_SITE_URL = 'https://curb-appeal.buildsd.org'
+const PREVIEW = {
+  title: 'Curb Appeal',
+  description: 'A dating-app parody where San Diego’s buildings have profiles. Swipe right to approve, left to deny, and collect your matches.',
+  imageAlt: 'Curb Appeal: swipe right on San Diego’s buildings. Two building cards, one stamped Approved and one stamped Denied.',
+}
+function linkPreview(siteUrl: string): Plugin {
+  const site = siteUrl.replace(/\/+$/, '')
+  if (!/^https?:\/\/[^/]+/.test(site)) throw new Error(`link-preview: VITE_SITE_URL must be a full web address, got "${siteUrl}"`)
+  const meta = (key: 'property' | 'name', name: string, content: string) => ({ tag: 'meta', attrs: { [key]: name, content }, injectTo: 'head' as const })
+  return {
+    name: 'link-preview',
+    transformIndexHtml: () => [
+      meta('property', 'og:type', 'website'),
+      meta('property', 'og:site_name', PREVIEW.title),
+      meta('property', 'og:title', PREVIEW.title),
+      meta('property', 'og:description', PREVIEW.description),
+      meta('property', 'og:url', `${site}/`),
+      meta('property', 'og:image', `${site}/og.png`),
+      meta('property', 'og:image:type', 'image/png'),
+      meta('property', 'og:image:width', '1200'),
+      meta('property', 'og:image:height', '630'),
+      meta('property', 'og:image:alt', PREVIEW.imageAlt),
+      meta('name', 'twitter:card', 'summary_large_image'),
+    ],
+  }
+}
+
+export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [react(), preloadBuildings(), preloadFonts(), serviceWorkerFiles()],
+  plugins: [
+    react(),
+    preloadBuildings(),
+    preloadFonts(),
+    linkPreview(loadEnv(mode, process.cwd(), 'VITE_').VITE_SITE_URL || DEFAULT_SITE_URL),
+    serviceWorkerFiles(),
+  ],
   // With `npm run api` running, `npm run dev` talks to the local API too.
   server: { proxy: { '/api': 'http://127.0.0.1:8788' } },
   // `vite preview` serves the built site alone, like a plain static host: no API behind it.
@@ -98,4 +138,4 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: false,
   },
-})
+}))
