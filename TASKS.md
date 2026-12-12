@@ -34,5 +34,13 @@
   Done when: the match screen has a Share button that uses the Web Share API with a generated PNG of the card (fallback: download the image), and the image generation is unit tested.
 - [x] T017: Deploy setup for Cloudflare Pages
   Done when: DEPLOY.md explains connecting the GitHub repo to Cloudflare Pages (build command, output folder), and `npm run build` output works when served from a subfolder.
-- [ ] T018: Design a swipe-tally API (Cloudflare Worker + D1), written up first, no code
+- [x] T018: Design a swipe-tally API (Cloudflare Worker + D1), written up first, no code
   Done when: API.md describes endpoints, the anonymous data stored (no personal data), rate limiting, and how leaderboards are computed, ready for a human to approve.
+- [ ] T019: First-visit intro: three short screens explaining swiping, matches and the daily limit
+  Done when: it shows once on the first visit (remembered in storage), can be skipped, and a component test covers showing, skipping and not showing again.
+- [ ] T020: Automated accessibility checks for the main screens
+  Done when: tests run axe (via vitest-axe or @axe-core/react; note the dependency in LOG.md) on the deck, full profile, match screen and portfolio, and report no violations.
+- [ ] T021: Portfolio stats and filters
+  Done when: the portfolio shows totals by rarity and land use, can filter by neighborhood, and the filtering is a tested pure function.
+- [ ] T022: Daily streak
+  Done when: swiping on consecutive days increases a streak shown in the top bar, missing a day resets it, and the rules are pure functions with tests (including across midnight and a skipped day).

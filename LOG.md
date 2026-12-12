@@ -47,3 +47,7 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - DEPLOY.md: Cloudflare Pages from GitHub (build `npm run build`, output `dist`, NODE_VERSION 22), per-PR previews, custom domain, other static hosts.
 - public/_headers: no-cache for sw.js and the page, long-term caching for hashed assets/.
 - Checked: dist served from a subfolder (/games/curb-appeal/) loads with no 404s, the service worker registers with that subfolder as its scope, and it reloads offline.
+
+## 2026-12-12: T018 API design
+- API.md: anonymous swipe tallies on a Cloudflare Worker + D1. Random device id (stored only as an HMAC), batched idempotent POST /api/swipes, 10-per-device-per-day cap mirroring the game, smoothed leaderboard scores, team-only stats behind Cloudflare Access, no IPs or cookies stored. Open questions for a human: public "most denied" board (recommend no), retention, leaderboard period.
+- Added T019-T022 to TASKS.md.

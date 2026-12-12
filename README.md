@@ -9,8 +9,12 @@ Working title for "Building Tinder", a fun project for the BuildSD community. Se
 npm install
 npm run dev      # local dev server
 npm test         # unit and component tests
+npm run check-data  # validate building data
 npm run build    # production build in dist/
 ```
 
 Project plan: GOAL.md (vision), ROADMAP.md (milestones), TASKS.md (next tasks), LOG.md (history).
-Agents follow AGENTS.md. Building content follows CONTENT-GUIDE.md.
+Agents follow AGENTS.md.
+
+Other docs: CONTENT-GUIDE.md (writing building profiles), IMPORTING.md (adding a real
+building), DEPLOY.md (hosting on Cloudflare Pages), API.md (proposed leaderboard API).
