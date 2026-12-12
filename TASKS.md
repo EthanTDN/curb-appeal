@@ -40,7 +40,7 @@
   Done when: it shows once on the first visit (remembered in storage), can be skipped, and a component test covers showing, skipping and not showing again.
 - [ ] T020: Automated accessibility checks for the main screens
   Done when: tests run axe (via vitest-axe or @axe-core/react; note the dependency in LOG.md) on the deck, full profile, match screen and portfolio, and report no violations.
-- [ ] T021: Portfolio stats and filters
+- [x] T021: Portfolio stats and filters
   Done when: the portfolio shows totals by rarity and land use, can filter by neighborhood, and the filtering is a tested pure function.
 - [x] T022: Daily streak
   Done when: swiping on consecutive days increases a streak shown in the top bar, missing a day resets it, and the rules are pure functions with tests (including across midnight and a skipped day).

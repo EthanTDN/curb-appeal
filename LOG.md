@@ -72,3 +72,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - mergeProgress in src/game/merge.ts combines two devices' saved progress: matches are a union keeping the earliest match time; today's swipes are a union capped at the daily limit; swipes from earlier days are dropped; all-time totals take the larger of each (adding would double count on every re-sync); the streak comes from the device that swiped most recently.
 - The result doesn't depend on which state comes first, and merging again with either input changes nothing, so retries and out-of-order syncs are safe. Tests cover both, plus a building matched on two devices and two devices that together swiped past the limit.
 - API.md updated with the totals and streak rules. Not wired into the app yet: that needs the /api/progress endpoint.
+
+## 2026-12-12: T021 Portfolio stats and filters
+- Pure functions in src/game/portfolio.ts: matchedBuildings, portfolioStats (each rarity as 'have of total', land uses most first), neighborhoodCounts and inNeighborhood. Tested.
+- Portfolio page: a stats box (rarity collected out of how many exist, plus land use totals with their colors) and a scrolling row of neighborhood chips with counts. Picking a neighborhood filters the tiles and the stats (rarity totals then count only that neighborhood's buildings). The chips only appear when matches span 2+ neighborhoods; a filter for a neighborhood no longer in the portfolio falls back to All.
+- Added LAND_USE_LABEL to src/data/schema.ts.
+- Checked at 390x844, filtered and unfiltered.

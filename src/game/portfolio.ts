@@ -1,0 +1,40 @@
+// Portfolio numbers and filters as pure functions, so the page stays simple and tested.
+import { LAND_USES, RARITIES, type Building, type LandUse, type Rarity } from '../data/schema'
+import type { GameState } from './game'
+
+/** Matched buildings, in the order they were matched. Matches for buildings no longer in the list are skipped. */
+export function matchedBuildings(state: GameState, buildings: readonly Building[]): Building[] {
+  const byId = new Map(buildings.map((b) => [b.id, b]))
+  return state.matches.map((m) => byId.get(m.id)).filter((b): b is Building => !!b)
+}
+
+export interface PortfolioStats {
+  /** How many of each rarity you have, out of how many exist in the pool. */
+  rarity: Record<Rarity, { have: number; total: number }>
+  /** Land uses you have at least one of, most first. */
+  landUse: { landUse: LandUse; count: number }[]
+}
+
+/** `pool` is every building you could have (all of them, or one neighborhood's). */
+export function portfolioStats(matched: readonly Building[], pool: readonly Building[]): PortfolioStats {
+  const rarity = Object.fromEntries(
+    RARITIES.map((r) => [r, { have: matched.filter((b) => b.rarity === r).length, total: pool.filter((b) => b.rarity === r).length }]),
+  ) as PortfolioStats['rarity']
+  const landUse = LAND_USES
+    .map((landUse) => ({ landUse, count: matched.filter((b) => b.landUse === landUse).length }))
+    .filter((x) => x.count > 0)
+    .sort((a, b) => b.count - a.count)
+  return { rarity, landUse }
+}
+
+/** Neighborhoods in the portfolio with how many buildings each, most first, then A to Z. */
+export function neighborhoodCounts(matched: readonly Building[]): { name: string; count: number }[] {
+  const counts = new Map<string, number>()
+  for (const b of matched) counts.set(b.neighborhood, (counts.get(b.neighborhood) ?? 0) + 1)
+  return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+}
+
+/** Buildings in one neighborhood, or all of them when `neighborhood` is null. */
+export function inNeighborhood<T extends { neighborhood: string }>(list: readonly T[], neighborhood: string | null): T[] {
+  return neighborhood === null ? [...list] : list.filter((b) => b.neighborhood === neighborhood)
+}

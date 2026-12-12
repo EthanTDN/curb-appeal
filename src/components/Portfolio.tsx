@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { Building, Rarity } from '../data/schema'
-import { RARITY_LABEL } from '../data/schema'
+import { LAND_USE_LABEL, RARITY_LABEL } from '../data/schema'
 import type { AccountState } from '../auth/useAccount'
 import type { GameState } from '../game/game'
+import { inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats } from '../game/portfolio'
 import { Facade } from './Facade'
 
 const ORDER: Rarity[] = ['landmark', 'rare', 'uncommon', 'common']
@@ -17,8 +18,13 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
   onReset: () => void
 }) {
   const [confirming, setConfirming] = useState(false)
-  const byId = new Map(buildings.map((b) => [b.id, b]))
-  const matched = state.matches.map((m) => byId.get(m.id)).filter((b): b is Building => !!b)
+  const [picked, setPicked] = useState<string | null>(null)
+  const matched = matchedBuildings(state, buildings)
+  const hoods = neighborhoodCounts(matched)
+  // Forget a filter whose neighborhood is no longer in the portfolio (e.g. after a reset).
+  const hood = picked !== null && hoods.some((h) => h.name === picked) ? picked : null
+  const shown = inNeighborhood(matched, hood)
+  const stats = portfolioStats(shown, inNeighborhood(buildings, hood))
 
   return (
     <section className="portfolio" aria-labelledby="portfolio-title">
@@ -50,8 +56,41 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
           <button type="button" className="btn btn-primary" onClick={onBack}>Start swiping</button>
         </div>
       ) : (
-        ORDER.map((rarity) => {
-          const group = matched.filter((b) => b.rarity === rarity)
+        <>
+          {hoods.length > 1 && (
+            <div className="hood-filter" role="group" aria-label="Filter by neighborhood">
+              <button type="button" className="chip" aria-pressed={hood === null} onClick={() => setPicked(null)}>
+                All <span>{matched.length}</span>
+              </button>
+              {hoods.map((h) => (
+                <button key={h.name} type="button" className="chip" aria-pressed={hood === h.name} onClick={() => setPicked(h.name)}>
+                  {h.name} <span>{h.count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <section className="stats" aria-label={hood ? `Stats for ${hood}` : 'Portfolio stats'}>
+            <dl className="stats-rarity">
+              {ORDER.map((r) => (
+                <div key={r} className={stats.rarity[r].total === 0 ? 'is-none' : undefined}>
+                  <dt className={`rarity-text-${r}`}>{RARITY_LABEL[r]}</dt>
+                  <dd>
+                    <span aria-hidden="true">{stats.rarity[r].have}<span className="stats-of">/{stats.rarity[r].total}</span></span>
+                    <span className="visually-hidden">{stats.rarity[r].have} of {stats.rarity[r].total}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <ul className="stats-uses" aria-label="By land use">
+              {stats.landUse.map((u) => (
+                <li key={u.landUse} data-land-use={u.landUse}>{LAND_USE_LABEL[u.landUse]} <strong>{u.count}</strong></li>
+              ))}
+            </ul>
+          </section>
+
+          {ORDER.map((rarity) => {
+          const group = shown.filter((b) => b.rarity === rarity)
           if (!group.length) return null
           return (
             <div key={rarity} className="rarity-group">
@@ -69,7 +108,8 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
               </ul>
             </div>
           )
-        })
+          })}
+        </>
       )}
 
       <p className="totals">

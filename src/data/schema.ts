@@ -57,6 +57,14 @@ export const STATUS_LABEL: Record<Status, string> = {
   complete: 'Complete',
 }
 
+export const LAND_USE_LABEL: Record<LandUse, string> = {
+  residential: 'Residential',
+  'mixed-use': 'Mixed-use',
+  commercial: 'Commercial',
+  civic: 'Civic',
+  park: 'Park',
+}
+
 export const RARITY_LABEL: Record<Rarity, string> = {
   common: 'Common',
   uncommon: 'Uncommon',
