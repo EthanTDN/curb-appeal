@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
 import {
-  DAILY_SWIPES, currentStreak, dayKey, deck, extendStreak, formatCountdown, msUntilReset, newState, previousDay, rollover,
-  streakDoneToday, swipe, swipesLeft, type GameState,
+  DAILY_APPROVALS, DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, dayKey, deck, extendStreak, formatCountdown, msUntilReset,
+  newState, previousDay, rollover, seenLeft, streakDoneToday, swipe, type GameState,
 } from './game'
 import { seededRandom } from './random'
 
@@ -18,26 +18,68 @@ function must(r: ReturnType<typeof swipe>): GameState {
   return r.state
 }
 
-describe('daily limit', () => {
-  it('starts with the full allowance', () => {
-    expect(swipesLeft(newState(morning), morning)).toBe(DAILY_SWIPES)
+const lots = Array.from({ length: DAILY_SEEN + 5 }, (_, i) => ({ ...buildings[0], id: `lot-${i}` }))
+
+describe('daily limits', () => {
+  it('starts with all approvals and the full number of buildings to see', () => {
+    const s = newState(morning)
+    expect(approvalsLeft(s, morning)).toBe(DAILY_APPROVALS)
+    expect(seenLeft(s, morning)).toBe(DAILY_SEEN)
+    expect(dayEnd(s, morning)).toBeNull()
   })
 
-  it('counts down with each swipe and refuses past the limit', () => {
+  it('denying is free: it uses no approvals', () => {
     let s = newState(morning)
-    const many = [...buildings, ...buildings].map((b, i) => ({ ...b, id: `${b.id}-${i}` }))
-    for (let i = 0; i < DAILY_SWIPES; i++) s = must(swipe(s, many[i], 'deny', morning))
-    expect(swipesLeft(s, morning)).toBe(0)
-    expect(swipe(s, many[DAILY_SWIPES], 'deny', morning)).toEqual({ ok: false, error: 'no-swipes-left' })
+    for (let i = 0; i < 20; i++) s = must(swipe(s, lots[i], 'deny', morning))
+    expect(approvalsLeft(s, morning)).toBe(DAILY_APPROVALS)
+    expect(seenLeft(s, morning)).toBe(DAILY_SEEN - 20)
+    expect(dayEnd(s, morning)).toBeNull()
   })
 
-  it('resets at local midnight, but keeps matches', () => {
+  it('each approval uses one, matched or not, and the day ends when they run out', () => {
+    let s = newState(morning)
+    s = must(swipe(s, lots[0], 'approve', morning, always))
+    s = must(swipe(s, lots[1], 'approve', morning, never))
+    expect(approvalsLeft(s, morning)).toBe(DAILY_APPROVALS - 2)
+    for (let i = 2; i < DAILY_APPROVALS; i++) s = must(swipe(s, lots[i], 'approve', morning, never))
+    expect(approvalsLeft(s, morning)).toBe(0)
+    expect(dayEnd(s, morning)).toBe('out-of-approvals')
+    expect(swipe(s, lots[DAILY_APPROVALS], 'approve', morning)).toEqual({ ok: false, error: 'no-approvals-left' })
+    expect(swipe(s, lots[DAILY_APPROVALS], 'deny', morning)).toEqual({ ok: false, error: 'no-approvals-left' })
+  })
+
+  it('the day also ends after seeing the daily number of buildings, even with approvals left', () => {
+    let s = newState(morning)
+    for (let i = 0; i < 3; i++) s = must(swipe(s, lots[i], 'approve', morning, never))
+    for (let i = 3; i < DAILY_SEEN; i++) s = must(swipe(s, lots[i], 'deny', morning))
+    expect(seenLeft(s, morning)).toBe(0)
+    expect(approvalsLeft(s, morning)).toBe(DAILY_APPROVALS - 3)
+    expect(dayEnd(s, morning)).toBe('seen-limit')
+    expect(swipe(s, lots[DAILY_SEEN], 'approve', morning)).toEqual({ ok: false, error: 'seen-limit' })
+    expect(swipe(s, lots[DAILY_SEEN], 'deny', morning)).toEqual({ ok: false, error: 'seen-limit' })
+  })
+
+  it('resets at local midnight, but keeps matches, and unused approvals do not carry over', () => {
     let s = must(swipe(newState(morning), buildings[0], 'approve', morning, always))
-    expect(rollover(s, at('2026-12-12T23:59:59')).swipesToday).toBe(1)
-    s = rollover(s, at('2026-12-13T00:00:01'))
+    s = must(swipe(s, buildings[1], 'deny', morning))
+    expect(rollover(s, at('2026-12-12T23:59:59')).seenToday).toHaveLength(2)
+    const tomorrow = at('2026-12-13T00:00:01')
+    s = rollover(s, tomorrow)
     expect(s.swipesToday).toBe(0)
     expect(s.seenToday).toEqual([])
+    expect(s.approvedToday).toEqual([])
+    expect(approvalsLeft(s, tomorrow)).toBe(DAILY_APPROVALS)
+    expect(seenLeft(s, tomorrow)).toBe(DAILY_SEEN)
     expect(s.matches).toHaveLength(1)
+  })
+
+  it('saves from before approvals had their own limit count today’s swipes as approvals', () => {
+    const old: GameState = { ...newState(morning), swipesToday: 4, seenToday: ['a', 'b', 'c', 'd'] }
+    delete old.approvedToday
+    expect(approvalsLeft(old, morning)).toBe(DAILY_APPROVALS - 4)
+    const next = must(swipe(old, lots[0], 'deny', morning))
+    expect(next.approvedToday).toEqual(['a', 'b', 'c', 'd'])
+    expect(approvalsLeft(next, morning)).toBe(DAILY_APPROVALS - 4)
   })
 
   it('uses the local date', () => {
@@ -46,6 +88,38 @@ describe('daily limit', () => {
 })
 
 describe('deck', () => {
+  it('shows buildings the player has never seen before ones they have', () => {
+    const day1 = at('2026-12-12T09:00:00')
+    const day2 = at('2026-12-13T09:00:00')
+    let s = newState(day1)
+    const seen = deck(s, lots, day1).slice(0, 12)
+    for (const b of seen) s = must(swipe(s, b, 'deny', day1))
+    const next = deck(s, lots, day2).map((b) => b.id)
+    const firstSeenAgain = Math.min(...seen.map((b) => next.indexOf(b.id)))
+    expect(firstSeenAgain).toBe(lots.length - 12) // every unseen building comes first
+  })
+
+  it('sends a denied building to the back of the line, behind ones seen longer ago', () => {
+    const d1 = at('2026-12-12T09:00:00')
+    const d2 = at('2026-12-13T09:00:00')
+    const d3 = at('2026-12-14T09:00:00')
+    const three = lots.slice(0, 3)
+    let s = newState(d1)
+    s = must(swipe(s, three[0], 'deny', d1))
+    s = must(swipe(s, three[1], 'deny', d2))
+    expect(deck(s, three, d3).map((b) => b.id)).toEqual([three[2].id, three[0].id, three[1].id])
+  })
+
+  it('remembers when unmatched buildings were last shown, and forgets matched ones', () => {
+    let s = must(swipe(newState(morning), lots[0], 'deny', morning))
+    s = must(swipe(s, lots[1], 'approve', morning, never))
+    s = must(swipe(s, lots[2], 'approve', morning, always))
+    expect(s.lastSeen).toEqual({ 'lot-0': '2026-12-12', 'lot-1': '2026-12-12' })
+    const later = at('2026-12-13T09:00:00')
+    s = must(swipe(s, lots[1], 'approve', later, always))
+    expect(s.lastSeen).toEqual({ 'lot-0': '2026-12-12' })
+  })
+
   it('never shows a building twice in a day', () => {
     let s = newState(morning)
     const first = deck(s, buildings, morning)[0]

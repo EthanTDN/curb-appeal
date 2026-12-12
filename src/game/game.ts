@@ -2,7 +2,10 @@
 import type { Building, Rarity } from '../data/schema'
 import { hashString, seededRandom, shuffled } from './random'
 
-export const DAILY_SWIPES = 10
+/** Approvals (right swipes) a player can make each day. Denying is free. */
+export const DAILY_APPROVALS = 10
+/** Buildings a player can be shown each day, whatever they decide. */
+export const DAILY_SEEN = 40
 
 /** Chance that a building approves you back, by rarity. */
 export const MATCH_CHANCE: Record<Rarity, number> = {
@@ -22,10 +25,22 @@ export interface Match {
 
 export interface GameState {
   version: 1
-  /** Local date (YYYY-MM-DD) that swipesToday and seenToday belong to. */
+  /** Local date (YYYY-MM-DD) that the "today" fields belong to. */
   day: string
+  /** How many buildings were decided today. Always seenToday.length; kept for older saves. */
   swipesToday: number
+  /** Buildings decided today, approved or denied. */
   seenToday: string[]
+  /**
+   * Buildings approved today. Missing in saves from before approvals had their own limit;
+   * those count every swipe so far today as an approval (see approvedToday()).
+   */
+  approvedToday?: string[]
+  /**
+   * The local date each unmatched building was last shown, so buildings the player hasn't
+   * seen come first and denied ones go to the back of the line.
+   */
+  lastSeen?: Record<string, string>
   matches: Match[]
   totals: { approved: number; denied: number }
   /** Consecutive days with at least one swipe. Missing in saves from before streaks existed. */
@@ -71,17 +86,36 @@ export function extendStreak(streak: Streak | undefined, today: string): Streak 
 }
 
 export function newState(now: Date): GameState {
-  return { version: 1, day: dayKey(now), swipesToday: 0, seenToday: [], matches: [], totals: { approved: 0, denied: 0 } }
+  return { version: 1, day: dayKey(now), swipesToday: 0, seenToday: [], approvedToday: [], matches: [], totals: { approved: 0, denied: 0 } }
 }
 
 /** Starts a fresh day if the date has changed since the state was saved. */
 export function rollover(state: GameState, now: Date): GameState {
   const day = dayKey(now)
-  return state.day === day ? state : { ...state, day, swipesToday: 0, seenToday: [] }
+  return state.day === day ? state : { ...state, day, swipesToday: 0, seenToday: [], approvedToday: [] }
 }
 
-export function swipesLeft(state: GameState, now: Date): number {
-  return Math.max(0, DAILY_SWIPES - rollover(state, now).swipesToday)
+/** Buildings approved today. Older saves didn't record this, so all of today's swipes count. */
+export function approvedToday(state: GameState): string[] {
+  return state.approvedToday ?? state.seenToday
+}
+
+export function approvalsLeft(state: GameState, now: Date): number {
+  return Math.max(0, DAILY_APPROVALS - approvedToday(rollover(state, now)).length)
+}
+
+/** How many more buildings the player can be shown today. */
+export function seenLeft(state: GameState, now: Date): number {
+  return Math.max(0, DAILY_SEEN - rollover(state, now).seenToday.length)
+}
+
+export type DayEnd = 'out-of-approvals' | 'seen-limit'
+
+/** Why today's swiping is over, or null if the player can keep going. */
+export function dayEnd(state: GameState, now: Date): DayEnd | null {
+  if (approvalsLeft(state, now) === 0) return 'out-of-approvals'
+  if (seenLeft(state, now) === 0) return 'seen-limit'
+  return null
 }
 
 export function isMatched(state: GameState, id: string): boolean {
@@ -89,22 +123,27 @@ export function isMatched(state: GameState, id: string): boolean {
 }
 
 /**
- * Buildings still to show today, in today's order. Excludes ones already seen
- * today and ones you've matched with. The order is shuffled per day but stays
- * the same across reloads.
+ * Buildings still to show today, in order. Excludes ones already seen today and ones you've
+ * matched with. Buildings you've never been shown come first, then the ones you saw longest
+ * ago, so a denied building doesn't return until the rest have had their turn. Within each of
+ * those groups the order is shuffled per day, and stays the same across reloads.
  */
 export function deck(state: GameState, buildings: readonly Building[], now: Date): Building[] {
   const s = rollover(state, now)
-  const order = shuffled(buildings, seededRandom(hashString(s.day)))
-  return order.filter((b) => !s.seenToday.includes(b.id) && !isMatched(s, b.id))
+  const last = s.lastSeen ?? {}
+  return shuffled(buildings, seededRandom(hashString(s.day)))
+    .filter((b) => !s.seenToday.includes(b.id) && !isMatched(s, b.id))
+    .sort((a, b) => (last[a.id] ?? '').localeCompare(last[b.id] ?? '')) // stable: keeps the shuffle within ties
 }
 
 export type SwipeResult =
   | { ok: true; state: GameState; matched: boolean }
-  | { ok: false; error: 'no-swipes-left' | 'already-seen' | 'already-matched' }
+  | { ok: false; error: 'no-approvals-left' | 'seen-limit' | 'already-seen' | 'already-matched' }
 
 /**
- * Records a decision. Approving rolls for a match: by default with the building's rarity chance;
+ * Records a decision. The day is over, for approving and denying alike, once the player has
+ * used all their approvals or been shown DAILY_SEEN buildings; until then denying is free.
+ * Approving rolls for a match: by default with the building's rarity chance;
  * the app passes a higher `chance` when the building is the player's type (see fit.ts).
  * `rand` returns a number in [0, 1); pass a seeded one in tests.
  */
@@ -117,15 +156,22 @@ export function swipe(
   chance: number = MATCH_CHANCE[building.rarity],
 ): SwipeResult {
   const s = rollover(state, now)
-  if (s.swipesToday >= DAILY_SWIPES) return { ok: false, error: 'no-swipes-left' }
+  const approved = approvedToday(s)
+  if (approved.length >= DAILY_APPROVALS) return { ok: false, error: 'no-approvals-left' }
+  if (s.seenToday.length >= DAILY_SEEN) return { ok: false, error: 'seen-limit' }
   if (s.seenToday.includes(building.id)) return { ok: false, error: 'already-seen' }
   if (isMatched(s, building.id)) return { ok: false, error: 'already-matched' }
 
   const matched = direction === 'approve' && rand() < chance
+  const lastSeen = { ...s.lastSeen }
+  if (matched) delete lastSeen[building.id] // matched buildings never come back
+  else lastSeen[building.id] = s.day
   const next: GameState = {
     ...s,
-    swipesToday: s.swipesToday + 1,
+    swipesToday: s.seenToday.length + 1,
     seenToday: [...s.seenToday, building.id],
+    approvedToday: direction === 'approve' ? [...approved, building.id] : approved,
+    lastSeen,
     matches: matched ? [...s.matches, { id: building.id, at: now.toISOString() }] : s.matches,
     totals: {
       approved: s.totals.approved + (direction === 'approve' ? 1 : 0),
@@ -136,7 +182,7 @@ export function swipe(
   return { ok: true, state: next, matched }
 }
 
-/** Milliseconds until the player's next local midnight, when swipes refill. */
+/** Milliseconds until the player's next local midnight, when approvals refill. */
 export function msUntilReset(now: Date): number {
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   return midnight.getTime() - now.getTime()

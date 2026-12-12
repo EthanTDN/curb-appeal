@@ -1,16 +1,35 @@
 import { useEffect, useState } from 'react'
-import { formatCountdown, msUntilReset } from '../game/game'
+import { DAILY_SEEN, formatCountdown, msUntilReset, type DayEnd } from '../game/game'
 
-export function OutOfSwipes({ now, onPortfolio }: { now: () => Date; onPortfolio: () => void }) {
+/** Shown when today's swiping is over: out of approvals, or shown the daily number of buildings. */
+export function DayOver({ reason, approvalsLeft, now, onPortfolio }: {
+  reason: DayEnd
+  approvalsLeft: number
+  now: () => Date
+  onPortfolio: () => void
+}) {
   const [left, setLeft] = useState(() => msUntilReset(now()))
   useEffect(() => {
     const t = window.setInterval(() => setLeft(msUntilReset(now())), 15000)
     return () => window.clearInterval(t)
   }, [now])
+  const countdown = <strong>{formatCountdown(left)}</strong>
   return (
     <section className="empty">
-      <h1 className="empty-big">That's all your swipes for today</h1>
-      <p className="empty-text">New swipes in <strong>{formatCountdown(left)}</strong>, at midnight.</p>
+      {reason === 'out-of-approvals' ? (
+        <>
+          <h1 className="empty-big">That's all your approvals for today</h1>
+          <p className="empty-text">New approvals in {countdown}, at midnight.</p>
+        </>
+      ) : (
+        <>
+          <h1 className="empty-big">You've seen today's {DAILY_SEEN} buildings</h1>
+          <p className="empty-text">
+            More buildings in {countdown}, at midnight.
+            {approvalsLeft > 0 && ` You had ${approvalsLeft} ${approvalsLeft === 1 ? 'approval' : 'approvals'} left. They don't carry over, so be a little bolder tomorrow.`}
+          </p>
+        </>
+      )}
       <button type="button" className="btn btn-primary" onClick={onPortfolio}>See your portfolio</button>
     </section>
   )

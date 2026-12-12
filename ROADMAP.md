@@ -3,7 +3,7 @@
 ## M1: Swipeable prototype (no backend)
 - [x] Scaffold, building data format, 10 sample buildings
 - [x] Profile card and swipe gestures on mobile
-- [x] Daily swipe limit, match chance, and collection, all saved on the device
+- [x] Daily limit (now 10 approvals and 40 buildings shown a day), match chance, and collection, all saved on the device
 
 ## M2: Real content
 - [ ] 50+ BuildSD buildings with stats, photos, credits and article links

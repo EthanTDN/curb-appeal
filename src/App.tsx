@@ -3,7 +3,7 @@ import { firebaseAuthService, firebaseSettings, type AuthService } from './auth/
 import { useAccount } from './auth/useAccount'
 import { buildings as allBuildings } from './data/buildings'
 import type { Building } from './data/schema'
-import { currentStreak, deck, isMatched, streakDoneToday, swipe, swipesLeft, type Direction } from './game/game'
+import { DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, deck, isMatched, seenLeft, streakDoneToday, swipe, type Direction } from './game/game'
 import { isTheirType, matchChance } from './game/fit'
 import { reactionLine } from './game/reaction'
 import { clearProfile, loadProfile, saveProfile, type PlayerProfile } from './game/profile'
@@ -11,7 +11,7 @@ import { browserStorage, clearState, loadState, markIntroSeen, saveState, should
 import { AccountSheet } from './components/AccountSheet'
 import { Avatar } from './components/Avatar'
 import { Deck } from './components/Deck'
-import { AllCaughtUp, OutOfSwipes } from './components/EmptyStates'
+import { AllCaughtUp, DayOver } from './components/EmptyStates'
 import { Intro } from './components/Intro'
 import { MatchScreen } from './components/MatchScreen'
 import { Portfolio } from './components/Portfolio'
@@ -42,8 +42,11 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
   const [intro, setIntro] = useState(() => shouldShowIntro(kv))
   const account = useAccount(auth, kv)
 
-  const cards = deck(state, buildings, now())
-  const left = swipesLeft(state, now())
+  const left = approvalsLeft(state, now())
+  const end = dayEnd(state, now())
+  // Only the buildings the player can still reach today.
+  const cards = deck(state, buildings, now()).slice(0, seenLeft(state, now()))
+  const seenToday = DAILY_SEEN - seenLeft(state, now())
   const streak = currentStreak(state, now())
   const streakSafe = streakDoneToday(state, now())
 
@@ -84,12 +87,12 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
         </button>
         <div className="status">
           <span className="swipes-left" aria-live="polite">
-            {left} {left === 1 ? 'swipe' : 'swipes'} left
+            {left} {left === 1 ? 'approval' : 'approvals'}<span className="left-word"> left</span>
           </span>
           {streak > 0 && (
             <span className={`streak${streakSafe ? '' : ' is-pending'}`}>
               <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 .8c.4 2.3 2 3.4 3.2 5A4.6 4.6 0 0 1 6 13.2a4.6 4.6 0 0 1-3.2-7.9c.2 1.3.8 2 1.6 2.4C4 5.5 4.6 2.6 6 .8Z" /></svg>
-              {streak}-day streak{streakSafe ? '' : <span className="visually-hidden">, swipe today to keep it</span>}
+              {streak}-day<span className="streak-word"> streak</span>{streakSafe ? '' : <span className="visually-hidden">, swipe today to keep it</span>}
             </span>
           )}
         </div>
@@ -146,12 +149,18 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
               setView('swipe')
             }}
           />
-        ) : left === 0 ? (
-          <OutOfSwipes now={now} onPortfolio={goPortfolio} />
+        ) : end ? (
+          <DayOver reason={end} approvalsLeft={left} now={now} onPortfolio={goPortfolio} />
         ) : cards.length === 0 ? (
           <AllCaughtUp onPortfolio={goPortfolio} />
         ) : (
-          <Deck cards={cards} onDecide={decide} onOpen={setProfile} keysEnabled={!profile && !match && !accountOpen && !intro} />
+          <Deck
+            cards={cards}
+            position={{ n: seenToday + 1, of: seenToday + cards.length }}
+            onDecide={decide}
+            onOpen={setProfile}
+            keysEnabled={!profile && !match && !accountOpen && !intro}
+          />
         )}
       </main>
 

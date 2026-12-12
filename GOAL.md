@@ -8,7 +8,8 @@ architect, year, status), and a funny first-person bio with dating-app prompts
 
 Swipe right and there's a chance it's a match. Matches go into your collection, your
 "little black book" of buildings, with rarity tiers, so landmarks and wild proposals are hard to get.
-You get a limited number of swipes per day, so people come back daily.
+You get a limited number of approvals per day (10), so every right swipe is a real choice and
+people come back daily. Denying is free, up to a daily cap on buildings shown (40).
 
 ## Who it's for
 The BuildSD community: Discord members first, then BuildSD readers. Mobile-first. It should
@@ -17,7 +18,7 @@ so a link in Discord is all anyone needs.
 
 ## What "done" looks like
 - Swiping on 50+ buildings BuildSD has covered, each linking back to its BuildSD article.
-- Daily swipe limit, matches, and a collection page with rarity.
+- Daily approval limit, matches, and a collection page with rarity.
 - Public leaderboards: most-liked buildings, neighborhoods and building types, tallied
   anonymously across all players. Fun to share, and it shows BuildSD what readers want to hear about.
 - Share cards: "I matched with [building]!" images for Discord and socials.

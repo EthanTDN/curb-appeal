@@ -51,9 +51,9 @@
 - [x] T025: Firebase ID token verification for the future API Worker
   Done when: a standalone module (e.g. worker/verifyIdToken.ts) checks a token's RS256 signature against a supplied key set, plus issuer, audience, expiry, issued-at and subject, as listed in API.md; tests use a locally generated key pair and never hit the network; any new dependency (such as jose) is noted in LOG.md. Do not build the rest of the Worker until a human approves API.md.
 - [ ] T026: Announce swipe results to screen readers
-  Done when: after each approve/deny a polite live region says what happened and what's next (e.g. "Denied Lorem Lofts. Next: Ipsum Commons, Hillcrest"), matches and the out-of-swipes state are announced too, and a component test checks the messages.
+  Done when: after each approve/deny a polite live region says what happened and what's next (e.g. "Denied Lorem Lofts. Next: Ipsum Commons, Hillcrest"), matches and the two end-of-day states (out of approvals, seen today's buildings) are announced too, and a component test checks the messages.
 - [ ] T027: "Second thoughts": undo the last swipe, once a day
-  Done when: an Undo button next to Approve/Deny brings back the last card if it was denied (approvals can't be undone, so nobody can re-roll matches), it can be used once per local day, the rule is a pure function in src/game/ with tests (including that an approval can't be undone and the allowance resets at midnight), and the swipe count goes back up by one.
+  Done when: an Undo button next to Approve/Deny brings back the last card if it was denied (approvals can't be undone, so nobody can re-roll matches), it can be used once per local day, the rule is a pure function in src/game/ with tests (including that an approval can't be undone and the allowance resets at midnight), and the building goes back on top of the deck without counting toward the day's 40 buildings shown (it was denied, so no approval is refunded).
 - [ ] T028: Font loading and performance budget
   Done when: only the font files the page needs load on first paint (check the Network panel or Playwright's request list; note before/after sizes in LOG.md), the main fonts are preloaded or use font-display swap, and a test or script fails the build if the main JS bundle grows past 100 KB gzipped.
 - [ ] T029: Building of the day
@@ -68,3 +68,5 @@
   Done when: the match screen can add one line about the player's profile ("Jacaranda Flats liked your answer about bike lanes"), picked by a pure function from pre-written lines in src/data/reactions.ts, keyed by prompt answers and "looking for" picks and following CONTENT-GUIDE.md; there's no line without a profile; the same building and profile always give the same line; tests cover it.
 - [x] T034: Share your profile as an image
   Done when: the You page has a Share button that makes a profile card image (avatar, name, prompt answers, what they're looking for) using the same share code as matches (Web Share API, download fallback), with the layout unit tested like the match card.
+- [x] T035: Daily limit on approvals instead of swipes
+  Done when: players get 10 approvals a day and denying is free, at most 40 buildings are shown a day, the day ends when either runs out (unused approvals don't carry over), buildings a player hasn't seen come before ones they denied, old saved progress still loads, the top bar, deck, end-of-day screens and intro say so, the sync merge and API.md use the new caps, and all of it is tested.

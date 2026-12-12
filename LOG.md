@@ -137,3 +137,13 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Shared code: share.ts now has a generic shareImage (share sheet, else download) used by shareMatch and the new shareProfile (file curb-appeal-profile.png). shareCard.ts has a generic renderShareImage; the match image works as before.
 - The profile page has a Share button next to Edit, with the same status messages as the match screen.
 - Tests: layout content, avatar position, empty name and no preferences, a worst case (longest answers, long name, every preference) staying inside the card, tag packing, profile share file name and text, and the Share button. Checked the real 1080x1350 PNG from Chromium, including the worst case.
+
+## 2026-12-12: T035 Daily limit on approvals instead of swipes
+- Rules (src/game/game.ts): DAILY_APPROVALS = 10 and DAILY_SEEN = 40 replace DAILY_SWIPES. Denying is free. The day ends, for approving and denying alike, when the approvals are used up or 40 buildings were shown. Unused approvals don't carry over. New: approvalsLeft, seenLeft, dayEnd.
+- Deck order: buildings the player has never been shown come first, then the ones seen longest ago (new lastSeen field), so a denied building doesn't return until the rest have had a turn. The daily shuffle still decides the order within each group.
+- Old saves: progress saved before this change has no approvedToday, so that day's swipes all count as approvals. Nothing is lost.
+- Sync merge (src/game/merge.ts): approvals are the union capped at 10; buildings seen are capped at 40 and approved ones are never dropped; lastSeen keeps the latest day per building.
+- UI: the top bar says '10 approvals left'; the deck shows 'Building 5 of 40 today. Denying is free.'; two end-of-day screens (out of approvals; seen today's 40 buildings, with a nudge if approvals were left over); intro step 3 explains the rule.
+- Top bar on narrow phones: the longer wording overflowed at 360px. Below 390px it reads '10 approvals', below 370px the streak reads '365-day', and the Portfolio button uses its icon below 425px (was 410px). The hidden words stay for screen readers. Swept every width from 320 to 430px with a 365-day streak and 48 matches: no overflow.
+- Docs: README, GOAL, ROADMAP and API.md use the new limits (the server cap becomes 40 events a day, at most 10 approvals). API.md's Ranking section notes that a denial now often means 'not a top pick today', not dislike. T026 and T027 are reworded to match.
+- Tests: limits, both ways the day ends, deck order, old saves, merge caps, the counter, both end-of-day screens, and axe on the new screens. Real-browser axe with contrast checks is clean on 10 screens at 390px and 340px.
