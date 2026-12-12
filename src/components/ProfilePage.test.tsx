@@ -132,3 +132,18 @@ describe('profile page', () => {
     expect(screen.queryByRole('button', { name: 'Make profile' })).not.toBeInTheDocument()
   })
 })
+
+describe('your type', () => {
+  it('says so on the full profile of a building that fits, and not otherwise', async () => {
+    const fits = memoryStorage({ [INTRO_KEY]: '1', [PROFILE_KEY]: JSON.stringify({ ...saved, lookingFor: { types: ['residential', 'mixed-use', 'commercial', 'civic', 'park'], heights: [], stages: [], extras: [] } }) })
+    const { user, unmount } = setup(fits)
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('You’re their type')
+    unmount()
+
+    const noFit = memoryStorage({ [INTRO_KEY]: '1', [PROFILE_KEY]: JSON.stringify({ ...saved, lookingFor: { types: [], heights: [], stages: [], extras: [] } }) })
+    const second = setup(noFit)
+    await second.user.click(screen.getByRole('button', { name: 'Full profile' }))
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('their type')
+  })
+})

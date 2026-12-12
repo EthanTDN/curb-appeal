@@ -118,3 +118,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - The portfolio invites players without a profile to make one.
 - Tests cover making, saving, reloading, validation, prompt rules, optional name, editing with cancel, deleting and the invite; axe runs on the editor and the saved profile.
 - A real-browser contrast check found the red error text and the red 'Tap again' confirmations were 3.8:1 on the page background; added --deny-text (#a83223, 4.8:1) for small red text.
+
+## 2026-12-12: T032 Buildings that are your type are more likely to approve you back
+- src/game/fit.ts: fitScore (0 to 1, the share of the player's preference groups a building meets; empty groups don't count; extras count by the share the building has; no preferences is 0), matchChance (rarity chance x (1 + 0.25 x fit), so a perfect fit takes common from 60% to 75% and landmark from 10% to 12.5%; never lower than without a profile) and isTheirType (fit of 75% or more).
+- swipe() takes an optional chance, defaulting to the rarity chance; the app passes matchChance for the player's profile. Game rules stay independent of profiles.
+- The full profile sheet says "You're their type, so they're a little more likely to approve you back" when it fits. The intro's odds screen mentions the profile bonus.
+- Tests cover each preference, partial extras, averaging, the 25% cap, never-lower, no profile, the threshold, and an app test that the note shows only for a fitting building.

@@ -461,6 +461,20 @@ p, h1, h2, h3 { margin: 0; }
 .tag-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .tag-list li { padding: 4px 10px; border-radius: 999px; background: var(--ink); color: var(--wall); font-weight: 700; font-size: 0.85rem; }
 
+.their-type {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--wall);
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+.their-type svg { flex: none; width: 16px; height: 16px; fill: var(--mixed-use); }
+
 /* Neighborhood filter and stats */
 .hood-filter {
   display: flex;
