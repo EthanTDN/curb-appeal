@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import type { Building } from '../data/schema'
 import { RARITY_LABEL, STATUS_LABEL } from '../data/schema'
 import { Dialog } from './Dialog'
 import { PhotoCarousel } from './PhotoCarousel'
+import { LINK_MESSAGE, shareLink, type LinkOutcome } from '../share/share'
 
 function statRows(b: Building): [string, string][] {
   const s = b.stats
@@ -22,13 +24,17 @@ function statRows(b: Building): [string, string][] {
   return rows.filter((r): r is [string, string] => r[1] !== undefined)
 }
 
-export function ProfileSheet({ building, matched, theirType = false, onClose }: {
+export function ProfileSheet({ building, matched, theirType = false, link, share = shareLink, onClose }: {
   building: Building
   matched: boolean
   /** The building fits what the player's profile is looking for. */
   theirType?: boolean
+  /** The web address that opens this profile; with one, the sheet offers to share it. */
+  link?: string
+  share?: typeof shareLink
   onClose: () => void
 }) {
+  const [outcome, setOutcome] = useState<LinkOutcome | null>(null)
   return (
     <Dialog label={`${building.name} profile`} onClose={onClose} className="sheet">
       <div className="sheet-photo" data-land-use={building.landUse}>
@@ -68,6 +74,14 @@ export function ProfileSheet({ building, matched, theirType = false, onClose }: 
           <p className="article-link is-disabled">The BuildSD story will be linked here</p>
         ) : (
           <a className="article-link" href={building.articleUrl} target="_blank" rel="noreferrer">Read the BuildSD story</a>
+        )}
+        {link && (
+          <div className="sheet-share">
+            <button type="button" className="btn" onClick={async () => setOutcome(await share(building, link))}>
+              Share this building
+            </button>
+            <p className="share-status" role="status">{outcome ? LINK_MESSAGE[outcome] : ''}</p>
+          </div>
         )}
       </div>
     </Dialog>

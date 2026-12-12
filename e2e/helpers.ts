@@ -43,9 +43,10 @@ export interface Start {
 
 /**
  * Opens the app with the clock fixed and the given saved data. The data is written once per
- * tab, so a reload keeps whatever the app has saved since.
+ * tab, so a reload keeps whatever the app has saved since. `path` is for links into the game,
+ * like "./?b=<building id>".
  */
-export async function open(page: Page, start: Start = {}) {
+export async function open(page: Page, start: Start = {}, path = './') {
   const items: Record<string, string> = {}
   if (!start.firstVisit) items[KEYS.intro] = '1'
   if (start.progress) items[KEYS.progress] = JSON.stringify(start.progress)
@@ -60,7 +61,7 @@ export async function open(page: Page, start: Start = {}) {
     },
     { items, alwaysMatch: !!start.alwaysMatch },
   )
-  await page.goto('./')
+  await page.goto(path)
 }
 
 const BUILDINGS = JSON.parse(readFileSync(new URL('../src/data/buildings.json', import.meta.url), 'utf8')) as { id: string; neighborhood: string }[]

@@ -31,10 +31,12 @@ function Confetti({ pieces }: { pieces: number }) {
   )
 }
 
-export function MatchScreen({ building, reaction, onKeepSwiping, onPortfolio, share = shareMatch }: {
+export function MatchScreen({ building, reaction, link, onKeepSwiping, onPortfolio, share = shareMatch }: {
   building: Building
   /** What the building says about the player's profile, if they have one. */
   reaction?: string | null
+  /** The web address that opens this building's profile; it goes out with the shared image. */
+  link?: string
   onKeepSwiping: () => void
   onPortfolio: () => void
   /** Injected in tests. */
@@ -49,7 +51,7 @@ export function MatchScreen({ building, reaction, onKeepSwiping, onPortfolio, sh
     setBusy(true)
     // The code that draws the image loads when someone first shares, not with the game.
     const facade = art.current?.querySelector('svg') ?? null
-    const result = await share(building, () => import('../share/shareCard').then((m) => m.makeShareImage(building, facade)))
+    const result = await share(building, () => import('../share/shareCard').then((m) => m.makeShareImage(building, facade)), link)
     setOutcome(result)
     setBusy(false)
     if (result === 'failed') sound.play('error')

@@ -96,7 +96,7 @@
   Done when: the public leaderboard lists a building or neighborhood only if it is approved at least as often as the site-wide average (and at least once), so with few buildings the bottom of the board can't be read as a 'most denied' list, the page says so, and tests cover it.
 - [x] T048: Docs for the API as built
   Done when: API.md describes the routes, storage, limits and decisions as built (not as first proposed), DEPLOY.md has the steps to set up the database, the secret, the team list and the curb-appeal.buildsd.org address, ACCOUNTS.md says what signing in now does, and the roadmap is up to date.
-- [ ] T049: A link that opens a building
+- [x] T049: A link that opens a building
   Done when: opening the site with ?b=<building id> shows that building's full profile over the deck (unknown or retired ids are ignored), the match share text and the leaderboards' building rows use such links, the address is cleaned up when the profile closes, and tests cover the parsing as a pure function plus one browser check.
 - [ ] T050: Share the week's top building as an image
   Done when: the leaderboards page has a Share button that makes a "This week's most approved" image (the top building's art, name, neighborhood and approvals, and the dates) with the same share code as matches, shown only when the board has a top building, with the layout unit tested like the match card. It must not show denials or any building other than the top one.

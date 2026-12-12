@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { LoadLeaderboard } from './api/leaderboard'
 import type { SwipeSender } from './api/sender'
 import type { ProgressSync, SyncOutcome } from './api/sync'
@@ -13,6 +13,7 @@ import { isTheirType, matchChance } from './game/fit'
 import { mergeProgress } from './game/merge'
 import { matchedBuildings } from './game/portfolio'
 import { reactionLine } from './game/reaction'
+import { browserAddress, buildingLink, linkedBuildingId, withBuilding, type Address } from './share/link'
 import { SILENT, type SoundPlayer } from './sound/player'
 import { SoundProvider, soundForClick } from './sound/SoundContext'
 import { clearProfile, loadProfile, saveProfile, type PlayerProfile } from './game/profile'
@@ -48,11 +49,13 @@ interface Props {
   progressSync?: ProgressSync | null
   /** Plays the game's sounds; without one the game is silent. */
   sound?: SoundPlayer | null
+  /** The page's address, for links that open a building (?b=<id>). */
+  address?: Address
 }
 
 const realNow = () => new Date()
 
-export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = null, sender = null, leaderboards = null, teamStats = null, progressSync = null, sound = null }: Props) {
+export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = null, sender = null, leaderboards = null, teamStats = null, progressSync = null, sound = null, address = browserAddress }: Props) {
   const kv = useMemo(() => storage ?? browserStorage(), [storage])
   const sfx = sound ?? SILENT
   const [state, setState] = useState(() => loadState(kv, now()))
@@ -74,7 +77,20 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     setView(to)
   }
   const [player, setPlayer] = useState(() => loadProfile(kv))
-  const [profile, setProfile] = useState<Building | null>(null)
+  // The building whose full profile is open. A link (?b=<id>) opens one straight away; an id
+  // this copy of the game doesn't know (mistyped, or retired) is ignored.
+  const [profile, setProfile] = useState<Building | null>(() => {
+    const id = linkedBuildingId(address.href())
+    return (id && buildings.find((b) => b.id === id)) || null
+  })
+  // The address follows the open profile, so it can be copied and posted, and is clean again
+  // once the profile closes.
+  useEffect(() => {
+    const here = address.href()
+    const next = withBuilding(here, profile?.id ?? null)
+    if (next !== here) address.replace(next)
+  }, [profile, address])
+  const linkTo = (b: Building) => buildingLink(address.href(), b.id)
   const [match, setMatch] = useState<Building | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
   const [intro, setIntro] = useState(() => shouldShowIntro(kv))
@@ -226,17 +242,18 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             onDecide={decide}
             onOpen={setProfile}
             keysEnabled={!profile && !match && !accountOpen && !intro}
-            hint={state.totals.approved + state.totals.denied === 0 && !intro}
+            hint={state.totals.approved + state.totals.denied === 0 && !intro && !profile}
           />
         )}
       </main>
 
       <TabBar current={tab} onGo={go} matchCount={matchCount} leaderboards={!!leaderboards} avatar={player?.avatar} />
 
-      {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} theirType={isTheirType(profile, player)} onClose={closeProfile} />}
+      {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} theirType={isTheirType(profile, player)} link={linkTo(profile)} onClose={closeProfile} />}
       {accountOpen && auth && <AccountSheet state={account.state} service={auth} saving={saved.status} onClose={closeAccount} />}
-      {intro && <Intro onDone={finishIntro} />}
-      {match && <MatchScreen building={match} reaction={reactionLine(match, player)} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} />}
+      {/* Someone who followed a link to a building sees it first; the intro waits until it closes. */}
+      {intro && !profile && <Intro onDone={finishIntro} />}
+      {match && <MatchScreen building={match} reaction={reactionLine(match, player)} link={linkTo(match)} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} />}
     </div>
     </SoundProvider>
   )

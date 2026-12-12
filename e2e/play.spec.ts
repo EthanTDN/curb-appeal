@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { ID_TOKEN, TODAY, mockSignIn, newAccount, open, signIn, tab } from './helpers'
+import { BUILDING_IDS, ID_TOKEN, TODAY, mockSignIn, newAccount, open, signIn, tab } from './helpers'
 
 const approve = /^Approve /
 
@@ -192,6 +192,58 @@ test("a signed-in player's portfolio is saved to the account, shows up on a seco
   await expect(page.getByRole('button', { name: 'Portfolio', exact: true })).toBeVisible()
   expect(account.progress).toBeNull()
   await other.close()
+})
+
+test('a link to a building opens its profile, and the address follows the open profile', async ({ page, context, baseURL }) => {
+  const id = BUILDING_IDS[3]
+  await open(page, {}, `./?b=${id}`)
+  const sheet = page.getByRole('dialog', { name: / profile$/ })
+  await expect(sheet).toBeVisible()
+
+  // On a computer, sharing copies the link, ready to paste into Discord.
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await sheet.getByRole('button', { name: 'Share this building' }).click()
+  await expect(sheet.getByText('Link copied. Paste it in Discord!')).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}?b=${id}`)
+
+  // Closing the profile cleans the address; opening another one from the deck sets it again.
+  await sheet.getByRole('button', { name: 'Close profile' }).click()
+  await expect(page).toHaveURL(baseURL!)
+  await page.getByRole('button', { name: 'Full profile' }).click()
+  await expect(page).toHaveURL(/\?b=[a-z0-9-]+$/)
+
+  // A link to a building the game doesn't have just opens the game.
+  await page.goto('./?b=no-such-building')
+  await expect(page.getByRole('button', { name: /^Approve / })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page).toHaveURL(baseURL!)
+})
+
+test('a match shared from a phone carries the link to its building', async ({ page, baseURL }) => {
+  // Stand in for a phone's share sheet and keep what it was handed.
+  await page.addInitScript(() => {
+    const kept = window as unknown as { shared?: { text?: string; files: number } }
+    navigator.canShare = () => true
+    navigator.share = (data) => {
+      kept.shared = { text: data?.text, files: data?.files?.length ?? 0 }
+      return Promise.resolve()
+    }
+  })
+  await open(page, { alwaysMatch: true })
+  const name = await page.locator('.slot-top .building-name').innerText()
+  await page.getByRole('button', { name: /^Approve / }).click()
+  const match = page.getByRole('dialog', { name: "It's a match" })
+  await match.getByRole('button', { name: 'Share' }).click()
+  await expect(match.getByText('Shared')).toBeVisible()
+  const shared = await page.evaluate(() => (window as unknown as { shared: { text: string; files: number } }).shared)
+  expect(shared.files).toBe(1)
+  const [text, link] = shared.text.split('\n')
+  expect(text).toBe(`I matched with ${name} on Curb Appeal`)
+  expect(link).toMatch(new RegExp(`^${baseURL!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?b=[a-z0-9-]+$`))
+
+  // And the link really opens that building.
+  await page.goto(link)
+  await expect(page.getByRole('dialog', { name: `${name} profile` })).toBeVisible()
 })
 
 test('sharing a match makes a real image', async ({ page }) => {

@@ -338,3 +338,11 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - styles.css: the keycaps only show with a mouse in a window at least 560px wide; phones and touch tablets never see them.
 - e2e/play.spec.ts: a check that the hints are hidden at phone size, shown at 1280px, and that the left arrow key denies.
 - Looked at every screen at 1280x800: the game stays a phone-width column of paper on a tan desk, and nothing else needed changing.
+
+## 2026-12-12: T049 A link that opens a building
+- src/share/link.ts: pure rules for building links (?b=<id>): reading the id from an address, setting and removing it, and the clean link to post. Only well-formed ids count.
+- App.tsx: a link opens that building's full profile over the deck; an unknown or retired id is ignored and taken off the address. The address follows whichever profile is open (from the deck, portfolio, leaderboards or end-of-day screens), so it can be copied, and is clean again when the profile closes. A first-time visitor who followed a link sees the building first; the intro waits until the profile closes.
+- ProfileSheet.tsx: a 'Share this building' button. Phones get the share sheet; computers copy the link ('Link copied. Paste it in Discord!').
+- share.ts: the text that goes with a shared match image now ends with the link to the building.
+- Tests: link.test.ts, share.test.ts, App.test.tsx ('a link to a building'), and two browser checks (the link flow with a real clipboard, and the shared match text with a stand-in share sheet).
+- Not checked: the share sheet on a real phone.

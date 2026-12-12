@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LAND_USE_COLOR } from '../theme'
 import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
-import { PROFILE_FILE_NAME, PROFILE_SHARE_TEXT, fileName, shareMatch, shareProfile, shareText } from './share'
+import { PROFILE_FILE_NAME, PROFILE_SHARE_TEXT, fileName, shareLink, shareMatch, shareProfile, shareText } from './share'
 import { SHARE_H, SHARE_W, drawShareCard, shareCardLayout, wrapText, type Op } from './shareCard'
 
 const b = raw[0] as Building
@@ -80,6 +80,14 @@ describe('shareMatch', () => {
     expect(data.files[0].name).toBe(fileName(b))
   })
 
+  it('puts the link to the building under the text', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { canShare: () => true, share })
+    const link = 'https://curb-appeal.buildsd.org/?b=' + b.id
+    await shareMatch(b, png, link)
+    expect(share.mock.calls[0][0].text).toBe(`I matched with ${b.name} on Curb Appeal\n${link}`)
+  })
+
   it('shares a profile with its own file name and text', async () => {
     const share = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { canShare: () => true, share })
@@ -105,5 +113,40 @@ describe('shareMatch', () => {
 
   it('reports failure when the image cannot be made', async () => {
     expect(await shareMatch(b, () => Promise.reject(new Error('no canvas')))).toBe('failed')
+  })
+})
+
+describe('shareLink', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const link = 'https://curb-appeal.buildsd.org/?b=' + b.id
+
+  it('opens the share sheet on a phone', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { share })
+    expect(await shareLink(b, link, true)).toBe('shared')
+    expect(share).toHaveBeenCalledWith({ title: 'Curb Appeal', text: `${b.name} on Curb Appeal`, url: link })
+  })
+
+  it('copies the link on a computer, even where there is a share sheet', async () => {
+    const share = vi.fn()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { share, clipboard: { writeText } })
+    expect(await shareLink(b, link, false)).toBe('copied')
+    expect(writeText).toHaveBeenCalledWith(link)
+    expect(share).not.toHaveBeenCalled()
+  })
+
+  it('treats closing the share sheet as cancelled, and copies when the sheet fails', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { share: () => Promise.reject(Object.assign(new Error(), { name: 'AbortError' })), clipboard: { writeText } })
+    expect(await shareLink(b, link, true)).toBe('cancelled')
+    expect(writeText).not.toHaveBeenCalled()
+    vi.stubGlobal('navigator', { share: () => Promise.reject(new Error('not allowed')), clipboard: { writeText } })
+    expect(await shareLink(b, link, true)).toBe('copied')
+  })
+
+  it('says so when the link cannot be copied', async () => {
+    vi.stubGlobal('navigator', {})
+    expect(await shareLink(b, link, false)).toBe('failed')
   })
 })

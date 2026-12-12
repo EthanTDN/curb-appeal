@@ -8,6 +8,7 @@ import type { LoadLeaderboard } from './api/leaderboard'
 import type { SwipeSender } from './api/sender'
 import { DAILY_APPROVALS, DAILY_SEEN, deck, newState } from './game/game'
 import { INTRO_KEY, STORAGE_KEY, memoryStorage, type KeyValue } from './game/storage'
+import type { Address } from './share/link'
 import { fakeAudio } from './sound/fakeAudio'
 import { SOUND_KEY, createSoundPlayer, type SoundPlayer } from './sound/player'
 
@@ -20,10 +21,17 @@ const always = () => 0
 /** A device that has already seen the intro. */
 const seenIntro = () => memoryStorage({ [INTRO_KEY]: '1' })
 
-function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[]; sender?: SwipeSender; leaderboards?: LoadLeaderboard; sound?: SoundPlayer } = {}) {
+const SITE = 'https://curb-appeal.test/'
+/** The page's address, held in memory. */
+function fakeAddress(start = SITE): Address {
+  let url = start
+  return { href: () => url, replace: (next) => void (url = next) }
+}
+
+function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[]; sender?: SwipeSender; leaderboards?: LoadLeaderboard; sound?: SoundPlayer; address?: Address } = {}) {
   const storage = opts.storage ?? seenIntro()
   const user = userEvent.setup()
-  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} sender={opts.sender} leaderboards={opts.leaderboards} sound={opts.sound} />)
+  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} sender={opts.sender} leaderboards={opts.leaderboards} sound={opts.sound} address={opts.address ?? fakeAddress()} />)
   return { user, storage, ...utils }
 }
 
@@ -458,10 +466,71 @@ describe('share', () => {
     const { MatchScreen } = await import('./components/MatchScreen')
     const user = userEvent.setup()
     const share = vi.fn().mockResolvedValue('downloaded')
-    render(<MatchScreen building={order[0]} onKeepSwiping={() => {}} onPortfolio={() => {}} share={share} />)
+    render(<MatchScreen building={order[0]} link={`${SITE}?b=${order[0].id}`} onKeepSwiping={() => {}} onPortfolio={() => {}} share={share} />)
     await user.click(screen.getByRole('button', { name: 'Share' }))
-    expect(share).toHaveBeenCalledWith(order[0], expect.any(Function))
+    // The link that opens the building goes out with the image.
+    expect(share).toHaveBeenCalledWith(order[0], expect.any(Function), `${SITE}?b=${order[0].id}`)
     expect(screen.getByRole('status')).toHaveTextContent('Image saved')
+  })
+})
+
+describe('a link to a building', () => {
+  const linked = order[3]
+  const profileOf = (b: Building) => screen.queryByRole('dialog', { name: `${b.name} profile` })
+
+  it('?b=<id> opens that building\'s full profile over the deck', () => {
+    setup({ address: fakeAddress(`${SITE}?b=${linked.id}`) })
+    expect(profileOf(linked)).toBeInTheDocument()
+    // The deck is underneath, untouched.
+    expect(screen.getByText(whole(`${DAILY_APPROVALS} approvals left`))).toBeInTheDocument()
+  })
+
+  it('cleans the address when the profile closes', async () => {
+    const address = fakeAddress(`${SITE}?b=${linked.id}`)
+    const { user } = setup({ address })
+    await user.click(screen.getByRole('button', { name: 'Close profile' }))
+    expect(profileOf(linked)).not.toBeInTheDocument()
+    expect(address.href()).toBe(SITE)
+  })
+
+  it('ignores a building it does not know, and takes it off the address', () => {
+    const address = fakeAddress(`${SITE}?b=no-such-building`)
+    setup({ address })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(address.href()).toBe(SITE)
+  })
+
+  it('ignores a retired building', () => {
+    setup({ address: fakeAddress(`${SITE}?b=${linked.id}`), list: buildings.filter((b) => b.id !== linked.id) })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('the address follows whichever profile is open, so it can be copied', async () => {
+    const address = fakeAddress()
+    const { user } = setup({ address })
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    expect(address.href()).toBe(`${SITE}?b=${order[0].id}`)
+    await user.click(screen.getByRole('button', { name: 'Close profile' }))
+    expect(address.href()).toBe(SITE)
+  })
+
+  it('shows the building first to a first-time visitor, then how to play', async () => {
+    const { user } = setup({ storage: memoryStorage(), address: fakeAddress(`${SITE}?b=${linked.id}`) })
+    expect(profileOf(linked)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'How to play' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Close profile' }))
+    expect(screen.getByRole('dialog', { name: 'How to play' })).toBeInTheDocument()
+  })
+
+  it('the profile offers its link, and says what happened to it', async () => {
+    const { ProfileSheet } = await import('./components/ProfileSheet')
+    const user = userEvent.setup()
+    const share = vi.fn().mockResolvedValue('copied')
+    const link = `${SITE}?b=${linked.id}`
+    render(<ProfileSheet building={linked} matched={false} link={link} share={share} onClose={() => {}} />)
+    await user.click(screen.getByRole('button', { name: 'Share this building' }))
+    expect(share).toHaveBeenCalledWith(linked, link)
+    expect(screen.getByRole('status')).toHaveTextContent('Link copied')
   })
 })
 

@@ -2,8 +2,9 @@ import type { Building } from '../data/schema'
 
 export type ShareOutcome = 'shared' | 'downloaded' | 'cancelled' | 'failed'
 
-export function shareText(b: Building): string {
-  return `I matched with ${b.name} on Curb Appeal`
+/** What goes with a shared match image; `link` opens the building's profile. */
+export function shareText(b: Building, link?: string): string {
+  return `I matched with ${b.name} on Curb Appeal${link ? `\n${link}` : ''}`
 }
 
 export function fileName(b: Building): string {
@@ -51,9 +52,43 @@ export async function shareImage(
   }
 }
 
-/** "I matched with ___" */
-export function shareMatch(b: Building, makeImage: () => Promise<Blob>): Promise<ShareOutcome> {
-  return shareImage({ fileName: fileName(b), text: shareText(b) }, makeImage)
+/** "I matched with ___", with a link that opens the building. */
+export function shareMatch(b: Building, makeImage: () => Promise<Blob>, link?: string): Promise<ShareOutcome> {
+  return shareImage({ fileName: fileName(b), text: shareText(b, link) }, makeImage)
+}
+
+export type LinkOutcome = 'shared' | 'copied' | 'cancelled' | 'failed'
+
+/** True on phones and tablets, where the share sheet is the natural way to pass a link on. */
+const onTouchDevice = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+
+/**
+ * Passes on a link to a building. On a phone that's the share sheet; on a computer, where
+ * people paste into Discord, the link is copied instead.
+ */
+export async function shareLink(b: Building, link: string, useSheet: boolean = onTouchDevice()): Promise<LinkOutcome> {
+  if (useSheet && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: 'Curb Appeal', text: `${b.name} on Curb Appeal`, url: link })
+      return 'shared'
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return 'cancelled'
+      // fall through to copying
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(link)
+    return 'copied'
+  } catch {
+    return 'failed'
+  }
+}
+
+export const LINK_MESSAGE: Record<LinkOutcome, string> = {
+  shared: 'Shared',
+  copied: 'Link copied. Paste it in Discord!',
+  cancelled: '',
+  failed: "Couldn't copy the link on this device.",
 }
 
 export const PROFILE_FILE_NAME = 'curb-appeal-profile.png'
