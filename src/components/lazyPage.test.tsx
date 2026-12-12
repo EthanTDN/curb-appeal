@@ -2,7 +2,8 @@ import { Suspense } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { lazyPage } from './lazyPage'
+import { act, waitFor } from '@testing-library/react'
+import { lazyOverlay, lazyPage } from './lazyPage'
 
 const Hello = ({ name }: { name: string }) => <p>Hello, {name}</p>
 const show = (Page: ReturnType<typeof lazyPage<{ name: string }>>) =>
@@ -108,5 +109,53 @@ describe('lazyPage', () => {
     expect(m.load).toHaveBeenCalledTimes(1)
     show(Page)
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+})
+
+describe('lazyOverlay', () => {
+  it('shows nothing until its code arrives, then shows at once', async () => {
+    let ok!: () => void
+    const Sheet = lazyOverlay<{ name: string }>(() => new Promise((resolve) => (ok = () => resolve(Hello))))
+    const { container } = render(<Sheet name="Sam" />)
+    expect(container).toBeEmptyDOMElement()
+    await act(async () => ok())
+    expect(screen.getByText('Hello, Sam')).toBeInTheDocument()
+  })
+
+  it('renders straight away once preloaded, and fetches only once', async () => {
+    const load = vi.fn(() => Promise.resolve(Hello))
+    const Sheet = lazyOverlay<{ name: string }>(load)
+    await Sheet.preload()
+    await Sheet.preload()
+    render(<Sheet name="Alex" />)
+    expect(screen.getByText('Hello, Alex')).toBeInTheDocument()
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  it("says when its code can't be fetched, and tries again the next time it is opened", async () => {
+    const load = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(Hello)
+    const Sheet = lazyOverlay<{ name: string }>(load)
+    const onUnavailable = vi.fn()
+    const first = render(<Sheet name="Sam" onUnavailable={onUnavailable} />)
+    await waitFor(() => expect(onUnavailable).toHaveBeenCalledTimes(1))
+    expect(first.container).toBeEmptyDOMElement()
+    first.unmount()
+
+    render(<Sheet name="Sam" onUnavailable={onUnavailable} />)
+    expect(await screen.findByText('Hello, Sam')).toBeInTheDocument()
+    expect(load).toHaveBeenCalledTimes(2)
+    expect(onUnavailable).toHaveBeenCalledTimes(1)
+  })
+
+  it("doesn't pass onUnavailable on to the overlay", async () => {
+    const seen = vi.fn()
+    const Spy = (props: object) => {
+      seen(Object.keys(props))
+      return null
+    }
+    const Sheet = lazyOverlay<{ name: string }>(() => Promise.resolve(Spy))
+    await Sheet.preload()
+    render(<Sheet name="Sam" onUnavailable={() => {}} />)
+    expect(seen).toHaveBeenLastCalledWith(['name'])
   })
 })

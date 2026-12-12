@@ -1,6 +1,8 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import type { Building, Rarity } from '../data/schema'
 import { RARITY_LABEL } from '../data/schema'
+import type { PlayerProfile } from '../game/profile'
+import { reactionLine } from '../game/reaction'
 import { OUTCOME_MESSAGE, shareMatch, type ShareOutcome } from '../share/share'
 import { useSound } from '../sound/SoundContext'
 import { Dialog } from './Dialog'
@@ -32,10 +34,10 @@ function Confetti({ pieces }: { pieces: number }) {
   )
 }
 
-export function MatchScreen({ building, reaction, link, ofTheDay = false, onKeepSwiping, onPortfolio, share = shareMatch }: {
+export function MatchScreen({ building, player = null, link, ofTheDay = false, onKeepSwiping, onPortfolio, share = shareMatch }: {
   building: Building
-  /** What the building says about the player's profile, if they have one. */
-  reaction?: string | null
+  /** The player's dating profile, if they have one: the building has something to say about it. */
+  player?: PlayerProfile | null
   /** The web address that opens this building's profile; it goes out with the shared image. */
   link?: string
   /** This is today's building of the day: the screen, the shared image and its text say so. */
@@ -45,6 +47,7 @@ export function MatchScreen({ building, reaction, link, ofTheDay = false, onKeep
   /** Injected in tests. */
   share?: typeof shareMatch
 }) {
+  const reaction = reactionLine(building, player)
   const art = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<ShareOutcome | null>(null)

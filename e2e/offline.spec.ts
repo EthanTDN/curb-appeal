@@ -29,6 +29,11 @@ test('loads without internet after the first visit', async ({ page, context }) =
   await expect(page.getByRole('button', { name: /^Approve / })).toBeVisible()
   await expect(page.getByText(/^Building 1 of \d+ today/)).toBeVisible()
 
+  // So do the sheets that open over the deck, a building's full profile among them.
+  await page.getByRole('button', { name: 'Full profile' }).click()
+  await expect(page.getByRole('dialog', { name: /profile$/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Close' }).click()
+
   // The pages behind the tabs load on demand, so they have to be in the offline cache too.
   await tab(page, 'Portfolio').click()
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

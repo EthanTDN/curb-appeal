@@ -672,3 +672,18 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Checks: layout unit tests, component tests for the button (milestone vs ordinary day, failure
   message), the milestone screen in e2e/screens.ts shows the button, and a browser check that a
   real 1080x1350 PNG is made.
+
+## 2026-12-12: T094 More headroom in the main script
+- Main script: 96.6 kB gzipped before, 89.7 kB after (budget 100 kB).
+- Loaded on demand now: the end-of-day screens (lazyPage, inside the existing Suspense), and the
+  match screen, a building's full profile, the account sheet and the intro (new lazyOverlay in
+  src/components/lazyPage.tsx). App fetches these as soon as the deck is up, so a first match
+  shows the moment the card has flown; the other tabs are still fetched 800ms later.
+- An overlay renders nothing until its code arrives. If the fetch fails it calls onUnavailable, so
+  the app closes it (a failed intro isn't marked as seen) and the next open tries again.
+- The match screen picks its own reaction line, so reaction.ts and reactions.ts load with it.
+- The leaderboard and team-stats fetch code (src/api/leaderboard.ts, team.ts) loads on first use.
+- The service worker already precaches every built file but Firebase, so all of it works offline;
+  the offline check now opens a building's profile from the cache.
+- New browser checks: the overlay code is fetched before any tap; a sheet whose code failed to
+  arrive opens on the next try. Unit tests for lazyOverlay.

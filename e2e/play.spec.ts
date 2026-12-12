@@ -175,6 +175,35 @@ test('the pages behind the tabs are fetched once the deck is up, so a tab opens 
   expect(await page.evaluate(() => (window as unknown as { loadingSeen: string[] }).loadingSeen)).toEqual([])
 })
 
+test('what opens over the deck is fetched as soon as the deck is up, before any tap', async ({ page }) => {
+  const fetched = new Set<string>()
+  page.on('response', (r) => {
+    const name = r.url().match(/assets\/(MatchScreen|ProfileSheet|Intro|EmptyStates|AccountSheet)-[\w-]+\.js$/)?.[1]
+    if (name && r.ok()) fetched.add(name)
+  })
+  await open(page, { alwaysMatch: true })
+  await expect(page.getByRole('button', { name: approve })).toBeVisible()
+  await expect.poll(() => [...fetched].sort()).toEqual(['AccountSheet', 'EmptyStates', 'Intro', 'MatchScreen', 'ProfileSheet'])
+  // So the first match shows the moment the card has flown.
+  await page.getByRole('button', { name: approve }).click()
+  await expect(page.getByRole('dialog', { name: "It's a match" })).toBeVisible()
+})
+
+test("a sheet whose code didn't arrive opens on the next try", async ({ page }) => {
+  let blocked = true
+  await page.route(/assets\/ProfileSheet-[\w-]+\.js$/, (route) => (blocked ? route.abort() : route.continue()))
+  await open(page)
+  await page.getByRole('button', { name: 'Full profile' }).click()
+  // Nothing opens, and the deck carries on as it was.
+  await page.waitForTimeout(300)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: approve })).toBeEnabled()
+
+  blocked = false
+  await page.getByRole('button', { name: 'Full profile' }).click()
+  await expect(page.getByRole('dialog', { name: /profile$/ })).toBeVisible()
+})
+
 test("a page that can't be fetched says so, and loads on a second try", async ({ page }) => {
   let blocked = true
   await page.route(/assets\/YouPage-[\w-]+\.js$/, (route) => (blocked ? route.abort() : route.continue()))

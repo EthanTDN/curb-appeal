@@ -16,7 +16,6 @@ import { buildingOfTheDay } from './game/featured'
 import { isTheirType, matchChance } from './game/fit'
 import { mergeProgress } from './game/merge'
 import { matchedBuildings, matchedWhen } from './game/portfolio'
-import { reactionLine } from './game/reaction'
 import { hideTip, tipHidden, type Installer } from './install/install'
 import { useInstallWay } from './install/useInstall'
 import { browserAddress, buildingLink, gameLink, linkedBuildingId, sharePageLink, withBuilding, type Address } from './share/link'
@@ -24,13 +23,8 @@ import { SILENT, type SoundPlayer } from './sound/player'
 import { SoundProvider, soundForClick } from './sound/SoundContext'
 import { applyRecord, clearProfile, loadProfile, localRecord, saveProfile, type PlayerProfile } from './game/profile'
 import { browserStorage, clearState, loadState, markIntroSeen, saveState, shouldShowIntro, type KeyValue } from './game/storage'
-import { AccountSheet } from './components/AccountSheet'
 import { Deck } from './components/Deck'
-import { AllCaughtUp, DayOver } from './components/EmptyStates'
-import { Intro } from './components/Intro'
-import { lazyPage } from './components/lazyPage'
-import { MatchScreen } from './components/MatchScreen'
-import { ProfileSheet } from './components/ProfileSheet'
+import { lazyOverlay, lazyPage } from './components/lazyPage'
 import { TabBar, type Tab } from './components/TabBar'
 import { pageTitle } from './pageTitle'
 
@@ -41,9 +35,21 @@ const YouPage = lazyPage(() => import('./components/YouPage').then((m) => m.YouP
 const Portfolio = lazyPage(() => import('./components/Portfolio').then((m) => m.Portfolio))
 // Only BuildSD's team ever opens this page, so it waits until it's asked for.
 const TeamStats = lazyPage(() => import('./components/TeamStats').then((m) => m.TeamStats))
+// What a first swipe doesn't need: the end-of-day screens, and the sheets and moments that open
+// over the deck. They are fetched as soon as the deck is up, well before a first match.
+const DayOver = lazyPage(() => import('./components/EmptyStates').then((m) => m.DayOver))
+const AllCaughtUp = lazyPage(() => import('./components/EmptyStates').then((m) => m.AllCaughtUp))
+const MatchScreen = lazyOverlay(() => import('./components/MatchScreen').then((m) => m.MatchScreen))
+const ProfileSheet = lazyOverlay(() => import('./components/ProfileSheet').then((m) => m.ProfileSheet))
+const AccountSheet = lazyOverlay(() => import('./components/AccountSheet').then((m) => m.AccountSheet))
+const Intro = lazyOverlay(() => import('./components/Intro').then((m) => m.Intro))
 
-/** Fetches the on-demand pages every player can reach. Tests await it so those pages render at once. */
-export const preloadPages = (leaderboards = true) => Promise.all([Portfolio.preload(), YouPage.preload(), leaderboards ? Leaderboards.preload() : undefined])
+/** Fetches what opens over the deck or in its place. */
+const preloadOverlays = () => Promise.all([DayOver.preload(), AllCaughtUp.preload(), MatchScreen.preload(), ProfileSheet.preload(), AccountSheet.preload(), Intro.preload()])
+
+/** Fetches everything on demand that every player can reach. Tests await it so all of it renders at once. */
+export const preloadPages = (leaderboards = true) =>
+  Promise.all([Portfolio.preload(), YouPage.preload(), leaderboards ? Leaderboards.preload() : undefined, preloadOverlays()])
 /** How long after the deck appears the other pages are fetched. */
 const PRELOAD_AFTER_MS = 800
 
@@ -149,6 +155,8 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   // For the leaderboards' "In your portfolio" marks. It stays on the device.
   const mine = useMemo(() => new Set(state.matches.map((m) => m.id)), [state.matches])
   useEffect(() => {
+    // What can open over the deck is fetched straight away; the other tabs a moment later.
+    void preloadOverlays()
     const timer = window.setTimeout(() => void preloadPages(hasLeaderboards), PRELOAD_AFTER_MS)
     return () => window.clearTimeout(timer)
   }, [hasLeaderboards])
@@ -251,6 +259,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     setView('swipe')
   }, [kv])
   const keepSwiping = useCallback(() => setMatch(null), [])
+  const skipIntro = useCallback(() => setIntro(false), [])
   const updateProfile = (p: PlayerProfile | null) => {
     if (p) {
       setPlayer(saveProfile(kv, p, now()))
@@ -372,11 +381,12 @@ export default function App({ buildings, storage, rand = Math.random, now = real
           the card fly, the stamp and the counter instead. */}
       <p className="visually-hidden announcer" aria-live="polite" aria-atomic="true">{said}</p>
 
-      {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} when={matchedWhen(state, profile.id, now())} theirType={isTheirType(profile, player)} featured={profile.id === featured} link={linkTo(profile)} onClose={closeProfile} />}
-      {accountOpen && auth && <AccountSheet state={account.state} service={auth} saving={saved.status} onClose={closeAccount} />}
+      {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} when={matchedWhen(state, profile.id, now())} theirType={isTheirType(profile, player)} featured={profile.id === featured} link={linkTo(profile)} onClose={closeProfile} onUnavailable={closeProfile} />}
+      {accountOpen && auth && <AccountSheet state={account.state} service={auth} saving={saved.status} onClose={closeAccount} onUnavailable={closeAccount} />}
       {/* Someone who followed a link to a building sees it first; the intro waits until it closes. */}
-      {intro && !profile && <Intro onDone={finishIntro} />}
-      {match && <MatchScreen building={match} reaction={reactionLine(match, player)} link={linkTo(match)} ofTheDay={match.id === featured} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} />}
+      {/* An intro that couldn't be fetched isn't marked as seen: it shows on the next visit. */}
+      {intro && !profile && <Intro onDone={finishIntro} onUnavailable={skipIntro} />}
+      {match && <MatchScreen building={match} player={player} link={linkTo(match)} ofTheDay={match.id === featured} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} onUnavailable={keepSwiping} />}
     </div>
     </SoundProvider>
     </BackProvider>

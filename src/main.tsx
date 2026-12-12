@@ -3,11 +3,11 @@ import { createRoot } from 'react-dom/client'
 import './fonts.css'
 import './styles.css'
 import App from './App'
-import { leaderboardLoader } from './api/leaderboard'
+import type { LoadLeaderboard } from './api/leaderboard'
 import { createSender, sendOnLifecycle } from './api/sender'
 import { apiEnabled } from './api/settings'
 import { createSync } from './api/sync'
-import { teamStatsLoader } from './api/team'
+import type { LoadTeamStats } from './api/team'
 import { SIGNED_IN_HINT, firebaseAuthService, firebaseSettings } from './auth/auth'
 import { browserBackStack } from './back/backStack'
 import { BuildingsLoader } from './components/BuildingsLoader'
@@ -26,8 +26,13 @@ const getToken = async () => (auth && storage.get(SIGNED_IN_HINT) === '1' ? auth
 // Swipes are reported for the leaderboards (API.md), unless this build has no API: by device,
 // or by account for a signed-in player.
 const sender = apiEnabled() ? createSender({ kv: storage, getToken }) : null
-const leaderboards = apiEnabled() ? leaderboardLoader() : null
-const teamStats = apiEnabled() && auth ? teamStatsLoader(getToken) : null
+// The code that fetches leaderboards and team stats loads the first time one is asked for.
+const leaderboards: LoadLeaderboard | null = apiEnabled()
+  ? (period, which) => import('./api/leaderboard').then((m) => m.leaderboardLoader()(period, which))
+  : null
+const teamStats: LoadTeamStats | null = apiEnabled() && auth
+  ? (period, which) => import('./api/team').then((m) => m.teamStatsLoader(getToken)(period, which))
+  : null
 const progressSync = apiEnabled() && auth ? createSync({ kv: storage, getToken }) : null
 if (sender) sendOnLifecycle(sender)
 const sound = createSoundPlayer({ kv: storage })

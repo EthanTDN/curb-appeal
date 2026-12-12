@@ -49,7 +49,7 @@ list is a file, the rules run in the browser, and progress is saved on the devic
 | Part | Where | What it does |
 | --- | --- | --- |
 | Game rules | `src/game/` | Pure functions: the daily limits, the deck's order, matches, streaks, undo, the player's profile and what suits it, merging progress from two devices. No React, no browser. |
-| Screens | `src/components/`, `src/App.tsx` | The deck, profile and match sheets, Portfolio, Leaderboards, You, the intro. Portfolio, Leaderboards and You load on demand. |
+| Screens | `src/components/`, `src/App.tsx` | The deck, profile and match sheets, Portfolio, Leaderboards, You, the intro. Only the deck and the tab bar are in the main script; the rest loads on demand (`lazyPage` for pages, `lazyOverlay` for sheets), fetched as soon as the deck is up. |
 | Buildings | `src/data/` | `buildings.json` (the real list), its checks, the import tool's rules, and `building-ids.json` (ids are permanent). See IMPORTING.md and CONTENT-GUIDE.md. |
 | Saving | `src/game/storage.ts` | Everything goes through a small key-value interface, so tests use memory and the game uses the device's storage. |
 | Sharing | `src/share/` | Share images drawn on a canvas, links to one building, the share sheet with a copy fallback. |

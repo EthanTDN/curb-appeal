@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from 'react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
 
 /**
  * A page that loads on demand, to keep what every visitor downloads small. Like React.lazy,
@@ -71,4 +71,52 @@ export function lazyPage<P extends object>(load: () => Promise<ComponentType<P>>
   }
 
   return Object.assign(Page, { preload })
+}
+
+/**
+ * A sheet or full-screen moment (a match, a building's profile, the intro) that loads on demand.
+ * Until its code has arrived it renders nothing, so the screen under it stays as it is; the app
+ * preloads these as soon as the deck is up, so in practice they open at once. If the code can't
+ * be fetched it calls `onUnavailable`, so the app can put things back as if it had closed, and it
+ * tries again the next time it is opened.
+ */
+export function lazyOverlay<P extends object>(load: () => Promise<ComponentType<P>>) {
+  let Loaded: ComponentType<P> | null = null
+  /** The fetch in flight, if there is one. */
+  let pending: Promise<void> | null = null
+
+  const preload = (): Promise<void> => {
+    if (Loaded) return Promise.resolve()
+    return (pending ??= load()
+      .then(
+        (component) => {
+          Loaded = component
+        },
+        () => {},
+      )
+      .finally(() => {
+        pending = null
+      }))
+  }
+
+  function Overlay({ onUnavailable, ...props }: P & { onUnavailable?: () => void }) {
+    const [, setArrived] = useState(0)
+    const unavailable = useRef(onUnavailable)
+    unavailable.current = onUnavailable
+    useEffect(() => {
+      if (Loaded) return
+      let open = true
+      void preload().then(() => {
+        if (!open) return
+        if (Loaded) setArrived((n) => n + 1)
+        else unavailable.current?.()
+      })
+      return () => {
+        open = false
+      }
+    }, [])
+    return Loaded ? <Loaded {...(props as P)} /> : null
+  }
+
+  return Object.assign(Overlay, { preload })
 }
