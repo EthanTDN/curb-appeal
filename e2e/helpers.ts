@@ -99,6 +99,95 @@ export async function mockLeaderboards(page: Page, reply: (period: string, which
   })
 }
 
+const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
+
+/** The account the checks sign in with. Made up: nothing here reaches Firebase. */
+export const ACCOUNT = { uid: 'e2e-user', email: 'pat@example.com', password: 'e2e-password' }
+
+/** What the app sends the API as the signed-in player's token. Unsigned: the checks have no real API behind them. */
+export const ID_TOKEN = [
+  b64({ alg: 'RS256', kid: 'e2e', typ: 'JWT' }),
+  b64({
+    iss: 'https://securetoken.google.com/e2e-project',
+    aud: 'e2e-project',
+    sub: ACCOUNT.uid,
+    user_id: ACCOUNT.uid,
+    email: ACCOUNT.email,
+    email_verified: true,
+    iat: Math.floor(NOW.getTime() / 1000) - 60,
+    auth_time: Math.floor(NOW.getTime() / 1000) - 60,
+    exp: Math.floor(NOW.getTime() / 1000) + 3600,
+  }),
+  'e2e-signature',
+].join('.')
+
+/**
+ * Answers Firebase's sign-in requests, so the checks can sign in without a Firebase project.
+ * Only ACCOUNT's email and password are accepted.
+ */
+export async function mockSignIn(page: Page) {
+  const user = { localId: ACCOUNT.uid, email: ACCOUNT.email, emailVerified: true, displayName: '' }
+  await page.route('https://identitytoolkit.googleapis.com/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    const sent = JSON.parse(route.request().postData() ?? '{}') as { email?: string; password?: string }
+    if (path.endsWith('accounts:signInWithPassword')) {
+      if (sent.email !== ACCOUNT.email || sent.password !== ACCOUNT.password) {
+        return route.fulfill({ status: 400, json: { error: { code: 400, message: 'INVALID_LOGIN_CREDENTIALS' } } })
+      }
+      return route.fulfill({ json: { kind: 'identitytoolkit#VerifyPasswordResponse', ...user, registered: true, idToken: ID_TOKEN, refreshToken: 'e2e-refresh', expiresIn: '3600' } })
+    }
+    if (path.endsWith('accounts:lookup')) {
+      return route.fulfill({ json: { users: [{ ...user, providerUserInfo: [{ providerId: 'password', email: ACCOUNT.email, federatedId: ACCOUNT.email, rawId: ACCOUNT.email }], validSince: '0', lastLoginAt: String(NOW.getTime()), createdAt: '0' }] } })
+    }
+    return route.fulfill({ json: {} })
+  })
+  await page.route('https://securetoken.googleapis.com/**', (route) =>
+    route.fulfill({ json: { access_token: ID_TOKEN, id_token: ID_TOKEN, refresh_token: 'e2e-refresh', expires_in: '3600', token_type: 'Bearer', user_id: ACCOUNT.uid, project_id: 'e2e-project' } }),
+  )
+}
+
+/** Signs in through the portfolio page's sheet and leaves the app on the portfolio page. Needs mockSignIn. */
+export async function signIn(page: Page) {
+  await page.getByRole('button', { name: /^Portfolio/ }).click()
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  const sheet = page.getByRole('dialog', { name: 'BuildSD account' })
+  await sheet.getByLabel('Email').fill(ACCOUNT.email)
+  await sheet.getByLabel('Password').fill(ACCOUNT.password)
+  await sheet.getByRole('button', { name: 'Sign in' }).click()
+  await expect(sheet.getByText(/^Signed in as/)).toBeVisible()
+  await sheet.getByRole('button', { name: 'Done' }).click()
+}
+
+/** A made-up reply from GET /api/team-stats: every building, with four-digit counts. */
+export function teamStatsReply(period = 'week', which = 'current') {
+  const { from, to } = leaderboardReply(period, which)
+  const days = Array.from({ length: period === 'week' ? 6 : 31 }, (_, i) => {
+    const day = new Date(Date.UTC(2026, 11, 12 - i)).toISOString().slice(0, 10)
+    return { day, approvals: 1840 - i * 31, denials: 5210 - i * 87, matches: 902 - i * 11 }
+  }).reverse()
+  return {
+    period,
+    which,
+    from,
+    to,
+    updated: NOW.toISOString(),
+    buildings: [
+      ...BUILDINGS.map((b, i) => ({ building: b.id, approvals: 1412 - i * 137, denials: 3050 - i * 211, matches: 640 - i * 61 })),
+      { building: 'a-building-that-was-retired', approvals: 12, denials: 41, matches: 3 },
+    ],
+    days,
+  }
+}
+
+/** Answers the app's team-stats requests: with numbers for a team account, or "not found" for anyone else. */
+export async function mockTeamStats(page: Page, onTeam: boolean, reply: (period: string, which: string) => object = teamStatsReply) {
+  await page.route('**/api/team-stats*', (route) => {
+    if (!onTeam || route.request().headers().authorization !== `Bearer ${ID_TOKEN}`) return route.fulfill({ status: 404, json: { error: 'not-found' } })
+    const q = new URL(route.request().url()).searchParams
+    return route.fulfill({ json: reply(q.get('period') ?? 'week', q.get('which') ?? 'current') })
+  })
+}
+
 /**
  * Fails if the page scrolls sideways, if the top bar's contents don't fit inside the bar, or if
  * the parts of the bar that must always show (the approvals count and the streak length) are cut off.

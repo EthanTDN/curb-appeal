@@ -7,13 +7,20 @@ import { schemaKeeper, type D1 } from './db'
 import { playerHash } from './hash'
 import { TTL_SECONDS, leaderboardJson, parseQuery } from './leaderboard'
 import { MAX_BODY_BYTES, cleaner, parseSwipes, storeSwipes } from './swipes'
+import { isTeamMember, teamStats } from './team'
 import { sanDiegoDay } from './time'
+import { googleKeys, tokenReader, type GetKeys } from './verifyIdToken'
 
 export interface Env {
   /** The D1 database binding. */
   DB?: D1
   /** A long random secret, used to hash player ids before they are stored. */
   HASH_SECRET?: string
+  /** BuildSD's Firebase project id. Without it nobody counts as signed in. */
+  FIREBASE_PROJECT_ID?: string
+  /** Who may see team stats: comma-separated emails (verified ones only) and/or Firebase user ids. */
+  TEAM_EMAILS?: string
+  TEAM_UIDS?: string
 }
 
 export interface Ctx {
@@ -30,6 +37,8 @@ export interface ApiOptions {
   /** The current building list. Swipes on anything else are dropped. */
   buildings: readonly BuildingInfo[]
   now?: () => Date
+  /** Google's public keys for checking sign-in tokens; tests pass their own. */
+  keys?: GetKeys
 }
 
 export type Api = (request: Request, env: Env, ctx: Ctx) => Promise<Response>
@@ -78,8 +87,18 @@ export function createApi(options: ApiOptions): Api {
   const buildingIds = new Set(options.buildings.map((b) => b.id))
   const ensureSchema = schemaKeeper()
   const cleanUp = cleaner()
+  const signedInUser = tokenReader(options.keys ?? googleKeys(), () => Math.floor(now().getTime() / 1000))
 
-  async function postSwipes(request: Request, db: D1, secret: string, ctx: Ctx): Promise<Response> {
+  /** What every handler gets. */
+  interface Call {
+    request: Request
+    env: Env
+    db: D1
+    secret: string
+    ctx: Ctx
+  }
+
+  async function postSwipes({ request, db, secret, ctx }: Call): Promise<Response> {
     const body = await readJson(request, MAX_BODY_BYTES)
     if (!body.ok) return json({ error: body.status === 413 ? 'too-large' : 'bad-request' }, body.status)
     const time = now()
@@ -94,7 +113,7 @@ export function createApi(options: ApiOptions): Api {
     return json({ accepted })
   }
 
-  async function getLeaderboard(request: Request, db: D1): Promise<Response> {
+  async function getLeaderboard({ request, db }: Call): Promise<Response> {
     const query = parseQuery(new URL(request.url).searchParams)
     if (!query.ok) return json({ error: 'bad-request' }, 400)
     const time = now()
@@ -105,10 +124,21 @@ export function createApi(options: ApiOptions): Api {
     })
   }
 
-  type Handler = (request: Request, db: D1, secret: string, ctx: Ctx) => Promise<Response>
+  async function getTeamStats({ request, env, db }: Call): Promise<Response> {
+    // To anyone who isn't on the team this address doesn't exist.
+    const user = await signedInUser(request, env.FIREBASE_PROJECT_ID)
+    if (!user || !isTeamMember(user, env)) return json({ error: 'not-found' }, 404)
+    const query = parseQuery(new URL(request.url).searchParams)
+    if (!query.ok) return json({ error: 'bad-request' }, 400)
+    const time = now()
+    return json(await teamStats(db, query.period, query.which, time, sanDiegoDay(time)), 200, { 'Cache-Control': 'private, no-store' })
+  }
+
+  type Handler = (call: Call) => Promise<Response>
   const routes = new Map<string, Map<string, Handler>>([
     ['/api/swipes', new Map([['POST', postSwipes]])],
     ['/api/leaderboard', new Map([['GET', getLeaderboard]])],
+    ['/api/team-stats', new Map([['GET', getTeamStats]])],
   ])
 
   return async function api(request, env, ctx) {
@@ -124,7 +154,7 @@ export function createApi(options: ApiOptions): Api {
 
     try {
       await ensureSchema(db)
-      return await handler(request, db, secret, ctx)
+      return await handler({ request, env, db, secret, ctx })
     } catch (e) {
       console.error('api error', e)
       return json({ error: 'server-error' }, 500)

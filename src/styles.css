@@ -601,6 +601,27 @@ button.board-row:active { transform: translateY(3px); box-shadow: none; }
 .board-count small { display: block; margin-top: 2px; font-size: 0.68rem; font-weight: 700; font-stretch: 100%; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
 .board-none { color: var(--ink-soft); }
 
+/* ---------- Team stats ---------- */
+.team-block { display: flex; flex-direction: column; gap: 10px; }
+.team-block .group-title { margin-bottom: 0; }
+.team-block .link-btn { align-self: flex-start; }
+.team-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+.team-summary div { padding: 8px 10px; border: 2px solid var(--ink); border-radius: 6px; background: var(--wall); }
+.team-summary dt { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
+.team-summary dd { margin: 2px 0 0; font-weight: 900; font-stretch: 75%; font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.team-summary small { font-size: 0.8rem; font-weight: 700; font-stretch: 100%; color: var(--ink-soft); }
+.team-table { width: 100%; border-collapse: separate; border-spacing: 0; border: 2px solid var(--ink); border-radius: 6px; background: var(--wall); }
+.team-table th, .team-table td { padding: 8px 5px; border-bottom: 1px solid var(--concrete); text-align: left; vertical-align: top; }
+.team-table tr > :first-child { padding-left: 10px; }
+.team-table tr > :last-child { padding-right: 10px; }
+.team-table tbody tr:last-child > * { border-bottom: 0; }
+.team-table thead th { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; color: var(--ink-soft); border-bottom: 2px solid var(--ink); vertical-align: bottom; }
+.team-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.team-table td.num { font-weight: 800; font-size: 1rem; }
+.team-table tbody th { font-weight: 400; }
+.team-name { display: block; font-weight: 900; font-stretch: 62%; font-size: 1.15rem; line-height: 1.05; overflow-wrap: anywhere; }
+.team-table .team-day { font-weight: 700; font-size: 0.92rem; }
+
 /* ---------- Account ---------- */
 .account-row {
   display: flex;

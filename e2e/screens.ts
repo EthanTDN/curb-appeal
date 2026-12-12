@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { BUILDING_IDS, PROFILE, TODAY, leaderboardReply, matchesWith, mockLeaderboards, open, progress } from './helpers'
+import { BUILDING_IDS, PROFILE, TODAY, leaderboardReply, matchesWith, mockLeaderboards, mockSignIn, mockTeamStats, open, progress, signIn, teamStatsReply } from './helpers'
 
 export interface Screen {
   name: string
@@ -15,6 +15,15 @@ async function openLeaderboards(page: Page) {
   await open(page, { progress: threeMatches })
   await page.getByRole('button', { name: /^Portfolio/ }).click()
   await page.getByRole('button', { name: 'Leaderboards' }).click()
+}
+
+/** Signed in as a BuildSD team account, on the team stats page. */
+async function openTeamStats(page: Page, reply?: (period: string, which: string) => object) {
+  await mockSignIn(page)
+  await mockTeamStats(page, true, reply)
+  await open(page, { progress: threeMatches })
+  await signIn(page)
+  await page.getByRole('button', { name: 'Team stats' }).click()
 }
 
 /** Every main screen of the game. The layout and accessibility checks both walk this list. */
@@ -171,6 +180,66 @@ export const SCREENS: Screen[] = [
       await page.route('**/api/leaderboard*', (route) => route.abort())
       await openLeaderboards(page)
       await expect(page.getByRole('heading', { name: "Couldn't load the leaderboards" })).toBeVisible()
+    },
+  },
+  {
+    name: 'sign-in sheet',
+    go: async (page) => {
+      await mockSignIn(page)
+      await open(page, { progress: threeMatches })
+      await page.getByRole('button', { name: /^Portfolio/ }).click()
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      const sheet = page.getByRole('dialog', { name: 'BuildSD account' })
+      await sheet.getByLabel('Email').fill('pat@example.com')
+      await sheet.getByLabel('Password').fill('not-the-password')
+      await sheet.getByRole('button', { name: 'Sign in' }).click()
+      await expect(sheet.getByRole('alert')).toHaveText(/don’t match a BuildSD account/)
+    },
+  },
+  {
+    name: 'account sheet, signed in',
+    go: async (page) => {
+      await mockSignIn(page)
+      await mockTeamStats(page, false)
+      await open(page, { progress: threeMatches })
+      await signIn(page)
+      await page.getByRole('button', { name: 'Account' }).click()
+      await expect(page.getByRole('dialog', { name: 'BuildSD account' }).getByText(/^Signed in as/)).toBeVisible()
+    },
+  },
+  {
+    name: 'portfolio, signed in',
+    go: async (page) => {
+      await mockSignIn(page)
+      await mockTeamStats(page, false)
+      await open(page, { progress: threeMatches })
+      await signIn(page)
+      await expect(page.getByText(/^Signed in as/)).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Team stats' })).toHaveCount(0)
+    },
+  },
+  {
+    name: 'team stats',
+    go: async (page) => {
+      await openTeamStats(page)
+      await expect(page.getByRole('heading', { name: 'By day' })).toBeVisible()
+    },
+  },
+  {
+    name: 'team stats, all time',
+    go: async (page) => {
+      await openTeamStats(page)
+      await page.getByRole('button', { name: 'All time' }).click()
+      await page.getByRole('button', { name: 'Most denied' }).click()
+      await page.getByRole('button', { name: /^Show all \d+ days$/ }).click()
+      await expect(page.getByText('The by-day table covers the last 90 days.')).toBeVisible()
+    },
+  },
+  {
+    name: 'team stats, no swipes yet',
+    go: async (page) => {
+      await openTeamStats(page, (period, which) => ({ ...teamStatsReply(period, which), buildings: [], days: [] }))
+      await expect(page.getByRole('heading', { name: 'No swipes yet this week' })).toBeVisible()
     },
   },
   {

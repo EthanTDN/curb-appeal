@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { LoadLeaderboard } from './api/leaderboard'
 import type { SwipeSender } from './api/sender'
-import { firebaseAuthService, firebaseSettings, type AuthService } from './auth/auth'
+import type { LoadTeamStats } from './api/team'
+import { useTeamAccess } from './api/useTeamAccess'
+import type { AuthService } from './auth/auth'
 import { useAccount } from './auth/useAccount'
 import type { Building } from './data/schema'
 import { DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, deck, isMatched, seenLeft, streakDoneToday, swipe, type Direction } from './game/game'
@@ -20,6 +22,7 @@ import { MatchScreen } from './components/MatchScreen'
 import { Portfolio } from './components/Portfolio'
 import { ProfilePage } from './components/ProfilePage'
 import { ProfileSheet } from './components/ProfileSheet'
+import { TeamStats } from './components/TeamStats'
 
 interface Props {
   buildings: Building[]
@@ -32,22 +35,25 @@ interface Props {
   sender?: SwipeSender | null
   /** Fetches leaderboards from the API; without one the app has no leaderboards page. */
   leaderboards?: LoadLeaderboard | null
+  /** Fetches the team-only stats; the API refuses accounts that aren't on BuildSD's team list. */
+  teamStats?: LoadTeamStats | null
 }
 
 const realNow = () => new Date()
-const settings = firebaseSettings()
-const defaultAuth = settings ? firebaseAuthService(settings) : null
 
-export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = defaultAuth, sender = null, leaderboards = null }: Props) {
+export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = null, sender = null, leaderboards = null, teamStats = null }: Props) {
   const kv = useMemo(() => storage ?? browserStorage(), [storage])
   const [state, setState] = useState(() => loadState(kv, now()))
-  const [view, setView] = useState<'swipe' | 'portfolio' | 'you' | 'leaderboards'>('swipe')
+  const [view, setView] = useState<'swipe' | 'portfolio' | 'you' | 'leaderboards' | 'team'>('swipe')
   const [player, setPlayer] = useState(() => loadProfile(kv))
   const [profile, setProfile] = useState<Building | null>(null)
   const [match, setMatch] = useState<Building | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
   const [intro, setIntro] = useState(() => shouldShowIntro(kv))
   const account = useAccount(auth, kv)
+  const uid = account.state.status === 'signed-in' ? account.state.user.uid : null
+  // Asked only once the portfolio is open: that's where the link to the team page lives.
+  const onTeam = useTeamAccess(teamStats, uid, view === 'portfolio' || view === 'team')
 
   const left = approvalsLeft(state, now())
   const end = dayEnd(state, now())
@@ -151,7 +157,9 @@ export default function App({ buildings, storage, rand = Math.random, now = real
           <ProfilePage profile={player} onSave={updateProfile} onDelete={() => updateProfile(null)} />
         ) : view === 'leaderboards' && leaderboards ? (
           <Leaderboards load={leaderboards} buildings={buildings} onOpen={setProfile} onBack={() => setView('swipe')} />
-        ) : view === 'portfolio' ? (
+        ) : view === 'team' && teamStats && onTeam ? (
+          <TeamStats load={teamStats} buildings={buildings} onBack={() => setView('portfolio')} />
+        ) : view === 'portfolio' || view === 'team' ? (
           <Portfolio
             state={state}
             buildings={buildings}
@@ -161,6 +169,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             hasProfile={!!player}
             onProfile={() => setView('you')}
             onLeaderboards={goLeaderboards}
+            onTeamStats={onTeam ? () => setView('team') : undefined}
             onBack={() => setView('swipe')}
             onReset={() => {
               clearState(kv)

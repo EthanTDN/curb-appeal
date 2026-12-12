@@ -7,6 +7,8 @@ import App from './App'
 import { leaderboardLoader } from './api/leaderboard'
 import { createSender, sendOnLifecycle } from './api/sender'
 import { apiEnabled } from './api/settings'
+import { teamStatsLoader } from './api/team'
+import { SIGNED_IN_HINT, firebaseAuthService, firebaseSettings } from './auth/auth'
 import { BuildingsLoader } from './components/BuildingsLoader'
 import { loadBuildings } from './data/buildings'
 import { browserStorage } from './game/storage'
@@ -16,11 +18,16 @@ const storage = browserStorage()
 // Swipes are reported anonymously for the leaderboards (API.md), unless this build has no API.
 const sender = apiEnabled() ? createSender({ kv: storage }) : null
 const leaderboards = apiEnabled() ? leaderboardLoader() : null
+const settings = firebaseSettings()
+const auth = settings ? firebaseAuthService(settings) : null
+// The sign-in token for API calls. Firebase is only loaded for it on a device that is signed in.
+const getToken = async () => (auth && storage.get(SIGNED_IN_HINT) === '1' ? auth.getToken() : null)
+const teamStats = apiEnabled() && auth ? teamStatsLoader(getToken) : null
 if (sender) sendOnLifecycle(sender)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BuildingsLoader load={loadBuildings}>{(buildings) => <App buildings={buildings} storage={storage} sender={sender} leaderboards={leaderboards} />}</BuildingsLoader>
+    <BuildingsLoader load={loadBuildings}>{(buildings) => <App buildings={buildings} storage={storage} auth={auth} sender={sender} leaderboards={leaderboards} teamStats={teamStats} />}</BuildingsLoader>
   </StrictMode>,
 )
 

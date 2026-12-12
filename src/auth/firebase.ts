@@ -37,3 +37,10 @@ export async function resetPassword(email: string): Promise<void> {
 export async function signOut(): Promise<void> {
   await fbSignOut(auth)
 }
+
+/** The signed-in user's ID token, refreshed by Firebase when it is close to expiring. */
+export async function token(): Promise<string | null> {
+  // Right after a page load Firebase is still reading the saved sign-in; wait for that first.
+  await auth.authStateReady()
+  return auth.currentUser ? auth.currentUser.getIdToken() : null
+}

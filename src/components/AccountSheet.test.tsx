@@ -1,37 +1,14 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App'
 import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
-import { SIGNED_IN_HINT, type AccountUser, type AuthService } from '../auth/auth'
+import { SIGNED_IN_HINT, type AuthService } from '../auth/auth'
 import { INTRO_KEY, memoryStorage } from '../game/storage'
+import { fakeAuth } from '../test/fakeAuth'
 
 const buildings = raw as Building[]
-
-function fakeAuth(start: AccountUser | null = null) {
-  let user = start
-  const listeners = new Set<(u: AccountUser | null) => void>()
-  const emit = () => listeners.forEach((l) => l(user))
-  const service = {
-    onChange: vi.fn((cb: (u: AccountUser | null) => void) => {
-      listeners.add(cb)
-      queueMicrotask(() => cb(user))
-      return () => void listeners.delete(cb)
-    }),
-    signIn: vi.fn(async (email: string, password: string) => {
-      if (password !== 'right-password') throw { code: 'auth/invalid-credential' }
-      user = { uid: 'u1', email, displayName: null }
-      emit()
-    }),
-    resetPassword: vi.fn(async () => {}),
-    signOut: vi.fn(async () => {
-      user = null
-      emit()
-    }),
-  } satisfies AuthService
-  return service
-}
 
 const sheet = () => within(screen.getByRole('dialog', { name: 'BuildSD account' }))
 

@@ -21,6 +21,7 @@ const signedOut: AuthService = {
   signIn: async () => {},
   resetPassword: async () => {},
   signOut: async () => {},
+  getToken: async () => null,
 }
 
 function setup(storage = memoryStorage({ [INTRO_KEY]: '1' }), rand = () => 0.999) {

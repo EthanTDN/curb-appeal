@@ -14,6 +14,11 @@ export interface AuthService {
   signIn(email: string, password: string): Promise<void>
   resetPassword(email: string): Promise<void>
   signOut(): Promise<void>
+  /**
+   * A fresh sign-in token to send to the API (API.md), or null when nobody is signed in.
+   * The API checks it; the app never looks inside.
+   */
+  getToken(): Promise<string | null>
 }
 
 export interface FirebaseSettings {
@@ -92,6 +97,9 @@ export function firebaseAuthService(settings: FirebaseSettings): AuthService {
     },
     async signOut() {
       await (await load()).signOut()
+    },
+    async getToken() {
+      return (await load()).token()
     },
   }
 }

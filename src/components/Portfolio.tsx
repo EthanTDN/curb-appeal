@@ -8,7 +8,7 @@ import { Facade } from './Facade'
 
 const ORDER: Rarity[] = ['landmark', 'rare', 'uncommon', 'common']
 
-export function Portfolio({ state, buildings, onOpen, onBack, onReset, account = { status: 'off' }, onAccount = () => {}, hasProfile = true, onProfile = () => {}, onLeaderboards }: {
+export function Portfolio({ state, buildings, onOpen, onBack, onReset, account = { status: 'off' }, onAccount = () => {}, hasProfile = true, onProfile = () => {}, onLeaderboards, onTeamStats }: {
   state: GameState
   buildings: Building[]
   onOpen: (b: Building) => void
@@ -19,6 +19,8 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
   onProfile?: () => void
   /** Opens the leaderboards; left out where this build has no API. */
   onLeaderboards?: () => void
+  /** Opens the team-only stats; given only when the signed-in account is on BuildSD's team. */
+  onTeamStats?: () => void
   onBack: () => void
   onReset: () => void
 }) {
@@ -42,6 +44,13 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
         <div className="account-row">
           <p>See what the rest of San Diego is approving.</p>
           <button type="button" className="btn btn-small" onClick={onLeaderboards}>Leaderboards</button>
+        </div>
+      )}
+
+      {onTeamStats && (
+        <div className="account-row">
+          <p><strong>BuildSD team:</strong> every building’s approvals and denials.</p>
+          <button type="button" className="btn btn-small" onClick={onTeamStats}>Team stats</button>
         </div>
       )}
 

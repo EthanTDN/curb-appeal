@@ -25,6 +25,14 @@ export default defineConfig({
   },
   webServer: {
     command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,
+    // Made-up Firebase settings, so the build has sign-in. Nothing reaches Google: the checks
+    // answer Firebase's requests themselves (mockSignIn in e2e/helpers.ts).
+    env: {
+      VITE_FIREBASE_API_KEY: 'e2e-not-a-real-key',
+      VITE_FIREBASE_AUTH_DOMAIN: 'e2e.firebaseapp.test',
+      VITE_FIREBASE_PROJECT_ID: 'e2e-project',
+      VITE_FIREBASE_APP_ID: '1:1:web:e2e',
+    },
     url: `http://localhost:${PORT}/`,
     // Always build and serve the current code; a stale server would test an old build.
     reuseExistingServer: false,
