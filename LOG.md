@@ -311,3 +311,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - A player who has never swiped sees the top card lean right with APPROVED and left with DENIED, once, after the intro closes. It stops for good the moment they touch the card or decide, so it can't get in the way of a swipe.
 - Stamps now animate the `scale` property, so each keeps its own tilt while landing.
 - None of it runs under reduced motion. e2e/play.spec.ts checks that in a real browser (no running animations on the intro, deck or match screen), and with motion on checks that a drag during the hint moves the card at once and that the match plays its confetti.
+
+## 2026-12-12: T056 Load the share-image code and the team page on demand
+- The code that draws share images (shareCard.ts, profileCard.ts) is imported inside the Share buttons' handlers, and the team stats page is a lazy component, so none of it is in the main script any more.
+- Main script: 96.4 kB gzipped before, 93.9 kB after (budget 100 kB). Measured with the build's source map: react-dom is about 206 kB of the script's 299 kB before compression, the app's own code about 80 kB.
+- The new files are in the service worker's install list, so they work offline from the first visit. e2e/offline.spec.ts shares a match with the network off and gets its image.
+- DEPLOY.md notes which code loads on demand.

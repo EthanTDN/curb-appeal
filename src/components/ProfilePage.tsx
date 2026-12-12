@@ -7,7 +7,6 @@ import {
   type LookingFor, type PlayerProfile,
 } from '../game/profile'
 import { OUTCOME_MESSAGE, shareProfile, type ShareOutcome } from '../share/share'
-import { makeProfileImage } from '../share/profileCard'
 import { useSound } from '../sound/SoundContext'
 import { AVATAR_BG, Avatar } from './Avatar'
 
@@ -79,7 +78,9 @@ function ProfileView({ profile, share, onEdit, onDelete, children }: {
   const sound = useSound()
   const onShare = async () => {
     setBusy(true)
-    const result = await share(() => makeProfileImage(profile, band.current?.querySelector('svg') ?? null))
+    // The code that draws the image loads when someone first shares, not with the game.
+    const avatar = band.current?.querySelector('svg') ?? null
+    const result = await share(() => import('../share/profileCard').then((m) => m.makeProfileImage(profile, avatar)))
     setOutcome(result)
     setBusy(false)
     if (result === 'failed') sound.play('error')

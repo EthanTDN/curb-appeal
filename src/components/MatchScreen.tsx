@@ -2,7 +2,6 @@ import { useRef, useState, type CSSProperties } from 'react'
 import type { Building, Rarity } from '../data/schema'
 import { RARITY_LABEL } from '../data/schema'
 import { OUTCOME_MESSAGE, shareMatch, type ShareOutcome } from '../share/share'
-import { makeShareImage } from '../share/shareCard'
 import { useSound } from '../sound/SoundContext'
 import { Dialog } from './Dialog'
 import { Facade } from './Facade'
@@ -48,7 +47,9 @@ export function MatchScreen({ building, reaction, onKeepSwiping, onPortfolio, sh
 
   const onShare = async () => {
     setBusy(true)
-    const result = await share(building, () => makeShareImage(building, art.current?.querySelector('svg') ?? null))
+    // The code that draws the image loads when someone first shares, not with the game.
+    const facade = art.current?.querySelector('svg') ?? null
+    const result = await share(building, () => import('../share/shareCard').then((m) => m.makeShareImage(building, facade)))
     setOutcome(result)
     setBusy(false)
     if (result === 'failed') sound.play('error')

@@ -44,6 +44,9 @@ After that:
   worker. A phone that opens the game after a deploy downloads the new files for offline use
   and deletes the previous version's.
 - `npm run build` fails if the main script grows past 100 kB gzipped (`scripts/check-size.mjs`).
+  About two thirds of that is React. Sign-in, the team stats page and the code that draws
+  share images are separate files that load the first time they're needed; all but sign-in
+  are still saved for offline use on the first visit.
 
 ## The address (once)
 

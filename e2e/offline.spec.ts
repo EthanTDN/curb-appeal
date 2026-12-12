@@ -30,6 +30,23 @@ test('loads without internet after the first visit', async ({ page, context }) =
   await expect(page.getByText(/^Building 1 of \d+ today/)).toBeVisible()
 })
 
+test('code that loads on demand still works without internet', async ({ page, context }) => {
+  // The image-drawing code isn't part of the main script; it is fetched the first time someone
+  // shares. It has to be in the offline cache from the start, or sharing would fail offline.
+  await open(page, { alwaysMatch: true })
+  await expect(page.getByRole('button', { name: /^Approve / })).toBeVisible()
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  const loadedBefore = await page.evaluate(() => performance.getEntriesByType('resource').some((r) => /shareCard-[\w-]+\.js$/.test(r.name)))
+  expect(loadedBefore, 'the image code has not been fetched yet').toBe(false)
+
+  await context.setOffline(true)
+  await page.getByRole('button', { name: /^Approve / }).click()
+  const match = page.getByRole('dialog', { name: "It's a match" })
+  const [download] = await Promise.all([page.waitForEvent('download'), match.getByRole('button', { name: 'Share' }).click()])
+  expect(download.suggestedFilename()).toMatch(/^curb-appeal-.+\.png$/)
+  await expect(match.getByText('Image saved. Post it in Discord!')).toBeVisible()
+})
+
 test('files left over from an older version are cleared out of the offline cache', async ({ page }) => {
   // Before the service worker first runs, plant what an earlier deploy would have left behind:
   // a script and a building list under assets/ that this build doesn't have, plus something

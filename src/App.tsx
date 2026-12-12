@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useMemo, useRef, useState } from 'react'
 import type { LoadLeaderboard } from './api/leaderboard'
 import type { SwipeSender } from './api/sender'
 import type { ProgressSync, SyncOutcome } from './api/sync'
@@ -26,8 +26,10 @@ import { MatchScreen } from './components/MatchScreen'
 import { Portfolio } from './components/Portfolio'
 import { ProfileSheet } from './components/ProfileSheet'
 import { TabBar, type Tab } from './components/TabBar'
-import { TeamStats } from './components/TeamStats'
 import { YouPage } from './components/YouPage'
+
+// Only BuildSD's team ever opens this page, so it loads on demand.
+const TeamStats = lazy(() => import('./components/TeamStats').then((m) => ({ default: m.TeamStats })))
 
 interface Props {
   buildings: Building[]
@@ -174,7 +176,9 @@ export default function App({ buildings, storage, rand = Math.random, now = real
         {view === 'leaderboards' && leaderboards ? (
           <Leaderboards load={leaderboards} buildings={buildings} onOpen={setProfile} onBack={() => go('swipe')} />
         ) : view === 'team' && teamStats && onTeam ? (
-          <TeamStats load={teamStats} buildings={buildings} onBack={() => go('you')} />
+          <Suspense fallback={<p className="loading" role="status">Loading team stats…</p>}>
+            <TeamStats load={teamStats} buildings={buildings} onBack={() => go('you')} />
+          </Suspense>
         ) : view === 'you' || view === 'team' ? (
           <YouPage
             profile={player}
