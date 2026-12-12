@@ -203,6 +203,18 @@ p, h1, h2, h3 { margin: 0; }
 .act-approve { background: var(--approve); color: var(--wall); }
 .act-info { font-size: 0.85rem; font-weight: 700; padding: 0 12px; }
 
+/* Photo carousel */
+.carousel { position: relative; width: 100%; height: 100%; }
+.carousel img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.carousel-half { position: absolute; top: 0; bottom: 0; width: 50%; border: 0; background: none; padding: 0; }
+.carousel-half:disabled { cursor: default; }
+.carousel-prev { left: 0; }
+.carousel-next { right: 0; }
+.dots { position: absolute; top: 10px; left: 12px; right: 64px; display: flex; gap: 4px; }
+.dot { flex: 1; height: 4px; border-radius: 2px; background: rgb(238 240 236 / 0.5); }
+.dot.is-on { background: var(--wall); box-shadow: 0 0 0 1px var(--ink); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* ---------- Dialogs ---------- */
 .backdrop {
   position: fixed;

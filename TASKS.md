@@ -26,7 +26,7 @@
   Done when: it walks through finding the facts in a BuildSD article, filling every field, adding a credited photo, and running the checks, with a filled-in example that is clearly marked as an example.
 - [x] T013: Swipe-feel polish: haptic tap on decision, card springs back smoothly, next card scales up as the top one leaves
   Done when: a vibration (where supported) fires on approve/deny, the behaviours work on a phone-sized viewport, and reduced-motion users get no animation (test the reduced-motion path).
-- [ ] T014: Photo carousel on the full profile when a building has several photos
+- [x] T014: Photo carousel on the full profile when a building has several photos
   Done when: tapping the left/right half of the photo moves between photos, dots show position, and a component test covers 1 and 3 photos.
 - [ ] T015: Make it an installable PWA with offline support
   Done when: a service worker caches the app shell, the app loads offline after the first visit, and the manifest passes Lighthouse's installability check (note the result in LOG.md).

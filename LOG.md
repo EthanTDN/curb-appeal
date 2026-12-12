@@ -26,3 +26,6 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Card motion moved to src/components/swipeFeel.ts as a pure function (tested): the card springs back with a slight overshoot when released short of the threshold, the next card grows from 96% to full size as the top one is dragged away, and reduced-motion users get no transitions.
 - buzz(): short vibration on decisions (different pattern for approve/deny). Works in Android browsers; iOS Safari has no vibration API, so it silently does nothing there.
 - Checked in a 390x844 browser: mid-drag next-card scale, spring back to 0,0, full swipe counts.
+
+## 2026-12-12: T014 photo carousel
+- src/components/PhotoCarousel.tsx on the full profile: invisible left/right half buttons (labelled Previous/Next photo, disabled at the ends, no wrap-around), progress bars at the top, and a hidden 'Photo n of m' for screen readers. One photo shows no controls; no photos falls back to the drawn facade. The swipe card still shows only the first photo.

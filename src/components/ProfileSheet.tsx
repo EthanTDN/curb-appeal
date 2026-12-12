@@ -1,7 +1,7 @@
 import type { Building } from '../data/schema'
 import { RARITY_LABEL, STATUS_LABEL } from '../data/schema'
 import { Dialog } from './Dialog'
-import { Facade } from './Facade'
+import { PhotoCarousel } from './PhotoCarousel'
 
 function statRows(b: Building): [string, string][] {
   const s = b.stats
@@ -26,7 +26,7 @@ export function ProfileSheet({ building, matched, onClose }: { building: Buildin
   return (
     <Dialog label={`${building.name} profile`} onClose={onClose} className="sheet">
       <div className="sheet-photo" data-land-use={building.landUse}>
-        {building.photos[0] ? <img src={building.photos[0].src} alt={building.photos[0].alt} /> : <Facade building={building} />}
+        <PhotoCarousel building={building} />
         <button type="button" className="close" onClick={onClose} aria-label="Close profile">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
