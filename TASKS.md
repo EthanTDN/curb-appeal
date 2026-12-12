@@ -140,3 +140,5 @@
   Done when: the foot of the You page says in plain words that swipes are counted for the leaderboards with nothing that identifies the player (only in a build that reports swipes), and that the portfolio and dating profile stay on the device unless the player signs in; it doesn't repeat or contradict the account section for a signed-in player; tests cover each case.
 - [x] T070: A crash screen instead of a blank page
   Done when: an error thrown while any screen is being drawn shows "Something broke" with a "Reload the game" button and the line that progress is saved, instead of an empty page; a unit test covers it and the screen is in e2e/screens.ts.
+- [x] T071: A phone held sideways, and tablets
+  Done when: the main screens have been looked at on a phone on its side (844×390, 667×375) and on a tablet both ways (768×1024, 1024×768); a phone on its side, where the card is cut off and the buttons fall off the screen, is asked to turn upright and finds the game as it was when it does; tablets and short computer windows keep the game; browser checks cover both.

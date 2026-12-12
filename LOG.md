@@ -498,3 +498,13 @@ Agents append an entry after each session: date, task, what was done, notes for 
   progress is saved.' with a Reload button.
 - Seen in a real browser: the check breaks number formatting after the game is open, the next screen to draw fails, and
   the crash screen shows. It is in e2e/screens.ts, so the layout and accessibility checks cover it.
+
+## 2026-12-12: T071 A phone held sideways, and tablets
+- Looked at intro, deck, full profile, portfolio, You and the end of the day at 844x390, 667x375, 768x1024 and 1024x768.
+- Tablets are fine both ways: the game is a phone-wide column in the middle of the screen.
+- A phone on its side was not: a third of a card showed, and Approve and Deny were below the bottom of the screen. It now
+  gets 'Turn your phone upright. The cards need the height. Your place is kept.' (index.html and 'Sideways phone' in
+  src/styles.css), and the game is exactly as it was when the phone is turned back.
+- Only short, wide touch screens are asked: not tablets, not a short window on a computer, and not an upright phone with
+  its keyboard up (never 560px wide). Two browser checks.
+- Not built: a real sideways layout. The installed app is already locked upright by its manifest.

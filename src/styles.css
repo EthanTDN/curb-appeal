@@ -1014,3 +1014,27 @@ button.board-row:active { transform: translateY(3px); box-shadow: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Sideways phone ---------- */
+/* The game is laid out for a phone held upright; on its side there is room for a third of a
+   card and the Approve and Deny buttons fall off the screen. So a phone on its side is asked
+   to turn back, and the game waits as it was. Only touch screens that are short and wide: a
+   tablet is tall enough either way, a short window on a computer has a mouse, and a phone
+   held upright with its keyboard up is never 560px wide. */
+.sideways { display: none; }
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) and (pointer: coarse) {
+  #root { display: none; }
+  .sideways {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 8px;
+    min-height: 100dvh;
+    padding: 20px max(20px, env(safe-area-inset-right)) 20px max(20px, env(safe-area-inset-left));
+    text-align: center;
+    color: var(--ink);
+  }
+  .sideways svg { width: 64px; height: 64px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .sideways h1 { font-family: var(--display); font-weight: 400; font-size: 1.7rem; line-height: 1.1; }
+  .sideways p { max-width: 34ch; font-size: 1.05rem; line-height: 1.4; color: var(--ink-soft); }
+}

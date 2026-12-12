@@ -91,3 +91,38 @@ for (const size of [{ width: 390, height: 664 }, { width: 360, height: 640 }, { 
     expect(m.photo, "the building's picture keeps a useful height").toBeGreaterThanOrEqual(110)
   })
 }
+
+test('a phone held sideways is asked to turn upright, and the game waits as it was', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const page = await context.newPage()
+  await open(page)
+  await page.getByRole('button', { name: /^Deny / }).click()
+  await expect(page.getByText(/^Building 2 of \d+ today/)).toBeVisible()
+  const notice = page.getByRole('heading', { name: 'Turn your phone upright' })
+  await expect(notice).toBeHidden()
+
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(notice).toBeVisible()
+  await expect(page.locator('#root')).toBeHidden()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll').toBe(true)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(notice).toBeHidden()
+  await expect(page.getByText(/^Building 2 of \d+ today/)).toBeVisible()
+  await context.close()
+})
+
+test('a tablet on its side, and a short window on a computer, keep the game', async ({ browser, page }) => {
+  // A computer: a mouse, not a touch screen.
+  await page.setViewportSize({ width: 900, height: 420 })
+  await open(page)
+  await expect(page.getByRole('button', { name: /^Approve / })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Turn your phone upright' })).toBeHidden()
+
+  const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true })
+  const tablet = await context.newPage()
+  await open(tablet)
+  await expect(tablet.getByRole('button', { name: /^Approve / })).toBeVisible()
+  await expect(tablet.getByRole('heading', { name: 'Turn your phone upright' })).toBeHidden()
+  await context.close()
+})
