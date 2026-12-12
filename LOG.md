@@ -258,3 +258,11 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Building types are still all listed: they are five broad categories, not anyone's project.
 - The leaderboards page's footnote says so.
 - Tests: 2 new, 5 updated for the new rule.
+
+## 2026-12-12: T048 Docs for the API as built
+- API.md rewritten from the proposal into a description of what exists: routes with real replies, who a player is, what is stored (and what never is), limits, settings, a code map, how it was checked and what hasn't been. Three decisions made while building are recorded next to the owner's three: public boards never show the bottom of a ranking, team stats use BuildSD sign-in and a team list instead of Cloudflare Access, and Reset progress deletes the account's save.
+- DEPLOY.md: the planned address is curb-appeal.buildsd.org (a hyphen: an underscore can't get an HTTPS certificate), to be set before any link is shared. New sections for the address, the API (create the D1 database, bind it as DB for Production only, add HASH_SECRET once and never change it, redeploy, check), saved progress and team stats (FIREBASE_PROJECT_ID, TEAM_EMAILS), what the free plan covers, running it locally, and building with VITE_API=off for file-only hosts.
+- ACCOUNTS.md: what signing in does now (saved portfolio, account-wide limits, reset on every device, team stats) and one new setup step.
+- README, ROADMAP, GOAL, AGENTS.md and .env.example brought up to date. AGENTS.md now tells agents where the API lives and that public replies must never carry denial counts.
+- Full local run, recorded in API.md: the built app in a real browser against wrangler pages dev with a local D1, 19 of 19 checks, including a search of the database files for the test account's id, its email and the device ids (none found). The Function used for that run trusted a local test key instead of Google's; nothing has run on a real Cloudflare account or with a real BuildSD account yet.
+- Queued for agents: T049 a link that opens a building, T050 share the week's top building as an image, T051 save the dating profile to the account. T040 is still open.

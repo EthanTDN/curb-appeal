@@ -46,5 +46,6 @@ so a link in Discord is all anyone needs.
 - Playful, affectionate humor about buildings, never mean about real people or businesses.
 - Photos: only ones BuildSD has the rights to use (or freely licensed ones), each with a credit line.
 - Vite + React + TypeScript, installable PWA. Building data lives in a JSON file in the repo at
-  first. Hosting on Cloudflare Pages (free); swipe tallies on Cloudflare Workers + D1 when needed.
+  first. Hosting on Cloudflare Pages (free); the API (swipe tallies, leaderboards, saved
+  progress; see API.md) is a Cloudflare Pages Function with a D1 database.
 - Fast on a mid-range phone; works one-handed.

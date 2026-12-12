@@ -23,6 +23,8 @@ with a red check doesn't get merged.
 - Every new rule or feature gets a test.
 - Every new screen gets an entry in e2e/screens.ts, so the layout and accessibility checks cover it.
 - No new dependencies unless the task needs them; note why in LOG.md.
+- The API lives in `worker/` (see API.md). Its tests run against a real local database, so a
+  change to a route gets a test there. Public replies must never carry denial counts.
 
 ## Safety
 - Never add secrets, tokens or personal data to the repo.

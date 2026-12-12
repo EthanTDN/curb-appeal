@@ -11,11 +11,13 @@
 - [x] Rarity tiers
 
 ## M3: Community
-- [ ] Anonymous swipe tallies (Cloudflare Worker + D1)
-- [ ] Leaderboards page
-- [ ] Share-card images, installable PWA, hosted on Cloudflare Pages
+- [x] Anonymous swipe tallies (Cloudflare Pages Function + D1) (T041, T043)
+- [x] Leaderboards page: week, month, all time (T042, T044, T047)
+- [x] Team-only stats for BuildSD (T045)
+- [x] Share-card images, installable PWA
+- [ ] Hosted on Cloudflare Pages at curb-appeal.buildsd.org, with the API set up (DEPLOY.md; needs the owner)
 - [x] Optional sign-in with a BuildSD account
-- [ ] Portfolio sync across devices for signed-in players
+- [x] Portfolio saved to the account for signed-in players (T046)
 
 ## M4: Your dating profile
 - [x] Profile data and rules: name, avatar, prompt answers, "looking for" (T030)

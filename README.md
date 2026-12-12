@@ -13,11 +13,13 @@ npm test         # unit and component tests
 npm run check-data  # validate building data
 npm run build    # production build in dist/
 npm run e2e      # real-browser checks (first: npx playwright install chromium)
+npm run api      # after a build: the site and its API at localhost:8788, with a local database
 ```
 
 Project plan: GOAL.md (vision), ROADMAP.md (milestones), TASKS.md (next tasks), LOG.md (history).
 Agents follow AGENTS.md.
 
 Other docs: CONTENT-GUIDE.md (writing building profiles), IMPORTING.md (adding a real
-building), DEPLOY.md (hosting on Cloudflare Pages), API.md (proposed leaderboard API), ACCOUNTS.md
+building), DEPLOY.md (hosting on Cloudflare Pages, and setting up the API), API.md (leaderboards, team
+stats and saved progress), ACCOUNTS.md
 (signing in with a BuildSD account).

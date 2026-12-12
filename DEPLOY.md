@@ -1,8 +1,17 @@
 # Deploying Curb Appeal
 
-The app is a static site: `npm run build` puts everything in `dist/`. Any static host works.
-Cloudflare Pages is recommended: it's free, fast, and builds a preview of every pull request,
-so you can try an agent's PR on your phone before merging it.
+The app is a static site plus a small API (leaderboards, team stats, saved progress; see
+API.md). `npm run build` puts the site in `dist/`, and `functions/` holds the API. Cloudflare
+Pages runs both for free, and builds a preview of every pull request, so you can try an agent's
+PR on your phone before merging it.
+
+**Planned address: `curb-appeal.buildsd.org`.** Use a hyphen, not an underscore: certificate
+authorities won't issue an HTTPS certificate for a name with an underscore in it, so
+`curb_appeal.buildsd.org` could not be served securely.
+
+Do the steps in this order: site, address, API, sign-in. **Set the address before sharing any
+link.** A signed-out player's progress lives in their browser under the site's address, so moving
+the site later would empty their portfolio.
 
 ## Cloudflare Pages (one-time setup, about 5 minutes)
 
@@ -32,12 +41,96 @@ After that:
   pick up new versions; built files in `assets/` are cached forever (their names change on
   every build).
 
-### Custom domain (optional)
+## The address (once)
 
-In the Pages project, **Custom domains → Set up a domain**. A subdomain such as
-`swipe.example.com` is easiest.
+In the Pages project, **Custom domains → Set up a domain**, and enter `curb-appeal.buildsd.org`.
+
+- If buildsd.org's DNS is in the same Cloudflare account, Cloudflare adds the record for you.
+- If it's in another account or at another provider, add this record there after starting the
+  step above: `CNAME  curb-appeal  →  <project-name>.pages.dev`.
+
+buildsd.org is already served through Cloudflare, so whoever manages that account can do this.
+
+## The API (once, about 10 minutes)
+
+Without these steps the site still works; it just has no leaderboards and saves nothing online.
+Cloudflare renames its menus from time to time, so look for the nearest match if a name below
+has moved.
+
+1. **Create the database.** Cloudflare dashboard → **Storage & Databases → D1 → Create**. Name
+   it `curb-appeal`. Leave it empty: the tables create themselves.
+2. **Connect it to the site.** Pages project → **Settings → Bindings → Add → D1 database**.
+   Variable name `DB`, database `curb-appeal`. Do this for **Production** only, so previews of
+   pull requests can't write to the real tallies. (A preview then answers "not configured" and
+   the app carries on without leaderboards.)
+3. **Add the secret.** Pages project → **Settings → Variables and Secrets → Add**, for
+   Production, type **Secret**:
+
+   | Name | Value |
+   |---|---|
+   | `HASH_SECRET` | A long random string. Make one with the command below. |
+
+   ```bash
+   openssl rand -base64 32
+   ```
+
+   Players are stored only as a hash made with this secret. **Set it once and never change it:**
+   a new secret makes every player look new, and signed-in players' saved portfolios could no
+   longer be found. Keep a copy somewhere safe, such as a password manager. It must never go in
+   the repo.
+4. **Redeploy** (Deployments → the latest one → Retry deployment). Bindings and variables only
+   take effect on a new deployment.
+5. **Check it.** Open `https://curb-appeal.buildsd.org/api/leaderboard`. You should see JSON
+   with empty lists. Then swipe five buildings on the site, open
+   Portfolio → Leaderboards, and expect "Not enough swipes yet" until buildings reach 20 swipes.
+
+The repo has no `wrangler.toml` on purpose: the dashboard holds the settings. If one is ever
+added with `pages_build_output_dir`, it replaces the dashboard's bindings, so they would have to
+move into it.
+
+### Saved progress and team stats (after sign-in is set up)
+
+These need BuildSD sign-in working first (ACCOUNTS.md). Then add, under **Variables and Secrets**
+for Production, as plain text:
+
+| Name | Value |
+|---|---|
+| `FIREBASE_PROJECT_ID` | BuildSD's Firebase project id: the same value as `VITE_FIREBASE_PROJECT_ID`. |
+| `TEAM_EMAILS` | Emails of the BuildSD accounts that may see team stats, separated by commas. Each must be a verified email in Firebase. |
+
+Redeploy. Signed-in players' portfolios are then saved to their accounts, and the accounts on
+the list get a "Team stats" row on their portfolio page. To remove someone, take their email
+off the list and redeploy.
+
+### What the free plan covers
+
+100,000 API requests, 5 million database rows read and 100,000 rows written a day. Writes are the
+limit that matters: about 1,000 players using all 40 swipes in a day, or a few thousand typical
+ones (an estimate). Past a limit the API stops until the next day; the game carries on and
+swipes wait on players' devices. The dashboard shows usage under D1 and under the Pages project's
+Functions metrics.
+
+### Running it on your own computer
+
+```bash
+npm run build
+```
+
+```bash
+npm run api
+```
+
+That serves the site and the API at `http://localhost:8788` with a local database in
+`.wrangler/` (ignored by git). With it running, `npm run dev` forwards `/api` to it.
 
 ## Other hosts
+
+Any static host can serve the game without the API. Build with the API switched off, so the app
+doesn't send swipes nowhere or show a leaderboards button that can't work:
+
+```bash
+VITE_API=off npm run build
+```
 
 The build uses relative paths (`base: './'` in `vite.config.ts`), so `dist/` works at a domain
 root or in a subfolder such as `https://example.com/games/curb-appeal/`, offline support
@@ -49,3 +142,6 @@ repo, an S3 bucket, ...). Serve `sw.js` and `index.html` with `Cache-Control: no
 - Put the public URL in `shareText()` in `src/share/share.ts`, so shared match images link back.
 - Open the site on a phone and use **Add to Home Screen** to check it installs.
 - If sign-in is set up, add the site's domain to Firebase's authorized domains (ACCOUNTS.md, step 3).
+- Sign in on a phone and a laptop with the same BuildSD account and check a match made on one
+  shows up on the other. This has only been tested with a stand-in for Firebase (API.md, "How it
+  was checked").
