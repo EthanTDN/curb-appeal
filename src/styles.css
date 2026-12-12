@@ -655,7 +655,7 @@ p, h1, h2, h3 { margin: 0; }
 .you-section { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .you-heading { font-family: var(--display); font-weight: 400; font-size: 1.3rem; line-height: 1.1; }
 .you-note { font-size: 0.98rem; line-height: 1.4; color: var(--ink-soft); }
-.about { margin-top: 6px; padding-top: 12px; border-top: 2px solid var(--line); font-size: 0.92rem; line-height: 1.4; color: var(--ink-soft); }
+.about { display: grid; gap: 8px; margin-top: 6px; padding-top: 12px; border-top: 2px solid var(--line); font-size: 0.92rem; line-height: 1.4; color: var(--ink-soft); }
 .about a { color: var(--ink); font-weight: 700; }
 .profile-page { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; padding-bottom: 8px; }
 .profile-lede, .form-hint { font-size: 1.05rem; line-height: 1.4; color: var(--ink-soft); }

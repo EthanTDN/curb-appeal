@@ -103,6 +103,20 @@ describe('reporting swipes for the leaderboards', () => {
     ])
   })
 
+  it('tells the player on the You page, in plain words, what is counted and what stays on the device', async () => {
+    const sender = { record: vi.fn(), flush: vi.fn(async () => {}) }
+    const { user, unmount } = setup({ sender })
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    expect(screen.getByText('Your swipes are counted for the leaderboards with nothing that says who you are: no name, no email. Your portfolio and dating profile stay on this device.')).toBeInTheDocument()
+    unmount()
+
+    // A build with no API counts nothing, and doesn't say it does.
+    const plain = setup()
+    await plain.user.click(screen.getByRole('button', { name: 'You' }))
+    expect(screen.getByText('Your portfolio and dating profile stay on this device.')).toBeInTheDocument()
+    expect(screen.queryByText(/counted for the leaderboards/)).not.toBeInTheDocument()
+  })
+
   it("reports nothing for a swipe the game didn't allow", async () => {
     const sender = { record: vi.fn(), flush: vi.fn(async () => {}) }
     const state = { ...newState(fixed), seenToday: order.slice(0, DAILY_APPROVALS).map((b) => b.id), approvedToday: order.slice(0, DAILY_APPROVALS).map((b) => b.id), swipesToday: DAILY_APPROVALS }

@@ -482,3 +482,12 @@ Agents append an entry after each session: date, task, what was done, notes for 
   from 93.3 to 94.3 kB of its 100 kB budget.
 - Not tried on a real phone: headless Chromium never offers to install, so the checks send the browser's event themselves,
   and the iPhone screens run in Chromium with an iPhone's user agent.
+
+## 2026-12-12: T069 Tell players what is kept about them
+- The foot of the You page now says: 'Your swipes are counted for the leaderboards with nothing that says who you are: no
+  name, no email. Your portfolio and dating profile stay on this device unless you sign in.' It matches API.md's 'Not
+  stored anywhere' list.
+- The first sentence only shows in a build that reports swipes; 'unless you sign in' only where sign-in is set up; a
+  signed-in player whose progress is saved doesn't get the second sentence, since the account section already says where
+  things are kept.
+- Tests for the three cases.

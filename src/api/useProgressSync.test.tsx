@@ -87,6 +87,8 @@ describe("saving progress to a signed-in player's account", () => {
     start()
     await user.click(screen.getByRole('button', { name: 'You' }))
     expect(await screen.findByText('Your portfolio and dating profile are saved to this account. Your name stays on this device.')).toBeInTheDocument()
+    // The footer doesn't then claim they stay on the device.
+    expect(screen.queryByText(/stay on this device/)).not.toBeInTheDocument()
   })
 
   it('does nothing for a player who is not signed in', async () => {

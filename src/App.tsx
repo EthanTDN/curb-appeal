@@ -300,6 +300,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             }}
             savedToAccount={uid !== null && saved.status !== 'off'}
             install={install}
+            countsSwipes={sender !== null}
           />
         ) : view === 'portfolio' ? (
           <Portfolio

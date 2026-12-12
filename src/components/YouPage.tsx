@@ -10,7 +10,7 @@ import { SoundSwitch } from './SoundSwitch'
  * Everything about the player: their dating profile, their BuildSD account, the game's
  * settings, and starting over.
  */
-export function YouPage({ profile, onSave, onDelete, share, startInEditor = false, account = { status: 'off' }, onAccount = () => {}, onHowToPlay, onTeamStats, onReset, savedToAccount = false, install }: {
+export function YouPage({ profile, onSave, onDelete, share, startInEditor = false, account = { status: 'off' }, onAccount = () => {}, onHowToPlay, onTeamStats, onReset, savedToAccount = false, install, countsSwipes = false }: {
   profile: PlayerProfile | null
   onSave: (p: PlayerProfile) => void
   onDelete: () => void
@@ -29,6 +29,8 @@ export function YouPage({ profile, onSave, onDelete, share, startInEditor = fals
   savedToAccount?: boolean
   /** Offers to install the game, where the browser can. */
   install?: InstallOffer
+  /** This build reports swipes for the leaderboards (API.md). */
+  countsSwipes?: boolean
 }) {
   const [confirming, setConfirming] = useState(false)
   return (
@@ -89,9 +91,19 @@ export function YouPage({ profile, onSave, onDelete, share, startInEditor = fals
         </button>
       </section>
 
-      <p className="about">
-        Curb Appeal is made for readers of <a href="https://buildsd.org/">BuildSD</a>, which covers what’s getting built in San Diego.
-      </p>
+      <div className="about">
+        <p>
+          Curb Appeal is made for readers of <a href="https://buildsd.org/">BuildSD</a>, which covers what’s getting built in San Diego.
+        </p>
+        {/* What is kept about the player, in plain words. API.md has the detail. */}
+        {(countsSwipes || !savedToAccount) && (
+          <p>
+            {countsSwipes && 'Your swipes are counted for the leaderboards with nothing that says who you are: no name, no email. '}
+            {/* Signed in and saving: the account section above already says where things are kept. */}
+            {!savedToAccount && `Your portfolio and dating profile stay on this device${account.status === 'off' ? '' : ' unless you sign in'}.`}
+          </p>
+        )}
+      </div>
     </ProfilePage>
   )
 }
