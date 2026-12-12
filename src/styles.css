@@ -180,6 +180,8 @@ p, h1, h2, h3 { margin: 0; }
   top: -2px;
   left: calc(50% + 9px);
   min-width: 21px;
+  /* Never past the tab's own edge, however narrow the screen. */
+  max-width: calc(50% - 9px);
   height: 21px;
   padding: 0 5px;
   border: 2px solid var(--ink);
@@ -619,12 +621,12 @@ p, h1, h2, h3 { margin: 0; }
 }
 .intro-stamp.is-deny { color: var(--deny); transform: rotate(10deg); }
 .intro-stamp.is-approve { color: var(--green-deep); transform: rotate(-12deg); }
-.intro-odds { list-style: none; margin: 0; padding: 0 14px; width: 100%; max-width: 21.25rem; font-size: min(1rem, 5vw); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.intro-odds { list-style: none; margin: 0; padding: 0 14px; width: 100%; max-width: 21.25rem; font-size: min(1rem, 5vw); display: grid; grid-template-columns: 1fr 1fr; gap: min(8px, 2.5vw); }
 .intro-odds li {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
+  gap: min(8px, 2.5vw);
+  padding: 6px min(10px, 3.1vw);
   background: var(--ink);
   color: var(--card);
   border-radius: 4px;

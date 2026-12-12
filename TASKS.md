@@ -178,6 +178,8 @@
   Done when: under the name, a matched building's profile reads "<neighborhood>, matched today", "matched yesterday", "matched Dec 3", or "matched Dec 3, 2025" for another year, by the player's own calendar days; an unreadable saved date falls back to "in your portfolio"; the wording is a tested function in src/game/portfolio.ts and an app test opens a profile from the portfolio.
 - [x] T089: Room for a thumb on everything tappable
   Done when: on every screen in e2e/screens.ts, each button, link, chip and switch answers a touch 19px either side of its middle, across and down (a 38px target or better; links inside a sentence excepted), checked by touching those points in a real browser, not by measuring the drawn size; controls that are drawn smaller (the game's name in the top bar, filter and answer chips, text buttons, Undo, the install tip's close) keep their look and get an invisible margin that takes the touch.
+- [x] T090: Screens narrower than any phone
+  Done when: every screen in e2e/screens.ts fits at 280px and 260px wide (a folded phone's cover screen; an iPhone with Safari's page zoom turned up, which narrows the page instead of enlarging the text), with nothing cut off; the layout check's list of widths includes them.
 
 ## Waiting on the owner (not for agents to start)
 

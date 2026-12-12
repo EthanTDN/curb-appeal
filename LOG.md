@@ -627,3 +627,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - It found these drawn small with no margin: the game's name in the top bar (25px tall), neighborhood and answer chips (33px), text buttons like 'See the leaderboards' (31px), 'Reset progress' and the leaderboards' link buttons (25px), the install tip's close (36px), and Undo (38px with its old margin).
 - Fix: those keep their look and get an invisible ::after strip 44px tall (44px square for the tip's close). The neighborhood row has room inside it for the strips (a scrolling row clips what sticks out); answer chips sit 10px apart down the page; the end-of-day rows sit 10px apart so the link and Undo don't take each other's touches.
 - Looked at the portfolio, the profile editor and the end-of-day screen at 390px: nothing has moved visibly except those few pixels of spacing.
+
+## 2026-12-12: T090 Screens narrower than any phone
+- Tried every screen at 300, 280 and 260px wide. Thanks to the width-capped text sizes from T086 only two things were off: a two-digit portfolio count stuck 1px out of its tab at 280px, and the intro's odds list was cut off at 260px. Both fixed (the count can't pass its tab's edge; the odds list's gaps and padding shrink with the screen).
+- The layout check's widths are now 260, 280, 320, 360, 390 and 430px for every screen.
+- Why it matters: a folded phone's cover screen is about 280px wide, and Safari's page zoom on an iPhone narrows the page instead of enlarging the text, so 115% zoom on a small iPhone is under 320px.
+- Looked at the intro's odds step, the deck, a match and the portfolio at 280px.

@@ -3,7 +3,9 @@ import { BUILDING_IDS, YESTERDAY, expectFitsWidth, matchesWith, open, progress, 
 import { SCREENS } from './screens'
 
 // Phone widths in CSS pixels: small iPhones and old Androids, most Androids, most iPhones, large phones.
-const WIDTHS = [320, 360, 390, 430]
+// And narrower than any phone: 280px is a folded phone's cover screen, and what an iPhone's page
+// zoom at 115% or more leaves of the screen; 260px is that with room to spare.
+const WIDTHS = [260, 280, 320, 360, 390, 430]
 
 test.describe('no screen scrolls sideways', () => {
   for (const screen of SCREENS) {
