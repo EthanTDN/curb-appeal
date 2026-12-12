@@ -541,3 +541,8 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Leaderboards page: a building already in the player's portfolio wears a small 'In your portfolio' mark (a tick plus the words) under its neighborhood.
 - Worked out on the device from saved progress (App passes the matched ids); nothing more is sent to the API, and the API's replies are unchanged.
 - Tests: matched and unmatched rows, a player with no matches, the whole app with saved progress; the 'leaderboards' browser screen expects three marks. Looked at 320 and 390px.
+
+## 2026-12-12: T077 Open the full profile from the keyboard
+- Deck: on a computer the Up arrow opens the top card's full profile (Escape already closes it), with the same tap sound as tapping the card. A held key opens it once, and the key does nothing while a card is flying away or a dialog is open.
+- The 'Full profile' button shows an ↑ keycap wherever Deny and Approve show theirs; it is not part of the button's name.
+- Tests: opening and closing, held key, a card in flight (with motion switched on for that test), the keycap; one more step in the 'on a computer' browser check. Looked at 1280px.

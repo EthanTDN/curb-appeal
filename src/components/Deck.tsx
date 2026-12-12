@@ -110,6 +110,13 @@ export function Deck({ cards, onDecide, onOpen, position, undo, returned = null,
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') decide('approve')
       if (e.key === 'ArrowLeft') decide('deny')
+      // Up opens the full profile (Escape closes it). Not while a card is flying away, and a
+      // held key opens it once.
+      if (e.key === 'ArrowUp' && top && !leaving && !e.repeat) {
+        e.preventDefault()
+        sound.play('tap')
+        onOpen(top)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -195,6 +202,7 @@ export function Deck({ cards, onDecide, onOpen, position, undo, returned = null,
         </button>
         <button type="button" className="act act-info" ref={info} onClick={() => top && onOpen(top)}>
           Full profile
+          <span className="keycap" aria-hidden="true">↑</span>
         </button>
         <button type="button" className="act act-approve" data-sound="none" onClick={() => decide('approve')} aria-label={`Approve ${top?.name ?? ''}`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>

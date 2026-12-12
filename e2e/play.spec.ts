@@ -73,6 +73,15 @@ test('on a computer the buttons show their arrow keys, and the keys work', async
   const first = await page.locator('.slot-top .building-name').innerText()
   await expect(page.getByRole('button', { name: `Deny ${first}`, exact: true })).toBeVisible()
 
+  // Up opens the full profile and Escape closes it, with the same card still on top.
+  await expect(page.getByRole('button', { name: 'Full profile', exact: true }).locator('.keycap')).toHaveText('↑')
+  await page.keyboard.press('ArrowUp')
+  await expect(page.getByRole('dialog', { name: `${first} profile` })).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('.slot-top .building-name')).toHaveText(first)
+
   await page.keyboard.press('ArrowLeft')
   await expect(page.locator('.slot-top .building-name')).not.toHaveText(first)
   await expect(page.getByText('Building 2 of')).toBeVisible()

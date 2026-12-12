@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import raw from './test/buildings.json'
 import type { Building } from './data/schema'
@@ -415,6 +415,55 @@ describe('profile', () => {
     expect(sheet).toHaveTextContent('made-up sample building')
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('opens with the Up arrow, and the arrows decide nothing while it is open', async () => {
+    const { sound, played } = recorder()
+    const { user } = setup({ sound })
+    await user.keyboard('{ArrowUp}')
+    expect(screen.getByRole('dialog', { name: `${order[0].name} profile` })).toBeInTheDocument()
+    expect(played).toEqual(['tap'])
+    await user.keyboard('{ArrowUp}{ArrowLeft}{ArrowRight}')
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // Still the first card, with nothing spent.
+    expect(topCardName()).toBeInTheDocument()
+    expect(screen.getByText(whole(`${DAILY_APPROVALS} approvals left`))).toBeInTheDocument()
+  })
+
+  it('opens once when the Up arrow is held down', async () => {
+    const { sound, played } = recorder()
+    setup({ sound })
+    fireEvent.keyDown(window, { key: 'ArrowUp', repeat: true })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'ArrowUp' })
+    expect(screen.getByRole('dialog', { name: `${order[0].name} profile` })).toBeInTheDocument()
+    expect(played).toEqual(['tap'])
+  })
+
+  it('does not open with the Up arrow while a card is flying away', async () => {
+    // With motion on, a decided card takes a moment to leave.
+    const reduced = window.matchMedia
+    window.matchMedia = ((query: string) => ({ ...reduced(query), matches: false })) as typeof window.matchMedia
+    try {
+      const { user } = setup()
+      await user.keyboard('{ArrowLeft}{ArrowUp}')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      // Once the next card is on top, the key works again, and opens that card.
+      await screen.findByRole('button', { name: `Deny ${order[1].name}` })
+      await user.keyboard('{ArrowUp}')
+      expect(screen.getByRole('dialog', { name: `${order[1].name} profile` })).toBeInTheDocument()
+    } finally {
+      window.matchMedia = reduced
+    }
+  })
+
+  it('shows the Up arrow on the Full profile button without changing its name', () => {
+    setup()
+    const button = screen.getByRole('button', { name: 'Full profile' })
+    expect(button.querySelector('.keycap')).toHaveTextContent('↑')
+    expect(button.querySelector('.keycap')).toHaveAttribute('aria-hidden', 'true')
   })
 })
 
