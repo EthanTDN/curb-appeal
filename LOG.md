@@ -346,3 +346,11 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - share.ts: the text that goes with a shared match image now ends with the link to the building.
 - Tests: link.test.ts, share.test.ts, App.test.tsx ('a link to a building'), and two browser checks (the link flow with a real clipboard, and the shared match text with a stand-in share sheet).
 - Not checked: the share sheet on a real phone.
+
+## 2026-12-12: T050 Share the week's top building as an image
+- src/share/topCard.ts (loaded on demand): the layout and drawing of a 'This week's most approved' image: the top building's drawing with a NO. 1 stamp, its name, neighborhood and approvals, and the dates. One building only; never a denial.
+- api/leaderboard.ts: topHeading and datesLabel, so each board titles its own number one ('Last month's most approved', 'Most approved of all time').
+- Leaderboards.tsx: number one's row shows its picture, and a 'Share the top building' button under the list makes the image with the same share code as matches (share sheet on phones, download on computers), with the link to the building. Nothing is offered when no building qualifies, or when the top building isn't known to this copy of the app, so a runner-up is never passed off as number one.
+- Tests: topCard.test.ts (layout, no denials, no other building, long names, singular), leaderboard.test.ts, share.test.ts, Leaderboards.test.tsx, and a browser check that the downloaded file is a real 1080x1350 PNG.
+- Looked at the real image for a week board and an all-time board with one approval.
+- Main script: 95.3 kB gzipped of the 100 kB budget.

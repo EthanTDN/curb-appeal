@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LEADERBOARD_URL, leaderboardLoader, parseLeaderboard, rangeLabel } from './leaderboard'
+import { LEADERBOARD_URL, datesLabel, leaderboardLoader, parseLeaderboard, rangeLabel, topHeading } from './leaderboard'
 
 const reply = {
   period: 'week',
@@ -77,5 +77,22 @@ describe('rangeLabel', () => {
     expect(rangeLabel({ period: 'month', which: 'current', from: '2026-12-01', to: '2026-12-31' })).toBe('December 2026')
     expect(rangeLabel({ period: 'month', which: 'previous', from: '2026-11-01', to: '2026-11-30' })).toBe('November 2026')
     expect(rangeLabel({ period: 'all', which: 'current', from: null, to: '2026-12-12' })).toBe('All time')
+  })
+})
+
+describe('topHeading and datesLabel', () => {
+  it('title the number one of each board', () => {
+    expect(topHeading({ period: 'week', which: 'current' })).toBe("This week's most approved")
+    expect(topHeading({ period: 'week', which: 'previous' })).toBe("Last week's most approved")
+    expect(topHeading({ period: 'month', which: 'current' })).toBe("This month's most approved")
+    expect(topHeading({ period: 'month', which: 'previous' })).toBe("Last month's most approved")
+    expect(topHeading({ period: 'all', which: 'current' })).toBe('Most approved of all time')
+  })
+
+  it('give the dates without the words', () => {
+    expect(datesLabel({ period: 'week', which: 'current', from: '2026-12-07', to: '2026-12-13' })).toBe('Dec 7 – 13')
+    expect(datesLabel({ period: 'week', which: 'previous', from: '2026-11-30', to: '2026-12-06' })).toBe('Nov 30 – Dec 6')
+    expect(datesLabel({ period: 'month', which: 'previous', from: '2026-11-01', to: '2026-11-30' })).toBe('November 2026')
+    expect(datesLabel({ period: 'all', which: 'current', from: null, to: '2026-12-12' })).toBe('')
   })
 })

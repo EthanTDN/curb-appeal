@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react'
-import { rangeLabel, type Leaderboard, type LoadLeaderboard, type Period, type Which } from '../api/leaderboard'
+import { useEffect, useRef, useState } from 'react'
+import { datesLabel, rangeLabel, topHeading, type Leaderboard, type LoadLeaderboard, type Period, type Which } from '../api/leaderboard'
 import { LAND_USE_LABEL, type Building, type LandUse } from '../data/schema'
+import { OUTCOME_MESSAGE, shareTop, type ShareOutcome } from '../share/share'
+import { useSound } from '../sound/SoundContext'
+import { Facade } from './Facade'
 
 const TABS: { period: Period; label: string }[] = [
   { period: 'week', label: 'Week' },
@@ -21,15 +24,55 @@ const approvals = (n: number) => (
   </span>
 )
 
+/** Shares the board's number one as an image. Only that building and its approvals are on it. */
+function ShareTop({ board, building, approvals, art, link, share }: {
+  board: Leaderboard
+  building: Building
+  approvals: number
+  /** Finds the building's drawing on the page. */
+  art: () => SVGSVGElement | null
+  link?: string
+  share: typeof shareTop
+}) {
+  const [busy, setBusy] = useState(false)
+  const [outcome, setOutcome] = useState<ShareOutcome | null>(null)
+  const sound = useSound()
+  const heading = topHeading(board)
+
+  const onShare = async () => {
+    setBusy(true)
+    const top = { building, approvals, heading, dates: datesLabel(board) }
+    // The code that draws the image loads when someone first shares, not with the game.
+    const result = await share(building, heading, () => import('../share/topCard').then((m) => m.makeTopImage(top, art())), link)
+    setOutcome(result)
+    setBusy(false)
+    if (result === 'failed') sound.play('error')
+    else if (result !== 'cancelled') sound.play('success')
+  }
+
+  return (
+    <div className="board-share">
+      <button type="button" className="btn btn-small" onClick={onShare} disabled={busy}>
+        {busy ? 'Making image…' : 'Share the top building'}
+      </button>
+      <p className="share-status" role="status">{outcome ? OUTCOME_MESSAGE[outcome] : ''}</p>
+    </div>
+  )
+}
+
 /**
  * What everyone is approving: the top buildings, neighborhoods and building types for a week,
  * a month or all time. Only the top of each list exists; there is no "most denied" (API.md).
  */
-export function Leaderboards({ load, buildings, onOpen, onBack }: {
+export function Leaderboards({ load, buildings, onOpen, onBack, linkTo, share = shareTop }: {
   load: LoadLeaderboard
   buildings: Building[]
   onOpen: (b: Building) => void
   onBack: () => void
+  /** The web address that opens a building's profile; it goes out with a shared image. */
+  linkTo?: (b: Building) => string
+  /** Injected in tests. */
+  share?: typeof shareTop
 }) {
   const [period, setPeriod] = useState<Period>('week')
   const [which, setWhich] = useState<Which>('current')
@@ -65,6 +108,11 @@ export function Leaderboards({ load, buildings, onOpen, onBack }: {
   }
 
   const byId = new Map(buildings.map((b) => [b.id, b]))
+  // The board's number one, if this copy of the app knows it. (If it doesn't, nothing is offered
+  // to share: the next building down must not be passed off as the top one.)
+  const first = board && board !== 'failed' ? board.buildings[0] : undefined
+  const top = first ? byId.get(first.building) : undefined
+  const topArt = useRef<HTMLSpanElement>(null)
 
   return (
     <section className="boards" aria-labelledby="boards-title">
@@ -121,8 +169,11 @@ export function Leaderboards({ load, buildings, onOpen, onBack }: {
                       if (!b) return null
                       return (
                         <li key={b.id}>
-                          <button type="button" className="board-row" data-land-use={b.landUse} onClick={() => onOpen(b)}>
+                          <button type="button" className={`board-row${b === top ? ' is-top' : ''}`} data-land-use={b.landUse} onClick={() => onOpen(b)}>
                             <span className="board-rank">{i + 1}</span>
+                            {b === top && (
+                              <span className="board-art" aria-hidden="true" ref={topArt}><Facade building={b} /></span>
+                            )}
                             <span className="board-what">
                               <span className="board-name">{b.name}</span>
                               <span className="board-meta">{b.neighborhood}</span>
@@ -135,6 +186,17 @@ export function Leaderboards({ load, buildings, onOpen, onBack }: {
                   </ol>
                 ) : (
                   <p className="board-none">No building has {board.minSwipes} swipes yet.</p>
+                )}
+                {top && first && (
+                  <ShareTop
+                    key={key}
+                    board={board}
+                    building={top}
+                    approvals={first.approvals}
+                    art={() => topArt.current?.querySelector('svg') ?? null}
+                    link={linkTo?.(top)}
+                    share={share}
+                  />
                 )}
               </div>
 

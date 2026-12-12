@@ -36,12 +36,15 @@ function board(period: Period = 'week', which: Which = 'current', extra: Partial
   }
 }
 
+const linkTo = (b: Building) => `https://curb-appeal.test/?b=${b.id}`
+
 function setup(load: LoadLeaderboard = vi.fn(async (p, w) => board(p, w))) {
   const onOpen = vi.fn()
   const onBack = vi.fn()
+  const share = vi.fn().mockResolvedValue('downloaded')
   const user = userEvent.setup()
-  const utils = render(<Leaderboards load={load} buildings={buildings} onOpen={onOpen} onBack={onBack} />)
-  return { user, load, onOpen, onBack, ...utils }
+  const utils = render(<Leaderboards load={load} buildings={buildings} onOpen={onOpen} onBack={onBack} linkTo={linkTo} share={share} />)
+  return { user, load, onOpen, onBack, share, ...utils }
 }
 
 const rows = (heading: string) => {
@@ -161,6 +164,43 @@ describe('Leaderboards', () => {
     setup(async (p, w) => board(p, w, { buildings: [{ building: 'added-since', approvals: 900, score: 0.9 }, { building: first.id, approvals: 30, score: 0.5 }] }))
     await screen.findByRole('heading', { name: 'Buildings' })
     expect(rows('Buildings')).toEqual([`2${first.name}${first.neighborhood}30 approvals`])
+  })
+
+  it("shares the board's number one, with its title and a link to the building", async () => {
+    const { user, share } = setup()
+    await user.click(await screen.findByRole('button', { name: 'Share the top building' }))
+    expect(share).toHaveBeenCalledWith(first, "This week's most approved", expect.any(Function), linkTo(first))
+    expect(screen.getByRole('status')).toHaveTextContent('Image saved')
+
+    // Each board titles its own number one, and the last result doesn't linger.
+    await user.click(screen.getByRole('button', { name: 'Month' }))
+    await user.click(await screen.findByRole('button', { name: 'See last month' }))
+    await screen.findByText('November 2026')
+    expect(screen.getByRole('status')).toHaveTextContent('')
+    await user.click(screen.getByRole('button', { name: 'Share the top building' }))
+    expect(share).toHaveBeenLastCalledWith(first, "Last month's most approved", expect.any(Function), linkTo(first))
+  })
+
+  it("gives number one its picture, and nobody else's", async () => {
+    setup()
+    await screen.findByRole('heading', { name: 'Buildings' })
+    const list = screen.getByRole('heading', { name: 'Buildings' }).parentElement!.querySelector('ol')!
+    expect(list.querySelectorAll('svg')).toHaveLength(1)
+    expect(within(list).getAllByRole('listitem')[0].querySelector('svg')).not.toBeNull()
+  })
+
+  it('offers nothing to share when no building qualifies, or the top one is unknown here', async () => {
+    const none = setup(async (p, w) => board(p, w, { buildings: [] }))
+    await screen.findByText('No building has 20 swipes yet.')
+    expect(screen.queryByRole('button', { name: 'Share the top building' })).not.toBeInTheDocument()
+    none.unmount()
+
+    // The real number one was added since this copy of the app was built: the runner-up must
+    // not be passed off as the top building.
+    setup(async (p, w) => board(p, w, { buildings: [{ building: 'added-since', approvals: 900, score: 0.9 }, { building: first.id, approvals: 30, score: 0.5 }] }))
+    await screen.findByRole('heading', { name: 'Buildings' })
+    expect(screen.queryByRole('button', { name: 'Share the top building' })).not.toBeInTheDocument()
+    expect(document.querySelector('.board svg')).toBeNull()
   })
 
   it('has no accessibility problems, loaded or failed', async () => {

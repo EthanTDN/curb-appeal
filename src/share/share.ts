@@ -91,6 +91,11 @@ export const LINK_MESSAGE: Record<LinkOutcome, string> = {
   failed: "Couldn't copy the link on this device.",
 }
 
+/** The leaderboard's number one: "This week's most approved on Curb Appeal: ___". */
+export function shareTop(b: Building, heading: string, makeImage: () => Promise<Blob>, link?: string): Promise<ShareOutcome> {
+  return shareImage({ fileName: `curb-appeal-top-${b.id}.png`, text: `${heading} on Curb Appeal: ${b.name}${link ? `\n${link}` : ''}` }, makeImage)
+}
+
 export const PROFILE_FILE_NAME = 'curb-appeal-profile.png'
 export const PROFILE_SHARE_TEXT = 'My dating profile on Curb Appeal. Which San Diego buildings would swipe right?'
 

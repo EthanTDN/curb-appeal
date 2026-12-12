@@ -747,6 +747,12 @@ p, h1, h2, h3 { margin: 0; }
 .board-row[data-land-use] { background: linear-gradient(to right, var(--use) 10px, var(--ink) 10px, var(--ink) 12px, var(--card) 12px); padding-left: 18px; }
 button.board-row { box-shadow: 0 3px 0 var(--ink); transition: transform 80ms ease, box-shadow 80ms ease; }
 button.board-row:active { transform: translateY(3px); box-shadow: none; }
+/* Number one gets its picture. */
+.board-row.is-top { grid-template-columns: 2rem 58px minmax(0, 1fr) auto; }
+.board-art { width: 58px; height: 58px; border: 2px solid var(--ink); border-radius: 6px; background: var(--use); overflow: hidden; }
+.board-art svg { display: block; width: 100%; height: 100%; }
+.board-share { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 12px; }
+.board-share .share-status { min-height: 0; }
 .board-rank { font-size: 1.5rem; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
 .board-what { display: flex; flex-direction: column; gap: 1px; }
 .board-name { font-size: 1.12rem; line-height: 1.1; overflow-wrap: anywhere; }

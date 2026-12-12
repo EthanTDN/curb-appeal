@@ -193,7 +193,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
 
       <main className="main">
         {view === 'leaderboards' && leaderboards ? (
-          <Leaderboards load={leaderboards} buildings={buildings} onOpen={setProfile} onBack={() => go('swipe')} />
+          <Leaderboards load={leaderboards} buildings={buildings} onOpen={setProfile} onBack={() => go('swipe')} linkTo={linkTo} />
         ) : view === 'team' && teamStats && onTeam ? (
           <Suspense fallback={<p className="loading" role="status">Loading team stats…</p>}>
             <TeamStats load={teamStats} buildings={buildings} onBack={() => go('you')} />

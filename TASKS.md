@@ -98,7 +98,7 @@
   Done when: API.md describes the routes, storage, limits and decisions as built (not as first proposed), DEPLOY.md has the steps to set up the database, the secret, the team list and the curb-appeal.buildsd.org address, ACCOUNTS.md says what signing in now does, and the roadmap is up to date.
 - [x] T049: A link that opens a building
   Done when: opening the site with ?b=<building id> shows that building's full profile over the deck (unknown or retired ids are ignored), the match share text and the leaderboards' building rows use such links, the address is cleaned up when the profile closes, and tests cover the parsing as a pure function plus one browser check.
-- [ ] T050: Share the week's top building as an image
+- [x] T050: Share the week's top building as an image
   Done when: the leaderboards page has a Share button that makes a "This week's most approved" image (the top building's art, name, neighborhood and approvals, and the dates) with the same share code as matches, shown only when the board has a top building, with the layout unit tested like the match card. It must not show denials or any building other than the top one.
 - [ ] T051: Save the dating profile to the account
   Done when: a signed-in player's profile (src/game/profile.ts) is saved with their progress and arrives on their other devices, the newer edit wins (add an updated time to the profile), the API checks it with the same validator the app uses and stores nothing else, resetting progress leaves it alone, and tests cover the merge rule, the route and the app.

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LAND_USE_COLOR } from '../theme'
 import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
-import { PROFILE_FILE_NAME, PROFILE_SHARE_TEXT, fileName, shareLink, shareMatch, shareProfile, shareText } from './share'
+import { PROFILE_FILE_NAME, PROFILE_SHARE_TEXT, fileName, shareLink, shareMatch, shareProfile, shareText, shareTop } from './share'
 import { SHARE_H, SHARE_W, drawShareCard, shareCardLayout, wrapText, type Op } from './shareCard'
 
 const b = raw[0] as Building
@@ -86,6 +86,16 @@ describe('shareMatch', () => {
     const link = 'https://curb-appeal.buildsd.org/?b=' + b.id
     await shareMatch(b, png, link)
     expect(share.mock.calls[0][0].text).toBe(`I matched with ${b.name} on Curb Appeal\n${link}`)
+  })
+
+  it("shares the leaderboard's number one with its title, name and link", async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { canShare: () => true, share })
+    const link = 'https://curb-appeal.buildsd.org/?b=' + b.id
+    expect(await shareTop(b, "This week's most approved", png, link)).toBe('shared')
+    const data = share.mock.calls[0][0]
+    expect(data.text).toBe(`This week's most approved on Curb Appeal: ${b.name}\n${link}`)
+    expect(data.files[0].name).toBe(`curb-appeal-top-${b.id}.png`)
   })
 
   it('shares a profile with its own file name and text', async () => {

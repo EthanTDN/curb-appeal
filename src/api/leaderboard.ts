@@ -71,3 +71,15 @@ export function rangeLabel(board: Pick<Leaderboard, 'period' | 'which' | 'from' 
   const end = sameMonth ? String(utc(board.to).getUTCDate()) : monthDay.format(utc(board.to))
   return `${board.which === 'current' ? 'This week' : 'Last week'}, ${monthDay.format(utc(board.from))} – ${end}`
 }
+
+/** A title for the board's number one: "This week's most approved", "Most approved of all time". */
+export function topHeading(board: Pick<Leaderboard, 'period' | 'which'>): string {
+  if (board.period === 'all') return 'Most approved of all time'
+  return `${board.which === 'current' ? 'This' : 'Last'} ${board.period}'s most approved`
+}
+
+/** The board's dates on their own: "Dec 7 – 13", "November 2026", and nothing for all time. */
+export function datesLabel(board: Pick<Leaderboard, 'period' | 'which' | 'from' | 'to'>): string {
+  if (board.period === 'all' || board.from === null) return ''
+  return rangeLabel(board).replace(/^(This|Last) week, /, '')
+}

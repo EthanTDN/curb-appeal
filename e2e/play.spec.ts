@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { BUILDING_IDS, ID_TOKEN, TODAY, mockSignIn, newAccount, open, signIn, tab } from './helpers'
+import { BUILDING_IDS, ID_TOKEN, TODAY, mockLeaderboards, mockSignIn, newAccount, open, signIn, tab } from './helpers'
 
 const approve = /^Approve /
 
@@ -260,3 +260,17 @@ test('sharing a match makes a real image', async ({ page }) => {
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350])
   await expect(match.getByText('Image saved. Post it in Discord!')).toBeVisible()
 })
+
+test("sharing the leaderboard's top building makes a real image", async ({ page }) => {
+  await mockLeaderboards(page)
+  await open(page)
+  await tab(page, 'Leaderboards').click()
+  const share = page.getByRole('button', { name: 'Share the top building' })
+  const [download] = await Promise.all([page.waitForEvent('download'), share.click()])
+  expect(download.suggestedFilename()).toBe(`curb-appeal-top-${BUILDING_IDS[0]}.png`)
+  const png = readFileSync(await download.path())
+  expect(png.subarray(1, 4).toString()).toBe('PNG')
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350])
+  await expect(page.getByText('Image saved. Post it in Discord!')).toBeVisible()
+})
+
