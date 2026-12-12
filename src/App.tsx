@@ -153,7 +153,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             <>
               <svg className="nav-icon" viewBox="0 0 20 20" aria-hidden="true">
                 <rect x="5.5" y="2.5" width="11" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-                <rect x="2.5" y="4.5" width="11" height="14" rx="2" fill="var(--wall)" stroke="currentColor" strokeWidth="1.8" />
+                <rect x="2.5" y="4.5" width="11" height="14" rx="2" fill="var(--card)" stroke="currentColor" strokeWidth="1.8" />
               </svg>
               <span className="nav-word">Portfolio</span>{' '}
               {matchCount}
@@ -170,7 +170,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             <Avatar id={player.avatar} size={36} />
           ) : (
             <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
-              <circle cx="18" cy="18" r="16.5" fill="var(--wall)" stroke="var(--ink)" strokeWidth="2" />
+              <circle cx="18" cy="18" r="16.5" fill="var(--card)" stroke="var(--ink)" strokeWidth="2" />
               <circle cx="18" cy="14" r="5" fill="none" stroke="var(--ink)" strokeWidth="2.2" />
               <path d="M9.5 27c1.5-4.5 4.8-7 8.5-7s7 2.5 8.5 7" fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
             </svg>

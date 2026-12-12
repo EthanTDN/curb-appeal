@@ -266,3 +266,13 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - README, ROADMAP, GOAL, AGENTS.md and .env.example brought up to date. AGENTS.md now tells agents where the API lives and that public replies must never carry denial counts.
 - Full local run, recorded in API.md: the built app in a real browser against wrangler pages dev with a local D1, 19 of 19 checks, including a search of the database files for the test account's id, its email and the device ids (none found). The Function used for that run trusted a local test key instead of Google's; nothing has run on a real Cloudflare account or with a real BuildSD account yet.
 - Queued for agents: T049 a link that opens a building, T050 share the week's top building as an image, T051 save the dating profile to the account. T040 is still open.
+
+## 2026-12-12: T052 BuildSD's colours and typefaces
+- The user offered BuildSD's look, so the game now wears it: cream paper (#F2E4CB), black keylines, BuildSD green for Approve and primary buttons, and BuildSD's gold, orange, red and teal as the land-use colours. Read from buildsd.org's own stylesheet variables.
+- Type: Orelega One for the wordmark, titles and building names, Barlow for text, Barlow Condensed for the rubber stamps and big numerals, and La Belle Aurore (BuildSD's script face) for the note a building leaves when you match. All four are open-licensed (OFL) and self-hosted; src/fonts.css loads only the Latin subset as woff2 (132 KB in all, was 317 KB), and the build preloads the four the first screen needs.
+- src/theme.ts holds the palette and font stacks for the drawings, avatars and share images; src/styles.css has the same values as CSS variables; theme.test.ts fails if they drift apart.
+- Two greens: #009900 is BuildSD's own, used for fills and the stamp; #007000 is deeper, for small text and buttons, because white or cream text on #009900 is under the 4.5:1 contrast the checks require.
+- Share images, the app icon (now with a heart for a door), the manifest and the browser bar colour match. On screens wider than a phone the game is a column of paper on a tan desk.
+- New: npm run shots saves a picture of every screen in e2e/screens.ts into shots/ (SHOTS=1280 for another width); npm run icons re-exports the PNG icons from icon.svg.
+- New browser check: sharing a match downloads a real 1080x1350 PNG.
+- This is one commit so it can be reverted on its own if the old navy-on-concrete look is preferred.

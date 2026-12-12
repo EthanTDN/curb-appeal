@@ -7,6 +7,8 @@ const PORT = 4173
 
 export default defineConfig({
   testDir: 'e2e',
+  // shots.spec.ts saves pictures instead of checking anything; it only runs through `npm run shots`.
+  testIgnore: process.env.SHOTS ? [] : ['**/shots.spec.ts'],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

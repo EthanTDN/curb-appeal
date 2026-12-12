@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import type { AvatarId } from '../data/avatars'
+import { COLOR, LAND_USE_COLOR } from '../theme'
 
-const INK = '#16233B'
-const WALL = '#EEF0EC'
-const YELLOW = '#F2C94C'
-const ORANGE = '#E8833A'
-const RED = '#D64933'
-const BLUE = '#3D6FB6'
-const GREEN = '#4E9F5D'
+const INK = COLOR.ink
+const WALL = COLOR.card
+const YELLOW = LAND_USE_COLOR.residential
+const ORANGE = LAND_USE_COLOR['mixed-use']
+const RED = LAND_USE_COLOR.commercial
+const BLUE = LAND_USE_COLOR.civic
+const GREEN = LAND_USE_COLOR.park
 
 const line = { stroke: INK, strokeWidth: 3, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
 

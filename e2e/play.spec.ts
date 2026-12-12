@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { ID_TOKEN, TODAY, mockSignIn, newAccount, open, signIn } from './helpers'
 
 const approve = /^Approve /
@@ -135,4 +136,19 @@ test("a signed-in player's portfolio is saved to the account, shows up on a seco
   await expect(page.getByRole('button', { name: 'Portfolio 0' })).toBeVisible()
   expect(account.progress).toBeNull()
   await other.close()
+})
+
+test('sharing a match makes a real image', async ({ page }) => {
+  // Desktop Chromium has no share sheet, so the image is downloaded: the same canvas and fonts
+  // a phone would hand to its share sheet.
+  await open(page, { alwaysMatch: true })
+  await page.getByRole('button', { name: /^Approve / }).click()
+  const match = page.getByRole('dialog', { name: "It's a match" })
+  const [download] = await Promise.all([page.waitForEvent('download'), match.getByRole('button', { name: 'Share' }).click()])
+  expect(download.suggestedFilename()).toMatch(/^curb-appeal-.+\.png$/)
+  const png = readFileSync(await download.path())
+  expect(png.subarray(1, 4).toString()).toBe('PNG')
+  // Width and height are stored at bytes 16 and 20 of a PNG.
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350])
+  await expect(match.getByText('Image saved. Post it in Discord!')).toBeVisible()
 })

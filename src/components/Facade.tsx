@@ -1,17 +1,10 @@
 // Draws a simple building illustration from its stats, used until real photos exist.
 import type { Building } from '../data/schema'
 import { hashString, seededRandom } from '../game/random'
+import { COLOR, LAND_USE_COLOR } from '../theme'
 
-export const LAND_USE_COLOR: Record<Building['landUse'], string> = {
-  residential: '#F2C94C',
-  'mixed-use': '#E8833A',
-  commercial: '#D64933',
-  civic: '#3D6FB6',
-  park: '#4E9F5D',
-}
-
-const INK = '#16233B'
-const WALL = '#EEF0EC'
+const INK = COLOR.ink
+const WALL = COLOR.card
 
 export function Facade({ building, className }: { building: Building; className?: string }) {
   const rand = seededRandom(hashString(building.id))

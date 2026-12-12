@@ -3,7 +3,8 @@
 import { findAnswer, findPrompt } from '../data/profilePrompts'
 import { LAND_USE_LABEL } from '../data/schema'
 import { displayName, lookingForTags, type PlayerProfile } from '../game/profile'
-import { CONCRETE, DISPLAY, INK, INK_SOFT, SERIF, SHARE_H, SHARE_W, WALL, renderShareImage, wrapText, type Measure, type Op } from './shareCard'
+import { COLOR } from '../theme'
+import { BRAND, CARD, DISPLAY, INK, INK_SOFT, PAPER, SHARE_H, SHARE_W, TEXT, renderShareImage, wrapText, type Measure, type Op } from './shareCard'
 
 const PAD = 72
 export const PROFILE_CARD = { x: PAD, y: 150, w: SHARE_W - PAD * 2, h: 1060 }
@@ -45,37 +46,37 @@ export function profileCardLayout(p: PlayerProfile, measure: Measure): Op[] {
   const avatar = { x: inner.x, y: card.y + 44, w: 200, h: 200 }
   const nameX = avatar.x + avatar.w + 36
   const nameW = card.x + card.w - 44 - nameX
-  const nameFont = `900 84px ${DISPLAY}`
-  const nameLines = clamp(wrapText((t) => measure(t, nameFont, 'extra-condensed'), displayName(p), nameW), 2)
+  const nameFont = `400 68px ${DISPLAY}`
+  const nameLines = clamp(wrapText((t) => measure(t, nameFont), displayName(p), nameW), 2)
 
   const ops: Op[] = [
-    { kind: 'rect', x: 0, y: 0, w: SHARE_W, h: SHARE_H, fill: CONCRETE },
-    { kind: 'text', text: 'Curb Appeal', x: PAD, y: 104, font: `900 64px ${DISPLAY}`, fill: INK, stretch: 'extra-condensed' },
-    { kind: 'text', text: 'Dating profile', x: SHARE_W - PAD, y: 98, font: `700 40px ${DISPLAY}`, fill: INK, align: 'right' },
+    { kind: 'rect', x: 0, y: 0, w: SHARE_W, h: SHARE_H, fill: PAPER },
+    { kind: 'text', text: 'Curb Appeal', x: PAD, y: 104, font: `400 60px ${DISPLAY}`, fill: BRAND },
+    { kind: 'text', text: 'Dating profile', x: SHARE_W - PAD, y: 100, font: `700 40px ${TEXT}`, fill: INK, align: 'right' },
     // card with a hard shadow, like the app
     { kind: 'rect', x: card.x, y: card.y + 14, w: card.w, h: card.h, fill: INK },
     { kind: 'rect', x: card.x - 6, y: card.y - 6, w: card.w + 12, h: card.h + 12, fill: INK },
-    { kind: 'rect', x: card.x, y: card.y, w: card.w, h: card.h, fill: WALL },
+    { kind: 'rect', x: card.x, y: card.y, w: card.w, h: card.h, fill: CARD },
     { kind: 'image', ...avatar },
-    { kind: 'text', text: 'Looking for love in San Diego', x: nameX, y: card.y + 84, font: `700 30px ${DISPLAY}`, fill: INK_SOFT },
+    { kind: 'text', text: 'Looking for love in San Diego', x: nameX, y: card.y + 84, font: `600 32px ${TEXT}`, fill: INK_SOFT },
   ]
   nameLines.forEach((line, i) => {
-    ops.push({ kind: 'text', text: line, x: nameX, y: card.y + 168 + i * 80, font: nameFont, fill: INK, stretch: 'extra-condensed' })
+    ops.push({ kind: 'text', text: line, x: nameX, y: card.y + 164 + i * 76, font: nameFont, fill: INK })
   })
   let y = avatar.y + avatar.h + 36
   ops.push({ kind: 'rect', x: inner.x, y, w: inner.w, h: 4, fill: INK })
   y += 34
 
   // the three prompts, each in a white box with an ink border
-  const qFont = `700 30px ${DISPLAY}`
-  const aFont = `400 40px ${SERIF}`
+  const qFont = `600 32px ${TEXT}`
+  const aFont = `400 40px ${TEXT}`
   for (const a of p.answers) {
     const question = findPrompt(a.prompt)?.question ?? ''
     const answer = findAnswer(a.prompt, a.answer)?.text ?? ''
     const lines = clamp(wrapText((t) => measure(t, aFont), answer, inner.w - 48), 2)
     const h = 44 + 52 + (lines.length - 1) * 48 + 22
     ops.push({ kind: 'rect', x: inner.x - 3, y: y - 3, w: inner.w + 6, h: h + 6, fill: INK })
-    ops.push({ kind: 'rect', x: inner.x, y, w: inner.w, h, fill: '#FFFFFF' })
+    ops.push({ kind: 'rect', x: inner.x, y, w: inner.w, h, fill: COLOR.white })
     ops.push({ kind: 'text', text: question, x: inner.x + 24, y: y + 44, font: qFont, fill: INK_SOFT })
     lines.forEach((line, i) => ops.push({ kind: 'text', text: line, x: inner.x + 24, y: y + 96 + i * 48, font: aFont, fill: INK }))
     y += h + 16
@@ -83,12 +84,12 @@ export function profileCardLayout(p: PlayerProfile, measure: Measure): Op[] {
 
   // what they're looking for
   const tags = lookingForTags(p.lookingFor, LAND_USE_LABEL)
-  const tagFont = `700 38px ${DISPLAY}`
+  const tagFont = `700 38px ${TEXT}`
   const tagLines = tags.length ? packTags(tags, (line) => measure(line, tagFont) <= inner.w, 3) : ['Open to anything']
   ops.push({ kind: 'text', text: 'Looking for', x: inner.x, y: y + 40, font: qFont, fill: INK_SOFT })
   tagLines.forEach((line, i) => ops.push({ kind: 'text', text: line, x: inner.x, y: y + 90 + i * 48, font: tagFont, fill: INK }))
 
-  ops.push({ kind: 'text', text: 'Swipe on San Diego buildings', x: SHARE_W / 2, y: SHARE_H - 62, font: `600 38px ${DISPLAY}`, fill: INK_SOFT, align: 'center' })
+  ops.push({ kind: 'text', text: 'Swipe on San Diego buildings', x: SHARE_W / 2, y: SHARE_H - 62, font: `600 38px ${TEXT}`, fill: INK_SOFT, align: 'center' })
   return ops
 }
 

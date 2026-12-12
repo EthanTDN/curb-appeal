@@ -11,11 +11,15 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "check-data": "node --experimental-strip-types --no-warnings scripts/check-data.ts",
-    "api": "wrangler pages dev dist --d1 DB=curb-appeal-local --binding HASH_SECRET=local-dev-secret-not-for-production --port 8788"
+    "api": "wrangler pages dev dist --d1 DB=curb-appeal-local --binding HASH_SECRET=local-dev-secret-not-for-production --port 8788",
+    "shots": "SHOTS=${SHOTS:-390} playwright test e2e/shots.spec.ts --trace off",
+    "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/la-belle-aurore": "^5.3.1",
+    "@fontsource/orelega-one": "^5.3.1",
     "firebase": "^13.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

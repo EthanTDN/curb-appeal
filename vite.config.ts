@@ -28,9 +28,32 @@ function preloadBuildings(): Plugin {
   }
 }
 
+/**
+ * Preloads the fonts the first screen draws with, so text appears in the right typeface
+ * straight away instead of swapping in after the stylesheet has been read.
+ */
+const FIRST_SCREEN_FONTS = ['orelega-one-latin-400-normal', 'barlow-latin-400-normal', 'barlow-latin-600-normal', 'barlow-latin-700-normal']
+function preloadFonts(): Plugin {
+  return {
+    name: 'preload-fonts',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        const built = Object.keys(ctx.bundle ?? {})
+        return FIRST_SCREEN_FONTS.map((font) => {
+          const file = built.find((name) => name.includes(`/${font}-`) && name.endsWith('.woff2'))
+          if (!file) throw new Error(`preload-fonts: ${font}.woff2 was not built`)
+          return { tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `./${file}`, crossorigin: 'anonymous' }, injectTo: 'head' as const }
+        })
+      },
+    },
+  }
+}
+
 export default defineConfig({
   base: './',
-  plugins: [react(), preloadBuildings()],
+  plugins: [react(), preloadBuildings(), preloadFonts()],
   // With `npm run api` running, `npm run dev` talks to the local API too.
   server: { proxy: { '/api': 'http://127.0.0.1:8788' } },
   // `vite preview` serves the built site alone, like a plain static host: no API behind it.

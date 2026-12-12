@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#16233B"/>
-  <rect x="136" y="150" width="120" height="250" fill="#F2C94C"/>
-  <rect x="270" y="96" width="106" height="304" fill="#E8833A"/>
-  <rect x="96" y="400" width="320" height="16" fill="#D9DCD6"/>
-  <g fill="#16233B">
+  <rect width="512" height="512" fill="#009900"/>
+  <rect x="270" y="96" width="106" height="304" fill="#FDB913"/>
+  <rect x="136" y="150" width="120" height="250" fill="#F2E4CB"/>
+  <rect x="96" y="400" width="320" height="16" fill="#000000"/>
+  <g fill="#000000">
     <rect x="160" y="180" width="28" height="28"/><rect x="204" y="180" width="28" height="28"/>
     <rect x="160" y="230" width="28" height="28"/><rect x="204" y="230" width="28" height="28"/>
     <rect x="160" y="280" width="28" height="28"/><rect x="204" y="280" width="28" height="28"/>
@@ -11,4 +11,6 @@
     <rect x="292" y="176" width="24" height="24"/><rect x="332" y="176" width="24" height="24"/>
     <rect x="292" y="226" width="24" height="24"/><rect x="332" y="226" width="24" height="24"/>
   </g>
+  <!-- the door is a heart: it's a dating app -->
+  <path d="M196 392c-22-17-34-29-34-44 0-11 8-19 18-19 7 0 13 4 16 10 3-6 9-10 16-10 10 0 18 8 18 19 0 15-12 27-34 44Z" fill="#C60C30"/>
 </svg>

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { LAND_USE_COLOR } from '../theme'
 import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
 import { PROFILE_FILE_NAME, PROFILE_SHARE_TEXT, fileName, shareMatch, shareProfile, shareText } from './share'
@@ -21,12 +22,12 @@ describe('shareCardLayout', () => {
   const texts = ops.filter((o): o is Extract<Op, { kind: 'text' }> => o.kind === 'text').map((o) => o.text)
 
   it('includes the building, the match, the rarity and the app name', () => {
-    expect(texts).toEqual(expect.arrayContaining(["It's a match", 'Curb Appeal', 'Common', b.neighborhood, 'Approved']))
+    expect(texts).toEqual(expect.arrayContaining(["It's a match", 'Curb Appeal', 'Common', b.neighborhood, 'APPROVED']))
     expect(texts.join(' ')).toContain('Jacaranda')
   })
 
   it('uses the land-use color behind the illustration and stays inside the image', () => {
-    expect(ops).toContainEqual(expect.objectContaining({ kind: 'rect', fill: '#F2C94C' }))
+    expect(ops).toContainEqual(expect.objectContaining({ kind: 'rect', fill: LAND_USE_COLOR.residential }))
     for (const o of ops) {
       expect(o.x).toBeGreaterThanOrEqual(0)
       expect(o.y).toBeLessThanOrEqual(SHARE_H)
@@ -37,14 +38,14 @@ describe('shareCardLayout', () => {
   it('adds the bio under the name, cut with an ellipsis when it runs long', () => {
     expect(texts.join(' ')).toContain('5-over-1')
     const long = shareCardLayout({ ...b, bio: 'word '.repeat(200).trim() }, measure)
-    const bioLines = long.filter((o) => o.kind === 'text' && o.font.includes('Newsreader'))
+    const bioLines = long.filter((o) => o.kind === 'text' && o.font.startsWith('400 42px'))
     expect(bioLines.length).toBeGreaterThan(1)
     expect((bioLines.at(-1) as Extract<Op, { kind: 'text' }>).text.endsWith('…')).toBe(true)
   })
 
   it('wraps long names to at most two lines', () => {
     const long = shareCardLayout({ ...b, name: 'A Very Long Building Name That Keeps Going Forever' }, measure)
-    const nameLines = long.filter((o) => o.kind === 'text' && o.font.startsWith('900 116px'))
+    const nameLines = long.filter((o) => o.kind === 'text' && o.font.startsWith('400 88px'))
     expect(nameLines.length).toBe(2)
   })
 })
