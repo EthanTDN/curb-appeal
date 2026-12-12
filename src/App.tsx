@@ -13,6 +13,8 @@ import { isTheirType, matchChance } from './game/fit'
 import { mergeProgress } from './game/merge'
 import { matchedBuildings } from './game/portfolio'
 import { reactionLine } from './game/reaction'
+import { SILENT, type SoundPlayer } from './sound/player'
+import { SoundProvider, soundForClick } from './sound/SoundContext'
 import { clearProfile, loadProfile, saveProfile, type PlayerProfile } from './game/profile'
 import { browserStorage, clearState, loadState, markIntroSeen, saveState, shouldShowIntro, type KeyValue } from './game/storage'
 import { AccountSheet } from './components/AccountSheet'
@@ -25,6 +27,7 @@ import { MatchScreen } from './components/MatchScreen'
 import { Portfolio } from './components/Portfolio'
 import { ProfilePage } from './components/ProfilePage'
 import { ProfileSheet } from './components/ProfileSheet'
+import { SoundSwitch } from './components/SoundSwitch'
 import { TeamStats } from './components/TeamStats'
 
 interface Props {
@@ -42,12 +45,15 @@ interface Props {
   teamStats?: LoadTeamStats | null
   /** Saves a signed-in player's progress to their account; without one, progress stays on the device. */
   progressSync?: ProgressSync | null
+  /** Plays the game's sounds; without one the game is silent. */
+  sound?: SoundPlayer | null
 }
 
 const realNow = () => new Date()
 
-export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = null, sender = null, leaderboards = null, teamStats = null, progressSync = null }: Props) {
+export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = null, sender = null, leaderboards = null, teamStats = null, progressSync = null, sound = null }: Props) {
   const kv = useMemo(() => storage ?? browserStorage(), [storage])
+  const sfx = sound ?? SILENT
   const [state, setState] = useState(() => loadState(kv, now()))
   // The newest state, for code that runs outside a render (a reply from the account arriving).
   const latest = useRef(state)
@@ -97,7 +103,10 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     commit(r.state)
     saved.changed()
     sender?.record({ building: b.id, direction, matched: r.matched, day: r.state.day })
-    if (r.matched) setMatch(b)
+    if (r.matched) {
+      sfx.play('match')
+      setMatch(b)
+    } else if (dayEnd(r.state, now())) sfx.play('dayOver')
   }
 
   const closeProfile = useCallback(() => setProfile(null), [])
@@ -112,8 +121,10 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   }, [kv])
   const keepSwiping = useCallback(() => setMatch(null), [])
   const updateProfile = (p: PlayerProfile | null) => {
-    if (p) saveProfile(kv, p)
-    else clearProfile(kv)
+    if (p) {
+      saveProfile(kv, p)
+      sfx.play('success')
+    } else clearProfile(kv)
     setPlayer(p)
   }
   const goPortfolio = () => {
@@ -123,7 +134,8 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   const goLeaderboards = leaderboards ? () => setView('leaderboards') : undefined
 
   return (
-    <div className="app">
+    <SoundProvider value={sfx}>
+    <div className="app" onClickCapture={(e) => soundForClick(e, sfx)} onPointerDownCapture={sfx.unlock}>
       <header className="topbar">
         <button type="button" className="wordmark" onClick={() => setView('swipe')} aria-label="Curb Appeal, back to swiping">
           Curb Appeal
@@ -180,7 +192,10 @@ export default function App({ buildings, storage, rand = Math.random, now = real
 
       <main className="main">
         {view === 'you' ? (
-          <ProfilePage profile={player} onSave={updateProfile} onDelete={() => updateProfile(null)} />
+          <>
+            <ProfilePage profile={player} onSave={updateProfile} onDelete={() => updateProfile(null)} />
+            <SoundSwitch />
+          </>
         ) : view === 'leaderboards' && leaderboards ? (
           <Leaderboards load={leaderboards} buildings={buildings} onOpen={setProfile} onBack={() => setView('swipe')} />
         ) : view === 'team' && teamStats && onTeam ? (
@@ -226,5 +241,6 @@ export default function App({ buildings, storage, rand = Math.random, now = real
       {intro && <Intro onDone={finishIntro} />}
       {match && <MatchScreen building={match} reaction={reactionLine(match, player)} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} />}
     </div>
+    </SoundProvider>
   )
 }

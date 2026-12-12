@@ -283,3 +283,12 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - A page still open from before a deploy keeps what it already loaded; if it later asks for an old on-demand file, that comes from the network.
 - T028: fonts. Before the retheme a first visit fetched Archivo (90 kB) and Newsreader (58 kB), 148 kB. Now it fetches Orelega One (24 kB), Barlow 400/600/700 (68 kB) and Barlow Condensed 700 (22 kB), 114 kB, with the first four preloaded from index.html; the handwriting face (18 kB) only loads on a match with a note. All use font-display: swap. Browser check: e2e/loading.spec.ts lists the fonts a first visit requests.
 - T028: npm run build now ends with scripts/check-size.mjs, which fails if the main script is over 100 kB gzipped. It is 93.8 kB today, so there is little room: the next big feature should load on demand.
+
+## 2026-12-12: T053 Sounds for swipes, taps and matches
+- src/sound/sounds.ts describes each sound as a few notes and noise bursts; src/sound/player.ts plays them with the Web Audio API. No audio files, so nothing to download or license, and about 1 kB of script.
+- The signature sound is the rubber stamp: a soft thump, then two notes up (approve) or down (deny). A match adds a C major arpeggio; approve's two notes are in the same chord, so the two sound right together. Buttons tick, photo flips click, saving and sharing chime, sign-in errors and the end of the day have their own. Nine sounds in all, the longest under a second.
+- One click listener on the app plays the tick for anything pressable; a control names another sound with data-sound, or data-sound="none" if it plays its own (Approve, Deny, Save profile).
+- On by default at a low volume. A "Sound effects" switch on the profile page turns it off; the choice is saved on the device (curb-appeal:sound). While it is off, and before the first tap, the audio system is never started. On iPhones the silent switch also mutes it.
+- Tests: the sound data (short, quiet, in range, approve rises, deny falls), the player against a fake audio system, and the app (which sound each action plays, one tick per label tap, the switch).
+- Browser checks (e2e/sound.spec.ts) render the real audio into a buffer and measure it: a denial peaks at about 0.25 of full scale and is over in a third of a second; stamp plus fanfare peaks at about 0.45 with no clipping and is silent after 1.2 s.
+- Not checked: how it sounds on a real phone speaker. The numbers say audible and not harsh; the volume is one constant (MASTER_GAIN) if it needs changing.

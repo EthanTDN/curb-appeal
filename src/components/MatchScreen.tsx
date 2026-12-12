@@ -3,6 +3,7 @@ import type { Building } from '../data/schema'
 import { RARITY_LABEL } from '../data/schema'
 import { OUTCOME_MESSAGE, shareMatch, type ShareOutcome } from '../share/share'
 import { makeShareImage } from '../share/shareCard'
+import { useSound } from '../sound/SoundContext'
 import { Dialog } from './Dialog'
 import { Facade } from './Facade'
 
@@ -18,12 +19,15 @@ export function MatchScreen({ building, reaction, onKeepSwiping, onPortfolio, sh
   const art = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<ShareOutcome | null>(null)
+  const sound = useSound()
 
   const onShare = async () => {
     setBusy(true)
     const result = await share(building, () => makeShareImage(building, art.current?.querySelector('svg') ?? null))
     setOutcome(result)
     setBusy(false)
+    if (result === 'failed') sound.play('error')
+    else if (result !== 'cancelled') sound.play('success')
   }
 
   return (

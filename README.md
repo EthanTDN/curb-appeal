@@ -14,7 +14,11 @@ npm run check-data  # validate building data
 npm run build    # production build in dist/
 npm run e2e      # real-browser checks (first: npx playwright install chromium)
 npm run api      # after a build: the site and its API at localhost:8788, with a local database
+npm run shots    # a picture of every screen, into shots/ (SHOTS=1280 for another width)
 ```
+
+The look is BuildSD's: its colours and typefaces, in `src/theme.ts` and `src/styles.css`.
+The sounds are synthesised in the browser from `src/sound/sounds.ts`; there are no audio files.
 
 Project plan: GOAL.md (vision), ROADMAP.md (milestones), TASKS.md (next tasks), LOG.md (history).
 Agents follow AGENTS.md.

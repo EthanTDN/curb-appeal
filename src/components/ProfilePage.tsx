@@ -8,6 +8,7 @@ import {
 } from '../game/profile'
 import { OUTCOME_MESSAGE, shareProfile, type ShareOutcome } from '../share/share'
 import { makeProfileImage } from '../share/profileCard'
+import { useSound } from '../sound/SoundContext'
 import { AVATAR_BG, Avatar } from './Avatar'
 
 export function ProfilePage({ profile, onSave, onDelete, share = shareProfile }: {
@@ -53,10 +54,14 @@ function ProfileView({ profile, share, onEdit, onDelete }: {
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<ShareOutcome | null>(null)
   const band = useRef<HTMLDivElement>(null)
+  const sound = useSound()
   const onShare = async () => {
     setBusy(true)
-    setOutcome(await share(() => makeProfileImage(profile, band.current?.querySelector('svg') ?? null)))
+    const result = await share(() => makeProfileImage(profile, band.current?.querySelector('svg') ?? null))
+    setOutcome(result)
     setBusy(false)
+    if (result === 'failed') sound.play('error')
+    else if (result !== 'cancelled') sound.play('success')
   }
   const tags = lookingForTags(profile.lookingFor, LAND_USE_LABEL)
   return (
@@ -123,6 +128,7 @@ function ProfileForm({ initial, onSave, onCancel }: {
 }) {
   const [draft, setDraft] = useState(() => draftFrom(initial))
   const [error, setError] = useState('')
+  const sound = useSound()
 
   const setSlot = (i: number, slot: Draft['slots'][number]) =>
     setDraft((d) => ({ ...d, slots: d.slots.map((s, n) => (n === i ? slot : s)) }))
@@ -138,6 +144,7 @@ function ProfileForm({ initial, onSave, onCancel }: {
     const missing = draft.slots.findIndex((s) => !s.answer)
     if (missing >= 0) {
       setError('Pick an answer for each of your three prompts.')
+      sound.play('error')
       document.querySelector<HTMLInputElement>(`input[name="slot-${missing}"]`)?.focus()
       return
     }
@@ -224,7 +231,7 @@ function ProfileForm({ initial, onSave, onCancel }: {
 
       <p className="form-error" role="alert">{error}</p>
       <div className="profile-actions">
-        <button type="submit" className="btn btn-primary">Save profile</button>
+        <button type="submit" className="btn btn-primary" data-sound="none">Save profile</button>
         {onCancel && <button type="button" className="btn" onClick={onCancel}>Cancel</button>}
       </div>
     </form>

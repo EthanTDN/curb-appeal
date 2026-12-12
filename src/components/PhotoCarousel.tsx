@@ -18,9 +18,9 @@ export function PhotoCarousel({ building }: { building: Building }) {
       <img src={photo.src} alt={photo.alt} />
       {many && (
         <>
-          <button type="button" className="carousel-half carousel-prev" aria-label="Previous photo"
+          <button type="button" className="carousel-half carousel-prev" data-sound="flip" aria-label="Previous photo"
             disabled={i === 0} onClick={() => setI((n) => Math.max(0, n - 1))} />
-          <button type="button" className="carousel-half carousel-next" aria-label="Next photo"
+          <button type="button" className="carousel-half carousel-next" data-sound="flip" aria-label="Next photo"
             disabled={i === photos.length - 1} onClick={() => setI((n) => Math.min(photos.length - 1, n + 1))} />
           <div className="dots" aria-hidden="true">
             {photos.map((p, n) => <span key={p.src} className={n === i ? 'dot is-on' : 'dot'} />)}

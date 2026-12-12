@@ -8,6 +8,8 @@ import type { LoadLeaderboard } from './api/leaderboard'
 import type { SwipeSender } from './api/sender'
 import { DAILY_APPROVALS, DAILY_SEEN, deck, newState } from './game/game'
 import { INTRO_KEY, STORAGE_KEY, memoryStorage, type KeyValue } from './game/storage'
+import { fakeAudio } from './sound/fakeAudio'
+import { SOUND_KEY, createSoundPlayer, type SoundPlayer } from './sound/player'
 
 const buildings = raw as Building[]
 const fixed = new Date('2026-12-12T09:00:00')
@@ -18,10 +20,10 @@ const always = () => 0
 /** A device that has already seen the intro. */
 const seenIntro = () => memoryStorage({ [INTRO_KEY]: '1' })
 
-function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[]; sender?: SwipeSender; leaderboards?: LoadLeaderboard } = {}) {
+function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[]; sender?: SwipeSender; leaderboards?: LoadLeaderboard; sound?: SoundPlayer } = {}) {
   const storage = opts.storage ?? seenIntro()
   const user = userEvent.setup()
-  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} sender={opts.sender} leaderboards={opts.leaderboards} />)
+  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} sender={opts.sender} leaderboards={opts.leaderboards} sound={opts.sound} />)
   return { user, storage, ...utils }
 }
 
@@ -306,5 +308,83 @@ describe('share', () => {
     await user.click(screen.getByRole('button', { name: 'Share' }))
     expect(share).toHaveBeenCalledWith(order[0], expect.any(Function))
     expect(screen.getByRole('status')).toHaveTextContent('Image saved')
+  })
+})
+
+describe('sound', () => {
+  /** A player that only writes down what it was asked to play. */
+  const recorder = () => {
+    const played: string[] = []
+    const sound: SoundPlayer = { play: (name) => void played.push(name), enabled: () => true, setEnabled: () => {}, unlock: () => {} }
+    return { sound, played }
+  }
+
+  it('plays the stamp for each decision, up for approve and down for deny', async () => {
+    const { sound, played } = recorder()
+    const { user } = setup({ sound })
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    await user.click(screen.getByRole('button', { name: `Deny ${order[1].name}` }))
+    await user.keyboard('{ArrowRight}')
+    expect(played).toEqual(['approve', 'deny', 'approve'])
+  })
+
+  it('follows the stamp with a fanfare when it is a match', async () => {
+    const { sound, played } = recorder()
+    const { user } = setup({ sound, rand: always })
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    expect(played).toEqual(['approve', 'match'])
+    await user.click(screen.getByRole('button', { name: 'Keep swiping' }))
+    expect(played).toEqual(['approve', 'match', 'tap'])
+  })
+
+  it('ticks for ordinary buttons, once each', async () => {
+    const { sound, played } = recorder()
+    const { user } = setup({ sound })
+    await user.click(screen.getByRole('button', { name: /^Portfolio/ }))
+    await user.click(screen.getByRole('button', { name: 'Swipe' }))
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    await user.click(screen.getByRole('button', { name: 'Close profile' }))
+    expect(played).toEqual(['tap', 'tap', 'tap', 'tap'])
+  })
+
+  it('ticks once when an answer is picked by tapping its label', async () => {
+    const { sound, played } = recorder()
+    const { user } = setup({ sound })
+    await user.click(screen.getByRole('button', { name: 'Make your profile' }))
+    played.length = 0
+    await user.click(screen.getByText('Right on the trolley line'))
+    expect(played).toEqual(['tap'])
+  })
+
+  it('marks the end of the day when the last approval is used', async () => {
+    const { sound, played } = recorder()
+    const { user } = setup({ sound })
+    for (let i = 0; i < DAILY_APPROVALS; i++) await user.click(screen.getByRole('button', { name: /^Approve / }))
+    expect(played.slice(-2)).toEqual(['approve', 'dayOver'])
+    expect(played.filter((name) => name === 'dayOver')).toHaveLength(1)
+  })
+
+  it('can be switched off on the profile page, and stays off', async () => {
+    const storage = seenIntro()
+    const fake = fakeAudio()
+    const { user } = setup({ storage, sound: createSoundPlayer({ kv: storage, audio: () => fake.ctx }) })
+    await user.click(screen.getByRole('button', { name: 'Make your profile' }))
+    const toggle = screen.getByRole('switch', { name: /Sound effects/ })
+    expect(toggle).toBeChecked()
+    const before = fake.oscillators.length
+    expect(before).toBeGreaterThan(0) // the tap that opened this page
+
+    await user.click(toggle)
+    expect(toggle).not.toBeChecked()
+    expect(storage.get(SOUND_KEY)).toBe('off')
+    await user.click(screen.getByRole('button', { name: 'Curb Appeal, back to swiping' }))
+    await user.click(screen.getByRole('button', { name: /^Approve / }))
+    expect(fake.oscillators).toHaveLength(before)
+
+    // back on: it answers with a tick so the player hears that it worked
+    await user.click(screen.getByRole('button', { name: 'Make your profile' }))
+    await user.click(screen.getByRole('switch', { name: /Sound effects/ }))
+    expect(storage.get(SOUND_KEY)).toBeNull()
+    expect(fake.oscillators.length).toBe(before + 1)
   })
 })

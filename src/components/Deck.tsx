@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { Building } from '../data/schema'
 import type { Direction } from '../game/game'
+import { useSound } from '../sound/SoundContext'
 import { ProfileCard } from './ProfileCard'
 import { FLY_MS, THRESHOLD, buzz, cardMotion } from './swipeFeel'
 
@@ -24,12 +25,14 @@ export function Deck({ cards, onDecide, onOpen, position, keysEnabled }: Props) 
   const [dragging, setDragging] = useState(false)
   const [leaving, setLeaving] = useState<Direction | null>(null)
   const start = useRef<{ x: number; y: number } | null>(null)
+  const sound = useSound()
   const top = cards[0]
   const next = cards[1]
 
   const decide = (direction: Direction) => {
     if (!top || leaving) return
     buzz(direction)
+    sound.play(direction)
     if (prefersReducedMotion()) {
       onDecide(top, direction)
       return
@@ -70,7 +73,10 @@ export function Deck({ cards, onDecide, onOpen, position, keysEnabled }: Props) 
     setDragging(false)
     if (Math.abs(dx) > THRESHOLD) decide(dx > 0 ? 'approve' : 'deny')
     else {
-      if (Math.abs(dx) < 6 && Math.abs(dy) < 6 && top) onOpen(top)
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6 && top) {
+        sound.play('tap')
+        onOpen(top)
+      }
       setDx(0)
       setDy(0)
     }
@@ -106,14 +112,14 @@ export function Deck({ cards, onDecide, onOpen, position, keysEnabled }: Props) 
       {position && <p className="deck-count">Building {position.n} of {position.of} today. Denying is free.</p>}
 
       <div className="actions">
-        <button type="button" className="act act-deny" onClick={() => decide('deny')} aria-label={`Deny ${top?.name ?? ''}`}>
+        <button type="button" className="act act-deny" data-sound="none" onClick={() => decide('deny')} aria-label={`Deny ${top?.name ?? ''}`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           Deny
         </button>
         <button type="button" className="act act-info" onClick={() => top && onOpen(top)}>
           Full profile
         </button>
-        <button type="button" className="act act-approve" onClick={() => decide('approve')} aria-label={`Approve ${top?.name ?? ''}`}>
+        <button type="button" className="act act-approve" data-sound="none" onClick={() => decide('approve')} aria-label={`Approve ${top?.name ?? ''}`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
           Approve
         </button>

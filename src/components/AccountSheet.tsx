@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { authErrorMessage, errorCode, type AuthService } from '../auth/auth'
 import type { SyncStatus } from '../api/useProgressSync'
 import type { AccountState } from '../auth/useAccount'
+import { useSound } from '../sound/SoundContext'
 import { Dialog } from './Dialog'
 
 const BUILDSD_SIGNUP = 'https://buildsd.org/account/login'
@@ -27,16 +28,19 @@ export function AccountSheet({ state, service, saving = 'off', onClose }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const sound = useSound()
 
-  const run = async (action: () => Promise<void>, success = '') => {
+  const run = async (action: () => Promise<void>, success = '', chime = true) => {
     setBusy(true)
     setError('')
     setNotice('')
     try {
       await action()
       setNotice(success)
+      if (chime) sound.play('success')
     } catch (e) {
       setError(authErrorMessage(errorCode(e)))
+      sound.play('error')
     } finally {
       setBusy(false)
     }
@@ -51,6 +55,7 @@ export function AccountSheet({ state, service, saving = 'off', onClose }: {
     if (!email.trim()) {
       setNotice('')
       setError('Enter your email above, then tap “Forgot password?” again.')
+      sound.play('error')
       return
     }
     run(() => service.resetPassword(email), `If ${email.trim()} has a BuildSD account, a reset link is on its way.`)
@@ -72,7 +77,7 @@ export function AccountSheet({ state, service, saving = 'off', onClose }: {
             <p className="account-note">{SAVING[saving]}</p>
             <div className="account-actions">
               <button type="button" className="btn btn-primary" onClick={onClose}>Done</button>
-              <button type="button" className="btn" disabled={busy} onClick={() => run(() => service.signOut())}>Sign out</button>
+              <button type="button" className="btn" disabled={busy} onClick={() => run(() => service.signOut(), '', false)}>Sign out</button>
             </div>
           </>
         ) : (

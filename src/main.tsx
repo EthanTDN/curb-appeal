@@ -13,6 +13,7 @@ import { BuildingsLoader } from './components/BuildingsLoader'
 import { loadBuildings } from './data/buildings'
 import { browserStorage } from './game/storage'
 import { registerServiceWorker } from './registerServiceWorker'
+import { createSoundPlayer } from './sound/player'
 
 const storage = browserStorage()
 const settings = firebaseSettings()
@@ -26,10 +27,11 @@ const leaderboards = apiEnabled() ? leaderboardLoader() : null
 const teamStats = apiEnabled() && auth ? teamStatsLoader(getToken) : null
 const progressSync = apiEnabled() && auth ? createSync({ kv: storage, getToken }) : null
 if (sender) sendOnLifecycle(sender)
+const sound = createSoundPlayer({ kv: storage })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BuildingsLoader load={loadBuildings}>{(buildings) => <App buildings={buildings} storage={storage} auth={auth} sender={sender} leaderboards={leaderboards} teamStats={teamStats} progressSync={progressSync} />}</BuildingsLoader>
+    <BuildingsLoader load={loadBuildings}>{(buildings) => <App buildings={buildings} storage={storage} auth={auth} sender={sender} leaderboards={leaderboards} teamStats={teamStats} progressSync={progressSync} sound={sound} />}</BuildingsLoader>
   </StrictMode>,
 )
 
