@@ -382,6 +382,7 @@ p, h1, h2, h3 { margin: 0; }
 .empty-big { font-weight: 900; font-stretch: 62%; font-size: 2.8rem; line-height: 0.95; text-wrap: balance; }
 .empty-text { font-family: var(--serif); font-size: 1.15rem; line-height: 1.45; max-width: 34ch; }
 .empty .btn { align-self: flex-start; }
+.empty-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 /* The building list usually arrives with the page, so only show "Loading" if it's slow. */
 .loading { animation: appear 0.2s 0.5s both; }
 @keyframes appear { from { opacity: 0; } }
@@ -568,6 +569,37 @@ p, h1, h2, h3 { margin: 0; }
 .totals { font-size: 0.9rem; color: var(--ink-soft); }
 .reset.is-confirming { color: var(--deny-text); font-weight: 700; }
 .reset { align-self: flex-start; background: none; border: 0; padding: 4px 0; text-decoration: underline; color: var(--ink-soft); font-size: 0.85rem; }
+
+/* ---------- Leaderboards ---------- */
+.boards { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; }
+.boards-sub { font-family: var(--serif); font-size: 1.1rem; line-height: 1.4; margin-top: 4px; }
+.boards .empty { flex: none; padding: 8px 0 0; }
+.boards-range { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; font-weight: 800; }
+.link-btn { background: none; border: 0; padding: 4px 0; text-decoration: underline; color: var(--ink-soft); font-size: 0.85rem; font-weight: 600; }
+.board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.board-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 8px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--wall);
+  text-align: left;
+}
+/* A land-use colored edge, like the key on a zoning map. */
+.board-row[data-land-use] { background: linear-gradient(to right, var(--use) 10px, var(--ink) 10px, var(--ink) 12px, var(--wall) 12px); padding-left: 18px; }
+button.board-row { box-shadow: 0 3px 0 var(--ink); }
+button.board-row:active { transform: translateY(3px); box-shadow: none; }
+.board-rank { font-weight: 900; font-stretch: 62%; font-size: 1.9rem; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.board-what { display: flex; flex-direction: column; gap: 1px; }
+.board-name { font-weight: 900; font-stretch: 62%; font-size: 1.4rem; line-height: 1.05; overflow-wrap: anywhere; }
+.board-meta { font-size: 0.82rem; color: var(--ink-soft); }
+.board-count { text-align: right; font-weight: 900; font-stretch: 75%; font-size: 1.3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.board-count small { display: block; margin-top: 2px; font-size: 0.68rem; font-weight: 700; font-stretch: 100%; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
+.board-none { color: var(--ink-soft); }
 
 /* ---------- Account ---------- */
 .account-row {

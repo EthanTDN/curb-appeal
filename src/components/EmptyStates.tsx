@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { DAILY_SEEN, formatCountdown, msUntilReset, type DayEnd } from '../game/game'
 
 /** Shown when today's swiping is over: out of approvals, or shown the daily number of buildings. */
-export function DayOver({ reason, approvalsLeft, now, onPortfolio }: {
+export function DayOver({ reason, approvalsLeft, now, onPortfolio, onLeaderboards }: {
   reason: DayEnd
   approvalsLeft: number
   now: () => Date
   onPortfolio: () => void
+  /** Left out where this build has no API. */
+  onLeaderboards?: () => void
 }) {
   const [left, setLeft] = useState(() => msUntilReset(now()))
   useEffect(() => {
@@ -30,17 +32,23 @@ export function DayOver({ reason, approvalsLeft, now, onPortfolio }: {
           </p>
         </>
       )}
-      <button type="button" className="btn btn-primary" onClick={onPortfolio}>See your portfolio</button>
+      <div className="empty-actions">
+        <button type="button" className="btn btn-primary" onClick={onPortfolio}>See your portfolio</button>
+        {onLeaderboards && <button type="button" className="btn" onClick={onLeaderboards}>Leaderboards</button>}
+      </div>
     </section>
   )
 }
 
-export function AllCaughtUp({ onPortfolio }: { onPortfolio: () => void }) {
+export function AllCaughtUp({ onPortfolio, onLeaderboards }: { onPortfolio: () => void; onLeaderboards?: () => void }) {
   return (
     <section className="empty">
       <h1 className="empty-big">You've seen every building for today</h1>
       <p className="empty-text">Buildings you didn't match with come back tomorrow, and new ones get added as BuildSD covers them.</p>
-      <button type="button" className="btn btn-primary" onClick={onPortfolio}>See your portfolio</button>
+      <div className="empty-actions">
+        <button type="button" className="btn btn-primary" onClick={onPortfolio}>See your portfolio</button>
+        {onLeaderboards && <button type="button" className="btn" onClick={onLeaderboards}>Leaderboards</button>}
+      </div>
     </section>
   )
 }

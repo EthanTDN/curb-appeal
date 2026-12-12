@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { BUILDING_IDS, PROFILE, TODAY, matchesWith, open, progress } from './helpers'
+import { BUILDING_IDS, PROFILE, TODAY, leaderboardReply, matchesWith, mockLeaderboards, open, progress } from './helpers'
 
 export interface Screen {
   name: string
@@ -10,6 +10,12 @@ export interface Screen {
 const approve = (page: Page) => page.getByRole('button', { name: /^Approve / })
 const fortyShown = Array.from({ length: 40 }, (_, i) => `shown-${i}`)
 const threeMatches = progress({ matches: matchesWith(BUILDING_IDS.slice(0, 3)), streak: { count: 3, lastDay: TODAY } })
+
+async function openLeaderboards(page: Page) {
+  await open(page, { progress: threeMatches })
+  await page.getByRole('button', { name: /^Portfolio/ }).click()
+  await page.getByRole('button', { name: 'Leaderboards' }).click()
+}
 
 /** Every main screen of the game. The layout and accessibility checks both walk this list. */
 export const SCREENS: Screen[] = [
@@ -131,6 +137,40 @@ export const SCREENS: Screen[] = [
     go: async (page) => {
       await open(page, { progress: progress({ swipesToday: 40, seenToday: fortyShown, approvedToday: fortyShown.slice(0, 1) }) })
       await expect(page.getByRole('heading', { name: /^You've seen today's \d+ buildings$/ })).toBeVisible()
+    },
+  },
+  {
+    name: 'leaderboards',
+    go: async (page) => {
+      await mockLeaderboards(page)
+      await openLeaderboards(page)
+      await expect(page.getByRole('heading', { name: 'Building types' })).toBeVisible()
+    },
+  },
+  {
+    name: 'leaderboards, last month',
+    go: async (page) => {
+      await mockLeaderboards(page)
+      await openLeaderboards(page)
+      await page.getByRole('button', { name: 'Month' }).click()
+      await page.getByRole('button', { name: 'See last month' }).click()
+      await expect(page.getByText('November 2026')).toBeVisible()
+    },
+  },
+  {
+    name: 'leaderboards, not enough swipes yet',
+    go: async (page) => {
+      await mockLeaderboards(page, (period, which) => ({ ...leaderboardReply(period, which), buildings: [], neighborhoods: [], landUses: [] }))
+      await openLeaderboards(page)
+      await expect(page.getByRole('heading', { name: 'Not enough swipes yet' })).toBeVisible()
+    },
+  },
+  {
+    name: 'leaderboards failed to load',
+    go: async (page) => {
+      await page.route('**/api/leaderboard*', (route) => route.abort())
+      await openLeaderboards(page)
+      await expect(page.getByRole('heading', { name: "Couldn't load the leaderboards" })).toBeVisible()
     },
   },
   {

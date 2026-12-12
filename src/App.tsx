@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import type { LoadLeaderboard } from './api/leaderboard'
 import type { SwipeSender } from './api/sender'
 import { firebaseAuthService, firebaseSettings, type AuthService } from './auth/auth'
 import { useAccount } from './auth/useAccount'
@@ -14,6 +15,7 @@ import { Avatar } from './components/Avatar'
 import { Deck } from './components/Deck'
 import { AllCaughtUp, DayOver } from './components/EmptyStates'
 import { Intro } from './components/Intro'
+import { Leaderboards } from './components/Leaderboards'
 import { MatchScreen } from './components/MatchScreen'
 import { Portfolio } from './components/Portfolio'
 import { ProfilePage } from './components/ProfilePage'
@@ -28,16 +30,18 @@ interface Props {
   auth?: AuthService | null
   /** Sends swipes to the API for the leaderboards; without one the game just doesn't report them. */
   sender?: SwipeSender | null
+  /** Fetches leaderboards from the API; without one the app has no leaderboards page. */
+  leaderboards?: LoadLeaderboard | null
 }
 
 const realNow = () => new Date()
 const settings = firebaseSettings()
 const defaultAuth = settings ? firebaseAuthService(settings) : null
 
-export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = defaultAuth, sender = null }: Props) {
+export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = defaultAuth, sender = null, leaderboards = null }: Props) {
   const kv = useMemo(() => storage ?? browserStorage(), [storage])
   const [state, setState] = useState(() => loadState(kv, now()))
-  const [view, setView] = useState<'swipe' | 'portfolio' | 'you'>('swipe')
+  const [view, setView] = useState<'swipe' | 'portfolio' | 'you' | 'leaderboards'>('swipe')
   const [player, setPlayer] = useState(() => loadProfile(kv))
   const [profile, setProfile] = useState<Building | null>(null)
   const [match, setMatch] = useState<Building | null>(null)
@@ -84,6 +88,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     setMatch(null)
     setView('portfolio')
   }
+  const goLeaderboards = leaderboards ? () => setView('leaderboards') : undefined
 
   return (
     <div className="app">
@@ -144,6 +149,8 @@ export default function App({ buildings, storage, rand = Math.random, now = real
       <main className="main">
         {view === 'you' ? (
           <ProfilePage profile={player} onSave={updateProfile} onDelete={() => updateProfile(null)} />
+        ) : view === 'leaderboards' && leaderboards ? (
+          <Leaderboards load={leaderboards} buildings={buildings} onOpen={setProfile} onBack={() => setView('swipe')} />
         ) : view === 'portfolio' ? (
           <Portfolio
             state={state}
@@ -153,6 +160,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             onAccount={openAccount}
             hasProfile={!!player}
             onProfile={() => setView('you')}
+            onLeaderboards={goLeaderboards}
             onBack={() => setView('swipe')}
             onReset={() => {
               clearState(kv)
@@ -161,9 +169,9 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             }}
           />
         ) : end ? (
-          <DayOver reason={end} approvalsLeft={left} now={now} onPortfolio={goPortfolio} />
+          <DayOver reason={end} approvalsLeft={left} now={now} onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} />
         ) : cards.length === 0 ? (
-          <AllCaughtUp onPortfolio={goPortfolio} />
+          <AllCaughtUp onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} />
         ) : (
           <Deck
             cards={cards}

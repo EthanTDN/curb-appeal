@@ -63,6 +63,42 @@ export async function open(page: Page, start: Start = {}) {
   await page.goto('./')
 }
 
+const BUILDINGS = JSON.parse(readFileSync(new URL('../src/data/buildings.json', import.meta.url), 'utf8')) as { id: string; neighborhood: string }[]
+
+/** A made-up reply from GET /api/leaderboard with every list full and four-digit counts. */
+export function leaderboardReply(period = 'week', which = 'current') {
+  const ranges: Record<string, [string | null, string]> = {
+    'week:current': ['2026-12-07', '2026-12-13'],
+    'week:previous': ['2026-11-30', '2026-12-06'],
+    'month:current': ['2026-12-01', '2026-12-31'],
+    'month:previous': ['2026-11-01', '2026-11-30'],
+    'all:current': [null, TODAY],
+  }
+  const [from, to] = ranges[`${period}:${which}`] ?? ranges['week:current']
+  return {
+    period,
+    which,
+    from,
+    to,
+    updated: NOW.toISOString(),
+    minSwipes: 20,
+    buildings: BUILDINGS.slice(0, 10).map((b, i) => ({ building: b.id, approvals: 1412 - i * 137, score: 0.5 - i * 0.03 })),
+    neighborhoods: [...new Set(BUILDINGS.map((b) => b.neighborhood))].slice(0, 5).map((n, i) => ({ neighborhood: n, approvals: 2201 - i * 310, score: 0.4 - i * 0.02 })),
+    landUses: ['mixed-use', 'residential', 'park', 'civic', 'commercial'].map((u, i) => ({ landUse: u, approvals: 4300 - i * 810, score: 0.4 - i * 0.03 })),
+  }
+}
+
+/**
+ * Answers the app's leaderboard requests. The checks run against the built site alone, with no
+ * API behind it, so without this the leaderboards page shows its "couldn't load" state.
+ */
+export async function mockLeaderboards(page: Page, reply: (period: string, which: string) => object = leaderboardReply) {
+  await page.route('**/api/leaderboard*', (route) => {
+    const q = new URL(route.request().url()).searchParams
+    return route.fulfill({ json: reply(q.get('period') ?? 'week', q.get('which') ?? 'current') })
+  })
+}
+
 /**
  * Fails if the page scrolls sideways, if the top bar's contents don't fit inside the bar, or if
  * the parts of the bar that must always show (the approvals count and the streak length) are cut off.

@@ -8,7 +8,7 @@ import { Facade } from './Facade'
 
 const ORDER: Rarity[] = ['landmark', 'rare', 'uncommon', 'common']
 
-export function Portfolio({ state, buildings, onOpen, onBack, onReset, account = { status: 'off' }, onAccount = () => {}, hasProfile = true, onProfile = () => {} }: {
+export function Portfolio({ state, buildings, onOpen, onBack, onReset, account = { status: 'off' }, onAccount = () => {}, hasProfile = true, onProfile = () => {}, onLeaderboards }: {
   state: GameState
   buildings: Building[]
   onOpen: (b: Building) => void
@@ -17,6 +17,8 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
   /** Without a profile, the page invites the player to make one. */
   hasProfile?: boolean
   onProfile?: () => void
+  /** Opens the leaderboards; left out where this build has no API. */
+  onLeaderboards?: () => void
   onBack: () => void
   onReset: () => void
 }) {
@@ -35,6 +37,13 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
         <h1 id="portfolio-title" className="page-title">Your portfolio</h1>
         <p className="portfolio-count">{matched.length} of {buildings.length} buildings</p>
       </div>
+
+      {onLeaderboards && (
+        <div className="account-row">
+          <p>See what the rest of San Diego is approving.</p>
+          <button type="button" className="btn btn-small" onClick={onLeaderboards}>Leaderboards</button>
+        </div>
+      )}
 
       {!hasProfile && (
         <div className="account-row invite-row">

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import raw from './data/buildings.json'
 import type { Building } from './data/schema'
 import App from './App'
+import type { LoadLeaderboard } from './api/leaderboard'
 import type { SwipeSender } from './api/sender'
 import { DAILY_APPROVALS, DAILY_SEEN, deck, newState } from './game/game'
 import { INTRO_KEY, STORAGE_KEY, memoryStorage, type KeyValue } from './game/storage'
@@ -17,10 +18,10 @@ const always = () => 0
 /** A device that has already seen the intro. */
 const seenIntro = () => memoryStorage({ [INTRO_KEY]: '1' })
 
-function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[]; sender?: SwipeSender } = {}) {
+function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[]; sender?: SwipeSender; leaderboards?: LoadLeaderboard } = {}) {
   const storage = opts.storage ?? seenIntro()
   const user = userEvent.setup()
-  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} sender={opts.sender} />)
+  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} sender={opts.sender} leaderboards={opts.leaderboards} />)
   return { user, storage, ...utils }
 }
 
@@ -91,6 +92,40 @@ describe('reporting swipes for the leaderboards', () => {
     const { user } = setup({ sender, storage: memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify(state) }) })
     await user.keyboard('{ArrowRight}')
     expect(sender.record).not.toHaveBeenCalled()
+  })
+})
+
+describe('leaderboards', () => {
+  const empty: LoadLeaderboard = async (period, which) => ({ period, which, from: '2026-12-07', to: '2026-12-13', minSwipes: 20, buildings: [], neighborhoods: [], landUses: [] })
+  const outOfApprovals = () => {
+    const ids = order.slice(0, DAILY_APPROVALS).map((b) => b.id)
+    return memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify({ ...newState(fixed), seenToday: ids, approvedToday: ids, swipesToday: ids.length }) })
+  }
+
+  it('opens from the portfolio, and the top bar leads back', async () => {
+    const { user } = setup({ leaderboards: empty })
+    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    await user.click(screen.getByRole('button', { name: 'Leaderboards' }))
+    expect(screen.getByRole('heading', { name: 'Leaderboards' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Start swiping' }))
+    expect(topCardName()).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    await user.click(screen.getByRole('button', { name: 'Leaderboards' }))
+    await user.click(screen.getByRole('button', { name: 'Curb Appeal, back to swiping' }))
+    expect(topCardName()).toBeInTheDocument()
+  })
+
+  it('opens from the end-of-day screen', async () => {
+    const { user } = setup({ leaderboards: empty, storage: outOfApprovals() })
+    await user.click(screen.getByRole('button', { name: 'Leaderboards' }))
+    expect(screen.getByRole('heading', { name: 'Leaderboards' })).toBeInTheDocument()
+  })
+
+  it('is nowhere to be found in a build without the API', async () => {
+    const { user } = setup({ storage: outOfApprovals() })
+    expect(screen.queryByRole('button', { name: 'Leaderboards' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'See your portfolio' }))
+    expect(screen.queryByRole('button', { name: 'Leaderboards' })).not.toBeInTheDocument()
   })
 })
 

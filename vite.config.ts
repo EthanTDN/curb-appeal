@@ -33,6 +33,8 @@ export default defineConfig({
   plugins: [react(), preloadBuildings()],
   // With `npm run api` running, `npm run dev` talks to the local API too.
   server: { proxy: { '/api': 'http://127.0.0.1:8788' } },
+  // `vite preview` serves the built site alone, like a plain static host: no API behind it.
+  preview: { proxy: {} },
   test: {
     // Unit tests only; the Playwright checks in e2e/ run with `npm run e2e`.
     include: ['src/**/*.test.{ts,tsx}', 'worker/**/*.test.ts'],

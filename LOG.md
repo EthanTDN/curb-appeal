@@ -214,3 +214,14 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - VITE_API=off builds an app that sends nothing (for hosts that only serve files); it is on by default. .env.example explains it.
 - Local development: 'npm run build && npm run api' serves the built site and the API together at localhost:8788 with a local database (.wrangler/, ignored by git). With that running, 'npm run dev' forwards /api to it.
 - Tests: 27 new. Device id, queue rules, and the sender with a fake fetch: batching, offline, server errors, back-off, no API, refused batches, long queues, stale swipes, one request at a time, and a swipe made while a request is in flight. Two App tests cover what gets reported.
+
+## 2026-12-12: T044 Leaderboards page
+- src/components/Leaderboards.tsx: Week / Month / All time, each with the top buildings (tap one to open its profile), neighborhoods and building types, plus a link to last week's or last month's final results. Rows carry the land-use color on their edge, like the key on a zoning map.
+- States: 'Counting approvals' while loading (shown only if it is slow), 'Couldn't load the leaderboards' with Try again, and 'Not enough swipes yet' when nothing has 20 swipes. Boards fetched once aren't fetched again in the same visit; a failed one is tried again when you come back to it.
+- The page shows approvals only. There is no denial count anywhere on it, and a test checks for that.
+- Getting there: a Leaderboards button on the portfolio page and on both end-of-day screens. The top bar was left alone; it has no room for another button at 320px. If leaderboards should be more prominent, the next step is a bottom tab bar (Swipe / Portfolio / Leaderboards / You).
+- src/api/leaderboard.ts: the loader checks the reply's shape before the page trusts it (a static host can answer any address with a web page) and keeps only the fields the page uses. rangeLabel() writes 'This week, Dec 7 – 13', 'November 2026', 'All time'.
+- App takes an optional leaderboards loader. A build with VITE_API=off has no Leaderboards button at all.
+- A building in the reply that this copy of the app doesn't know (added since it was cached) is skipped, and the others keep their ranks.
+- vite preview no longer forwards /api anywhere, so the browser checks run against the built site alone, as on a plain static host.
+- Tests: 21 new unit tests (loader, labels, page states, tabs, retry, entry points, axe). Browser checks: four leaderboard screens added to the layout and accessibility lists, and two new play checks that swipes are sent after five, when the app is hidden, and at the next launch after being offline. 47 browser checks in all.

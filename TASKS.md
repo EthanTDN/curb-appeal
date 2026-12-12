@@ -86,7 +86,7 @@
   Done when: the endpoint returns the most-approved buildings, neighborhoods and building types for this or last week or month (San Diego dates) or all time, ranked by the smoothed score in API.md, leaving out anything with fewer than 20 swipes, returning only the top of each list and no denial counts, cached in D1 so a busy board costs one row read, with tests.
 - [x] T043: The app sends swipes to the API
   Done when: the app makes a random device id, queues each swipe on the device, sends the queue in batches (after a few swipes, when the app is hidden, and at launch), retries later after a failure, gives up quietly where there is no API, and the queue rules are tested pure functions.
-- [ ] T044: Leaderboards page
+- [x] T044: Leaderboards page
   Done when: a Leaderboards page shows Week / Month / All time tabs with the top buildings, neighborhoods and building types from the API, with loading, empty and failed states, the entry point only appears where the API answers, and the page has component tests and entries in e2e/screens.ts.
 - [ ] T045: Team stats for the BuildSD team
   Done when: GET /api/team-stats returns approvals, denials and match rates per building and per day, only to signed-in BuildSD accounts listed in the Worker's settings (everyone else gets a 404, and with no list the endpoint is off), with tests, and the app shows a simple team view to those accounts.
