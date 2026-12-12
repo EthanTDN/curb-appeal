@@ -583,3 +583,8 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Browser check: with forced colours on, the current tab, a pressed chip and a chosen answer differ from their neighbours, and the chosen avatar is outlined.
 - Full-page screenshots drop forced colours in Chromium, so the pictures were taken with a tall window (SHOTS_HEIGHT) instead.
 - Not checked on a real Windows machine.
+
+## 2026-12-12: T083 Leave Back alone when the game is shown inside another page
+- browserBackStack() returns null when the window is not the top one (or may not look at its parent), so the game adds no history entries and never calls history.go() there. App already treats a null stack as 'no Back handling'.
+- Why: in a frame the history is shared with the page around it. Stepping it back after closing a sheet could take the player out of a preview or an embed.
+- Tests: a fake window that is the top one, one that is framed, and one whose parent may not be read.

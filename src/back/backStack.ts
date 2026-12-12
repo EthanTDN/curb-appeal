@@ -103,7 +103,17 @@ export function createBackStack(
   }
 }
 
-/** The real thing, on the page's own history. */
-export function browserBackStack(win: Window = window): BackStack {
-  return createBackStack(win.history, (onMove) => win.addEventListener('popstate', onMove))
+/**
+ * The real thing, on the page's own history. Null where the game is shown inside another page
+ * (a frame): there the Back button belongs to that page, and stepping through a shared history
+ * could take the player out of it.
+ */
+export function browserBackStack(win: Window = window): BackStack | null {
+  let framed = true
+  try {
+    framed = win.self !== win.top
+  } catch {
+    // Not allowed to look: that only happens inside someone else's page.
+  }
+  return framed ? null : createBackStack(win.history, (onMove) => win.addEventListener('popstate', onMove))
 }

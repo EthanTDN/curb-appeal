@@ -164,6 +164,8 @@
   Done when: the You page has a "Share Curb Appeal" row that opens the phone's share sheet with a line about the game and its address (no building, nothing about the player), and copies the address where there is no share sheet, saying "Link copied"; it is tested with a fake share sheet and a fake clipboard, and the You page screens in e2e/screens.ts show it.
 - [x] T082: Windows high-contrast mode
   Done when: every screen in e2e/screens.ts has been looked at with forced colours on (Playwright's forcedColors: 'active'); anything that vanished is fixed (stamp outlines, the chosen tab, pressed chips, keyboard focus, the land-use edge of a card) with real borders or the system colours; a browser check keeps the chosen tab and a pressed chip telling apart from the rest in that mode.
+- [x] T083: Leave Back alone when the game is shown inside another page
+  Done when: inside a frame (a preview, an embed) the game adds nothing to the history and never steps it back, because Back there belongs to the page around it; sheets and pages still close with their own buttons and Escape; on a page of its own Back works as in T079; the rule is tested with a fake window that is framed, not framed, and not allowed to look.
 
 ## Waiting on the owner (not for agents to start)
 

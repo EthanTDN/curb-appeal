@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createBackStack, type HistoryLike } from './backStack'
+import { browserBackStack, createBackStack, type HistoryLike } from './backStack'
 
 /**
  * A browser history small enough to reason about: a list of entries and a position. Like the
@@ -223,5 +223,28 @@ describe('createBackStack', () => {
     b.settle()
     expect(go).not.toHaveBeenCalled()
     expect(b.at).toBe(0)
+  })
+})
+
+describe('browserBackStack', () => {
+  const fakeWindow = (top: 'self' | 'other' | 'forbidden') => {
+    const win = { history: { state: null, pushState: vi.fn(), go: vi.fn() }, addEventListener: vi.fn() } as unknown as Window & { self: unknown; top: unknown }
+    Object.defineProperty(win, 'self', { value: win })
+    Object.defineProperty(win, 'top', top === 'forbidden' ? { get: () => { throw new Error('SecurityError') } } : { value: top === 'self' ? win : {} })
+    return win
+  }
+
+  it('handles Back on a page of its own', () => {
+    const win = fakeWindow('self')
+    expect(browserBackStack(win)).not.toBeNull()
+    expect(win.addEventListener).toHaveBeenCalledWith('popstate', expect.any(Function))
+  })
+
+  it('leaves Back to the page around it when the game is in a frame', () => {
+    for (const top of ['other', 'forbidden'] as const) {
+      const win = fakeWindow(top)
+      expect(browserBackStack(win)).toBeNull()
+      expect(win.addEventListener).not.toHaveBeenCalled()
+    }
   })
 })
