@@ -364,3 +364,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - API.md and ACCOUNTS.md describe all of this.
 - Tests: profile.test.ts (rules), sync.test.ts, worker/progress.test.ts (route, against a real local database, including that no name is stored), useProgressSync.test.tsx (app), and a two-device browser check.
 - Not checked: a real BuildSD sign-in or a real Cloudflare database.
+
+## 2026-12-12: T026 Announce swipe results to screen readers
+- src/game/announce.ts: the sentence for each swipe, as a pure function: what happened ('Denied Lorem Lofts.', 'Approved ... No match this time.', 'It's a match: it approved you back.'), how many approvals are left after an approval, and what's next ('Next: Ipsum Commons, Hillcrest.') or why the day is over.
+- App.tsx: one polite live region, hidden from sight, that holds the last sentence. The approvals counter in the top bar is no longer a live region of its own, so nothing is read twice.
+- Tests: announce.test.ts for the wording, and App.test.tsx for the region after buttons, arrow keys, a match and both ways the day ends. A browser check that looked for '9 approvals' now asks for that exact text, since the hidden sentence contains it too.
+- Not checked: with a real screen reader (VoiceOver or TalkBack).

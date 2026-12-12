@@ -474,6 +474,52 @@ describe('share', () => {
   })
 })
 
+describe('announcements for screen readers', () => {
+  const said = () => document.querySelector('.announcer')!
+
+  it('is a polite live region that starts empty', () => {
+    setup()
+    expect(said()).toHaveAttribute('aria-live', 'polite')
+    expect(said()).toHaveAttribute('aria-atomic', 'true')
+    expect(said()).toBeEmptyDOMElement()
+  })
+
+  it('says what each swipe did and which building is next', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: `Deny ${order[0].name}` }))
+    expect(said()).toHaveTextContent(`Denied ${order[0].name}. Next: ${order[1].name}, ${order[1].neighborhood}.`)
+    await user.click(screen.getByRole('button', { name: `Approve ${order[1].name}` }))
+    expect(said()).toHaveTextContent(`Approved ${order[1].name}. No match this time. ${DAILY_APPROVALS - 1} approvals left. Next: ${order[2].name}, ${order[2].neighborhood}.`)
+    await user.keyboard('{ArrowLeft}')
+    expect(said()).toHaveTextContent(`Denied ${order[2].name}. Next: ${order[3].name}, ${order[3].neighborhood}.`)
+  })
+
+  it('announces a match', async () => {
+    const { user } = setup({ rand: always })
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    expect(said()).toHaveTextContent(`Approved ${order[0].name}. It's a match: it approved you back. ${DAILY_APPROVALS - 1} approvals left. Next: ${order[1].name}`)
+  })
+
+  it('announces the end of the day: out of approvals, or out of buildings', async () => {
+    const many = Array.from({ length: DAILY_APPROVALS + 2 }, (_, i) => ({ ...buildings[i % buildings.length], id: `b${i}`, name: `Building ${i}` }))
+    const out = setup({ list: many })
+    for (let i = 0; i < DAILY_APPROVALS; i++) await out.user.click(screen.getByRole('button', { name: /^Approve / }))
+    expect(said()).toHaveTextContent(/^Approved Building \d+\. No match this time\. That's all your approvals for today\.$/)
+    expect(screen.getByRole('heading', { name: "That's all your approvals for today" })).toBeInTheDocument()
+    out.unmount()
+
+    const { user } = setup({ list: buildings.slice(0, 2) })
+    await user.click(screen.getByRole('button', { name: /^Deny / }))
+    await user.click(screen.getByRole('button', { name: /^Deny / }))
+    expect(said()).toHaveTextContent(/^Denied .+\. You've seen every building for today\.$/)
+  })
+
+  it('the counter in the top bar is not a second live region saying the same thing', () => {
+    setup()
+    expect(document.querySelectorAll('[aria-live]')).toHaveLength(1)
+  })
+})
+
 describe('a link to a building', () => {
   const linked = order[3]
   const profileOf = (b: Building) => screen.queryByRole('dialog', { name: `${b.name} profile` })

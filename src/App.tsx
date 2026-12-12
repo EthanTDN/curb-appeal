@@ -9,6 +9,7 @@ import type { AuthService } from './auth/auth'
 import { useAccount } from './auth/useAccount'
 import type { Building } from './data/schema'
 import { DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, daySummary, deck, isMatched, newState, rollover, seenLeft, streakDoneToday, swipe, type Direction, type GameState } from './game/game'
+import { announceSwipe } from './game/announce'
 import { isTheirType, matchChance } from './game/fit'
 import { mergeProgress } from './game/merge'
 import { matchedBuildings } from './game/portfolio'
@@ -127,11 +128,18 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   const [startLeft] = useState(left)
   const [startSafe] = useState(streakSafe)
 
+  // What a screen reader was last told (src/game/announce.ts).
+  const [said, setSaid] = useState('')
+
   const decide = (b: Building, direction: Direction) => {
     const r = swipe(latest.current, b, direction, now(), rand, matchChance(b, player))
     if (!r.ok) return
     commit(r.state)
     saved.changed()
+    const at = now()
+    const over = dayEnd(r.state, at)
+    const upcoming = over ? null : (deck(r.state, buildings, at).slice(0, seenLeft(r.state, at))[0] ?? null)
+    setSaid(announceSwipe({ building: b, direction, matched: r.matched, approvalsLeft: approvalsLeft(r.state, at), next: upcoming, end: over }))
     sender?.record({ building: b.id, direction, matched: r.matched, day: r.state.day })
     if (r.matched) {
       sfx.play('match')
@@ -182,7 +190,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
           Curb Appeal
         </button>
         <div className="status">
-          <span className="swipes-left" aria-live="polite">
+          <span className="swipes-left">
             <span className={`status-main${left !== startLeft ? ' tick' : ''}`} key={left}>{left} {left === 1 ? 'approval' : 'approvals'}</span>
             <span className="status-extra"> left</span>
           </span>
@@ -256,6 +264,10 @@ export default function App({ buildings, storage, rand = Math.random, now = real
       </main>
 
       <TabBar current={tab} onGo={go} matchCount={matchCount} leaderboards={!!leaderboards} avatar={player?.avatar} />
+
+      {/* For screen readers: what the last swipe did and what's on top now. Sighted players see
+          the card fly, the stamp and the counter instead. */}
+      <p className="visually-hidden announcer" aria-live="polite" aria-atomic="true">{said}</p>
 
       {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} theirType={isTheirType(profile, player)} link={linkTo(profile)} onClose={closeProfile} />}
       {accountOpen && auth && <AccountSheet state={account.state} service={auth} saving={saved.status} onClose={closeAccount} />}
