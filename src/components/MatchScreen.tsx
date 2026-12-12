@@ -1,16 +1,32 @@
+import { useRef, useState } from 'react'
 import type { Building } from '../data/schema'
 import { RARITY_LABEL } from '../data/schema'
+import { OUTCOME_MESSAGE, shareMatch, type ShareOutcome } from '../share/share'
+import { makeShareImage } from '../share/shareCard'
 import { Dialog } from './Dialog'
 import { Facade } from './Facade'
 
-export function MatchScreen({ building, onKeepSwiping, onPortfolio }: {
+export function MatchScreen({ building, onKeepSwiping, onPortfolio, share = shareMatch }: {
   building: Building
   onKeepSwiping: () => void
   onPortfolio: () => void
+  /** Injected in tests. */
+  share?: typeof shareMatch
 }) {
+  const art = useRef<HTMLDivElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [outcome, setOutcome] = useState<ShareOutcome | null>(null)
+
+  const onShare = async () => {
+    setBusy(true)
+    const result = await share(building, () => makeShareImage(building, art.current?.querySelector('svg') ?? null))
+    setOutcome(result)
+    setBusy(false)
+  }
+
   return (
     <Dialog label="It's a match" onClose={onKeepSwiping} className="match">
-      <div className="match-art" data-land-use={building.landUse}>
+      <div className="match-art" data-land-use={building.landUse} ref={art}>
         <Facade building={building} />
         <span className="stamp stamp-approve stamp-static" aria-hidden="true">Approved</span>
       </div>
@@ -20,7 +36,13 @@ export function MatchScreen({ building, onKeepSwiping, onPortfolio }: {
       </p>
       <div className="match-actions">
         <button type="button" className="btn btn-primary" onClick={onKeepSwiping}>Keep swiping</button>
-        <button type="button" className="btn" onClick={onPortfolio}>See portfolio</button>
+        <div className="match-row">
+          <button type="button" className="btn" onClick={onShare} disabled={busy}>
+            {busy ? 'Making image…' : 'Share'}
+          </button>
+          <button type="button" className="btn" onClick={onPortfolio}>See portfolio</button>
+        </div>
+        <p className="share-status" role="status">{outcome ? OUTCOME_MESSAGE[outcome] : ''}</p>
       </div>
     </Dialog>
   )

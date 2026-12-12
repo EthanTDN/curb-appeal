@@ -36,3 +36,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Checked in Chromium: page becomes controlled by the service worker, all files cached, and after going offline a reload still shows the deck with fonts.
 - Lighthouse: version 12 removed its PWA/installability audit, so instead I used Chrome's own check (DevTools protocol Page.getInstallabilityErrors and Page.getAppManifest): no installability errors, no manifest errors.
 - If you change sw.js, bump CACHE in it. Old hashed files stay in the cache after deploys (small); prune them later if it matters.
+
+## 2026-12-12: T016 share card
+- Share button on the match screen. src/share/shareCard.ts draws a 1080x1350 PNG on a canvas: app name, rarity, the building illustration with an Approved stamp, "It's a match", name (wraps to 2 lines), neighborhood, and as much of the bio as fits (ellipsis if cut). Layout is a pure list of draw operations (unit tested with a fake text measurer); drawing is tested with a mock canvas context.
+- src/share/share.ts: uses the Web Share API with the image file where the device supports sharing files (phones: Discord, Messages...), treats closing the share sheet as cancelled, and otherwise downloads the PNG. Tested for each path.
+- The illustration is copied from the facade SVG already on screen, so no new dependency. Checked in Chromium: the download is a correct 1080x1350 image.
+- Once the app has a public URL, add it to shareText() so shared posts link back.

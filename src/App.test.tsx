@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import raw from './data/buildings.json'
@@ -116,5 +116,17 @@ describe('reset', () => {
     await user.click(screen.getByRole('button', { name: 'Tap again to remove all matches' }))
     expect(screen.getByText(`${DAILY_SWIPES} swipes left`)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Portfolio 0' })).toBeInTheDocument()
+  })
+})
+
+describe('share', () => {
+  it('shows the outcome after sharing a match', async () => {
+    const { MatchScreen } = await import('./components/MatchScreen')
+    const user = userEvent.setup()
+    const share = vi.fn().mockResolvedValue('downloaded')
+    render(<MatchScreen building={order[0]} onKeepSwiping={() => {}} onPortfolio={() => {}} share={share} />)
+    await user.click(screen.getByRole('button', { name: 'Share' }))
+    expect(share).toHaveBeenCalledWith(order[0], expect.any(Function))
+    expect(screen.getByRole('status')).toHaveTextContent('Image saved')
   })
 })

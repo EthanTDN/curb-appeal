@@ -288,6 +288,9 @@ p, h1, h2, h3 { margin: 0; }
 .match-title { font-weight: 900; font-stretch: 62%; font-size: 3.4rem; line-height: 1; margin: 18px 0 6px; }
 .match-text { font-family: var(--serif); font-size: 1.15rem; padding: 0 24px; line-height: 1.4; }
 .match-actions { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 0; }
+.match-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.share-status { min-height: 1.3em; font-size: 0.95rem; color: var(--ink-soft); }
+.btn:disabled { opacity: 0.6; cursor: progress; }
 
 .btn {
   min-height: 52px;

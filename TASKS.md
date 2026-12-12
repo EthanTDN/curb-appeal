@@ -30,7 +30,7 @@
   Done when: tapping the left/right half of the photo moves between photos, dots show position, and a component test covers 1 and 3 photos.
 - [x] T015: Make it an installable PWA with offline support
   Done when: a service worker caches the app shell, the app loads offline after the first visit, and the manifest passes Lighthouse's installability check (note the result in LOG.md).
-- [ ] T016: Share card: "I matched with ___" image for Discord
+- [x] T016: Share card: "I matched with ___" image for Discord
   Done when: the match screen has a Share button that uses the Web Share API with a generated PNG of the card (fallback: download the image), and the image generation is unit tested.
 - [ ] T017: Deploy setup for Cloudflare Pages
   Done when: DEPLOY.md explains connecting the GitHub repo to Cloudflare Pages (build command, output folder), and `npm run build` output works when served from a subfolder.
