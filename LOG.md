@@ -21,3 +21,8 @@ Agents append an entry after each session: date, task, what was done, notes for 
 
 ## 2026-12-12: T012 IMPORTING.md
 - Step-by-step guide for adding a real BuildSD building: which article facts map to which field, rarity, writing the profile, photos (public/photos/, credited), and checks. Includes a made-up example entry, clearly labeled, that passes the validator.
+
+## 2026-12-12: T013 swipe feel
+- Card motion moved to src/components/swipeFeel.ts as a pure function (tested): the card springs back with a slight overshoot when released short of the threshold, the next card grows from 96% to full size as the top one is dragged away, and reduced-motion users get no transitions.
+- buzz(): short vibration on decisions (different pattern for approve/deny). Works in Android browsers; iOS Safari has no vibration API, so it silently does nothing there.
+- Checked in a 390x844 browser: mid-drag next-card scale, spring back to 0,0, full swipe counts.

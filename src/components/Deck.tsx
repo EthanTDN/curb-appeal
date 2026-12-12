@@ -2,9 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { Building } from '../data/schema'
 import type { Direction } from '../game/game'
 import { ProfileCard } from './ProfileCard'
-
-const THRESHOLD = 110 // px of horizontal drag that counts as a decision
-const FLY_MS = 240
+import { FLY_MS, THRESHOLD, buzz, cardMotion } from './swipeFeel'
 
 export function prefersReducedMotion(): boolean {
   return typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -29,6 +27,7 @@ export function Deck({ cards, onDecide, onOpen, keysEnabled }: Props) {
 
   const decide = (direction: Direction) => {
     if (!top || leaving) return
+    buzz(direction)
     if (prefersReducedMotion()) {
       onDecide(top, direction)
       return
@@ -75,18 +74,13 @@ export function Deck({ cards, onDecide, onOpen, keysEnabled }: Props) {
     }
   }
 
-  const flyX = leaving === 'approve' ? 640 : leaving === 'deny' ? -640 : dx
-  const lean = Math.max(-1, Math.min(1, flyX / THRESHOLD))
-  const style = {
-    transform: `translate(${flyX}px, ${leaving ? dy + 40 : dy * 0.3}px) rotate(${flyX / 18}deg)`,
-    transition: dragging ? 'none' : `transform ${FLY_MS}ms ease-out`,
-  }
+  const motion = cardMotion(dx, dy, dragging, leaving, prefersReducedMotion())
 
   return (
     <section className="deck" aria-label="Buildings to swipe">
       <div className="stack">
         {next && (
-          <div className="slot slot-next" aria-hidden="true" key={next.id}>
+          <div className="slot slot-next" aria-hidden="true" key={next.id} style={motion.next}>
             <ProfileCard building={next} />
           </div>
         )}
@@ -94,15 +88,15 @@ export function Deck({ cards, onDecide, onOpen, keysEnabled }: Props) {
           <div
             className="slot slot-top"
             key={top.id}
-            style={style}
+            style={motion.top}
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}
             onPointerCancel={up}
           >
             <ProfileCard building={top} />
-            <span className="stamp stamp-approve" style={{ opacity: Math.max(0, lean) }} aria-hidden="true">Approved</span>
-            <span className="stamp stamp-deny" style={{ opacity: Math.max(0, -lean) }} aria-hidden="true">Denied</span>
+            <span className="stamp stamp-approve" style={{ opacity: Math.max(0, motion.lean) }} aria-hidden="true">Approved</span>
+            <span className="stamp stamp-deny" style={{ opacity: Math.max(0, -motion.lean) }} aria-hidden="true">Denied</span>
           </div>
         )}
       </div>
