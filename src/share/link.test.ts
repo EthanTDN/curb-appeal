@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { browserAddress, buildingLink, linkedBuildingId, sharePageLink, withBuilding } from './link'
+import { browserAddress, buildingLink, gameLink, linkedBuildingId, sharePageLink, withBuilding } from './link'
 
 const site = 'https://curb-appeal.buildsd.org/'
 
@@ -45,6 +45,14 @@ describe('sharePageLink', () => {
     expect(sharePageLink(site, 'lorem-lofts')).toBe('https://curb-appeal.buildsd.org/b/lorem-lofts')
     expect(sharePageLink(`${site}?utm_source=discord&b=old#x`, 'tower-9')).toBe('https://curb-appeal.buildsd.org/b/tower-9')
     expect(sharePageLink('http://localhost:4173/index.html', 'tower-9')).toBe('http://localhost:4173/b/tower-9')
+  })
+})
+
+describe('gameLink', () => {
+  it("is the game's address with nothing else on it", () => {
+    expect(gameLink(`${site}?b=lorem-lofts&utm_source=discord#top`)).toBe(site)
+    expect(gameLink(site)).toBe(site)
+    expect(gameLink('https://example.pages.dev/game/index.html?b=x')).toBe('https://example.pages.dev/game/index.html')
   })
 })
 

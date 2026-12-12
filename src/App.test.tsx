@@ -1004,6 +1004,17 @@ describe('a link to a building', () => {
     expect(await navigator.clipboard.readText()).toBe(`${SITE}?b=${order[0].id}`)
   })
 
+  it("the You page passes on the game's own address, whatever building the address bar is on", async () => {
+    const { user } = setup({ address: fakeAddress(`${SITE}?b=${linked.id}`) })
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    const row = (await screen.findByText('Share Curb Appeal')).closest('.setting-row') as HTMLElement
+    expect(within(row).getByRole('status')).toHaveTextContent('Send the game to a friend')
+    await user.click(within(row).getByRole('button', { name: 'Share' }))
+    expect(await within(row).findByText('Link copied')).toBeInTheDocument()
+    expect(await navigator.clipboard.readText()).toBe(SITE)
+  })
+
   it('the profile offers its link, and says what happened to it', async () => {
     const { ProfileSheet } = await import('./components/ProfileSheet')
     const user = userEvent.setup()

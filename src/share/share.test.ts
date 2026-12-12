@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LAND_USE_COLOR } from '../theme'
 import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
-import { PROFILE_FILE_NAME, PROFILE_SHARE_TEXT, fileName, shareLink, shareMatch, shareProfile, shareText, shareTop } from './share'
+import { GAME_SHARE_TEXT, PROFILE_FILE_NAME, PROFILE_SHARE_TEXT, fileName, shareGame, shareLink, shareMatch, shareProfile, shareText, shareTop } from './share'
 import { SHARE_H, SHARE_W, drawShareCard, shareCardLayout, wrapText, type Op } from './shareCard'
 
 const b = raw[0] as Building
@@ -123,6 +123,33 @@ describe('shareMatch', () => {
 
   it('reports failure when the image cannot be made', async () => {
     expect(await shareMatch(b, () => Promise.reject(new Error('no canvas')))).toBe('failed')
+  })
+})
+
+describe('shareGame', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const site = 'https://curb-appeal.buildsd.org/'
+
+  it("opens the share sheet on a phone, with a line about the game and its address", async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { share })
+    expect(await shareGame(site, true)).toBe('shared')
+    expect(share).toHaveBeenCalledWith({ title: 'Curb Appeal', text: GAME_SHARE_TEXT, url: site })
+  })
+
+  it('copies the address where there is no share sheet, or on a computer', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    expect(await shareGame(site, true)).toBe('copied')
+    expect(await shareGame(site, false)).toBe('copied')
+    expect(writeText.mock.calls).toEqual([[site], [site]])
+  })
+
+  it('reports a closed share sheet as cancelled and a missing clipboard as failed', async () => {
+    vi.stubGlobal('navigator', { share: () => Promise.reject(Object.assign(new Error(), { name: 'AbortError' })) })
+    expect(await shareGame(site, true)).toBe('cancelled')
+    vi.stubGlobal('navigator', {})
+    expect(await shareGame(site, false)).toBe('failed')
   })
 })
 

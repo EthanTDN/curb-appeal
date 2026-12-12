@@ -19,7 +19,7 @@ import { matchedBuildings } from './game/portfolio'
 import { reactionLine } from './game/reaction'
 import { hideTip, tipHidden, type Installer } from './install/install'
 import { useInstallWay } from './install/useInstall'
-import { browserAddress, buildingLink, linkedBuildingId, sharePageLink, withBuilding, type Address } from './share/link'
+import { browserAddress, buildingLink, gameLink, linkedBuildingId, sharePageLink, withBuilding, type Address } from './share/link'
 import { SILENT, type SoundPlayer } from './sound/player'
 import { SoundProvider, soundForClick } from './sound/SoundContext'
 import { applyRecord, clearProfile, loadProfile, localRecord, saveProfile, type PlayerProfile } from './game/profile'
@@ -311,6 +311,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             account={account.state}
             onAccount={openAccount}
             onHowToPlay={() => setIntro(true)}
+            gameLink={gameLink(address.href())}
             onTeamStats={onTeam ? () => go('team') : undefined}
             onReset={() => {
               clearState(kv)

@@ -70,10 +70,21 @@ const onTouchDevice = () => typeof window.matchMedia === 'function' && window.ma
  * Passes on a link to a building. On a phone that's the share sheet; on a computer, where
  * people paste into Discord, the link is copied instead.
  */
-export async function shareLink(b: Building, link: string, useSheet: boolean = onTouchDevice()): Promise<LinkOutcome> {
+export function shareLink(b: Building, link: string, useSheet: boolean = onTouchDevice()): Promise<LinkOutcome> {
+  return passOn(`${b.name} on Curb Appeal`, link, useSheet)
+}
+
+export const GAME_SHARE_TEXT = 'Curb Appeal: swipe right on San Diego’s buildings.'
+
+/** Passes on the game itself. The link is its plain address: nothing about a building or the player. */
+export function shareGame(link: string, useSheet: boolean = onTouchDevice()): Promise<LinkOutcome> {
+  return passOn(GAME_SHARE_TEXT, link, useSheet)
+}
+
+async function passOn(text: string, link: string, useSheet: boolean): Promise<LinkOutcome> {
   if (useSheet && typeof navigator.share === 'function') {
     try {
-      await navigator.share({ title: 'Curb Appeal', text: `${b.name} on Curb Appeal`, url: link })
+      await navigator.share({ title: 'Curb Appeal', text, url: link })
       return 'shared'
     } catch (e) {
       if ((e as Error).name === 'AbortError') return 'cancelled'

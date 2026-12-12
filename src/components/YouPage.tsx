@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { AccountState } from '../auth/useAccount'
 import type { PlayerProfile } from '../game/profile'
-import type { shareProfile } from '../share/share'
+import { shareGame, type LinkOutcome, type shareProfile } from '../share/share'
 import { InstallRow, type InstallOffer } from './InstallHint'
 import { ProfilePage } from './ProfilePage'
 import { SoundSwitch } from './SoundSwitch'
@@ -10,12 +10,37 @@ import { SoundSwitch } from './SoundSwitch'
  * Everything about the player: their dating profile, their BuildSD account, the game's
  * settings, and starting over.
  */
-export function YouPage({ profile, onSave, onDelete, share, startInEditor = false, account = { status: 'off' }, onAccount = () => {}, onHowToPlay, onTeamStats, onReset, savedToAccount = false, install, countsSwipes = false }: {
+const GAME_SHARED: Record<LinkOutcome, string> = {
+  shared: 'Shared',
+  copied: 'Link copied',
+  cancelled: '',
+  failed: "Couldn't copy the link on this device.",
+}
+
+/** Passes the game on to a friend: the share sheet on a phone, a copied link on a computer. */
+function ShareGameRow({ link, share }: { link: string; share: typeof shareGame }) {
+  const [outcome, setOutcome] = useState<LinkOutcome | null>(null)
+  return (
+    <div className="setting-row">
+      <span>
+        Share Curb Appeal
+        <small role="status">{(outcome && GAME_SHARED[outcome]) || 'Send the game to a friend with opinions about buildings.'}</small>
+      </span>
+      <button type="button" className="btn btn-small" onClick={async () => setOutcome(await share(link))}>Share</button>
+    </div>
+  )
+}
+
+export function YouPage({ profile, onSave, onDelete, share, gameLink, onShareGame = shareGame, startInEditor = false, account = { status: 'off' }, onAccount = () => {}, onHowToPlay, onTeamStats, onReset, savedToAccount = false, install, countsSwipes = false }: {
   profile: PlayerProfile | null
   onSave: (p: PlayerProfile) => void
   onDelete: () => void
   /** Injected in tests. */
   share?: typeof shareProfile
+  /** The game's own address, to pass on to a friend. Without one, sharing the game isn't offered. */
+  gameLink?: string
+  /** Injected in tests. */
+  onShareGame?: typeof shareGame
   /** Open on the profile editor: the player came here by tapping "Make profile". */
   startInEditor?: boolean
   account?: AccountState
@@ -73,6 +98,7 @@ export function YouPage({ profile, onSave, onDelete, share, startInEditor = fals
           </span>
           <button type="button" className="btn btn-small" onClick={onHowToPlay}>Show me</button>
         </div>
+        {gameLink && <ShareGameRow link={gameLink} share={onShareGame} />}
         {install && <InstallRow {...install} />}
       </section>
 

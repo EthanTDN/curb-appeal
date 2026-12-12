@@ -41,6 +41,14 @@ export function sharePageLink(pageUrl: string, id: string): string {
   return new URL(`/b/${id}`, pageUrl).href
 }
 
+/** The game's own address, to pass on to a friend: nothing on it about a building or anything else. */
+export function gameLink(pageUrl: string): string {
+  const url = new URL(pageUrl)
+  url.search = ''
+  url.hash = ''
+  return url.href
+}
+
 /** The page's address, read and rewritten without loading anything. */
 export interface Address {
   href(): string

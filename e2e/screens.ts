@@ -195,6 +195,7 @@ export const SCREENS: Screen[] = [
       await open(page, { profile: PROFILE })
       await tab(page, 'You').click()
       await expect(page.getByRole('heading', { name: 'Sam' })).toBeVisible()
+      await expect(page.locator('.setting-row', { hasText: 'Share Curb Appeal' }).getByRole('button', { name: 'Share' })).toBeVisible()
     },
   },
   {

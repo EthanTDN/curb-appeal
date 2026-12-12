@@ -570,3 +570,8 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - An unknown, retired or malformed id is sent to the front page. Names and bios are escaped.
 - Tests: 13 for the page and its handler; link format; the app choosing the format. Browser checks serve the real page for /b/* and follow a shared link into the game. Also run in Cloudflare's local runtime: the page, HEAD, an unknown id (302), and a real browser following /b/jacaranda-flats to the open profile and pressing Back.
 - Not checked: how Discord itself draws the card (needs the real site).
+
+## 2026-12-12: T081 Tell a friend about the game
+- You page, Settings: a 'Share Curb Appeal' row. On a phone it opens the share sheet with one line about the game and the game's address; on a computer, or where there is no share sheet, it copies the address and says 'Link copied'.
+- The address is the game's own with nothing on it (src/share/link.ts, gameLink): no building, nothing about the player.
+- Tests: the share helper with a fake share sheet and a fake clipboard; the app copying the plain address while the address bar is on a building; the You page screen in e2e/screens.ts expects the row. Looked at 320 and 390px, and read the copied address back in a real browser.
