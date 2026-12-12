@@ -10,13 +10,18 @@ These apply to Claude, Codex and Gemini alike. Read GOAL.md first.
 
 ## Checks (must pass before committing)
 - `npm ci` (if dependencies changed)
-- `npm run check-data` (validates src/data/buildings.json)
+- `npm run check-data` (validates src/data/buildings.json; building ids are permanent, see IMPORTING.md)
 - `npm test`
 - `npm run build`
+- `npm run e2e` (real-browser checks of layout, accessibility and offline; run `npx playwright install chromium` once per machine)
+
+GitHub runs all of these on every pull request (.github/workflows/checks.yml). A pull request
+with a red check doesn't get merged.
 
 ## Code style
 - Keep game rules and logic separate from UI, so the rules can be unit tested.
 - Every new rule or feature gets a test.
+- Every new screen gets an entry in e2e/screens.ts, so the layout and accessibility checks cover it.
 - No new dependencies unless the task needs them; note why in LOG.md.
 
 ## Safety

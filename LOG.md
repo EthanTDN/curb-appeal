@@ -147,3 +147,40 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Top bar on narrow phones: the longer wording overflowed at 360px. Below 390px it reads '10 approvals', below 370px the streak reads '365-day', and the Portfolio button uses its icon below 425px (was 410px). The hidden words stay for screen readers. Swept every width from 320 to 430px with a 365-day streak and 48 matches: no overflow.
 - Docs: README, GOAL, ROADMAP and API.md use the new limits (the server cap becomes 40 events a day, at most 10 approvals). API.md's Ranking section notes that a denial now often means 'not a top pick today', not dislike. T026 and T027 are reworded to match.
 - Tests: limits, both ways the day ends, deck order, old saves, merge caps, the counter, both end-of-day screens, and axe on the new screens. Real-browser axe with contrast checks is clean on 10 screens at 390px and 340px.
+
+## 2026-12-12: T036 Ship the building list as its own file
+- buildings.json is no longer baked into the main script. src/data/buildings.ts imports it with ?url, so the build gives it its own hashed file (assets/buildings-<hash>.json), and loadBuildings() fetches it at start.
+- vite.config.ts has a small plugin (preload-buildings) that adds a preload link for that file to index.html. It downloads alongside the script, and the service worker, which caches whatever index.html refers to, keeps it for offline. The build fails if the file wasn't given its own file.
+- src/components/BuildingsLoader.tsx fetches the list, shows 'Loading buildings' only if that takes more than half a second, and shows 'Couldn't load the buildings' with a Try again button if it fails. main.tsx wraps App in it. App's buildings prop is now required.
+- Why: at about 900 bytes a building, 200 buildings would add about 175 KB to a main script that was at 89 KB gzipped of T028's 100 KB budget. The main script is now 87 KB gzipped and no longer grows with the building list.
+- Tests: the loader's loading, failed and retry states; loadBuildings on good, failed and malformed responses.
+
+## 2026-12-12: T037 Permanent building ids
+- src/data/building-ids.json lists every id that has ever shipped as active or retired. The rules are pure functions in src/data/ids.ts (checkIds, registerNewIds).
+- npm run check-data now fails when a building's id isn't registered, when an active id is missing from buildings.json (renamed or deleted), and when a retired id is reused. 'npm run check-data -- --register' adds new ids. A unit test also checks that the two files agree, so npm test catches it too.
+- Why: players' matches are saved by id. Renaming one silently drops that building from every portfolio, and reusing one hands players a building they never matched.
+- The top bar's portfolio count now counts only buildings still in the game, the same as the portfolio page.
+- IMPORTING.md: ids are permanent, how to register a new building, and how to retire one. The sample buildings get retired this way once real ones are in.
+- Tests: every rule, registering, and an app test with a saved match for a removed building. Also ran check-data by hand against a rename, a registration, a retirement and a reuse.
+
+## 2026-12-12: T038 Real-browser checks in the repo
+- New dev dependency: @playwright/test, pinned to 1.63.0. Why: the checks that found the last few layout and contrast bugs were one-off scripts outside the repo, and they need a real browser, which the unit tests' jsdom is not.
+- 'npm run e2e' builds the app, serves the production build and runs e2e/:
+  - layout: no screen scrolls sideways at 320, 360, 390 and 430px, and the top bar fits at every width from 320 to 430px on the swipe, portfolio and profile pages with a 365-day streak and a two-digit portfolio count.
+  - a11y: axe with colour contrast on all 16 screens listed in e2e/screens.ts.
+  - play: a first visit through a match and a reload; denying is free; retrying after the building list fails to download.
+  - offline: everything the page uses is in the offline cache, and the game loads with the network off.
+- Bugs these checks found, fixed here:
+  - Offline right after a first visit failed on hosts that send 'Vary: Origin' (vite preview does). The page's requests carry an Origin header and the precache's don't, so the service worker's cache lookups missed. Lookups now ignore Vary; built files have hashed names, so the address is enough.
+  - The portfolio page scrolled sideways at 320px, because its 'Swipe' button is wider than the portfolio icon.
+  - With a long streak the top bar's contents were up to 17px wider than the bar in several width bands. They spilled into the page margin, which the earlier sweep (page width only) didn't catch.
+- Top bar: 'left' and 'streak' now drop out on their own when space is tight (they wrap onto a second row that isn't shown) instead of at fixed breakpoints, and the name scales smoothly below 390px. Screen readers still get the full text.
+- Vitest now only picks up tests under src/ and worker/, so it leaves e2e/ alone.
+- AGENTS.md: run npm run e2e before committing; every new screen gets an entry in e2e/screens.ts.
+
+## 2026-12-12: T039 Run every check on each pull request
+- .github/workflows/checks.yml runs on every pull request and on pushes to main: npm ci, the data check, the unit tests, the build, then the browser checks. The Playwright browser is cached by version. If the browser checks fail, their screenshots are kept for 7 days as a download on the run's page.
+- The workflow only reads the repository (permissions: contents: read) and uses no secrets.
+- Not verified yet: a workflow can only run once it is on GitHub, so its first real run is on this branch's pull request.
+- For the repo owner: in the repository's Settings, protect main and require the 'checks' check, so a pull request with a red check can't be merged.
+- AGENTS.md says GitHub runs the checks and a red pull request doesn't get merged.

@@ -35,8 +35,9 @@ See "Rarity" in CONTENT-GUIDE.md. Most projects are `common`. Keep `landmark` to
 
 ## 4. Write the profile
 
-- `id`: lowercase words joined with dashes, e.g. `the-example-on-fifth`. Never change it later:
-  players' matches are saved by id.
+- `id`: lowercase words joined with dashes, e.g. `the-example-on-fifth`. Base it on the
+  building's name, not the article's web address. **Ids are permanent.** Players' matches are
+  saved by id, so never rename one, even to fix a typo, and never reuse one.
 - `bio`: first person, 280 characters max, affectionate and nerdy.
 - `prompts`: 2 or 3 from the list in CONTENT-GUIDE.md.
 
@@ -58,13 +59,24 @@ No photo? Use `"photos": []` and the app draws an illustration from the stats.
 ## 6. Check and preview
 
 ```bash
-npm run check-data
+npm run check-data -- --register
 npm test
 npm run dev
 ```
 
+`--register` adds the new building's id to `src/data/building-ids.json`, the list of every id
+that has ever shipped. Commit that file with the building. Plain `npm run check-data` (what the
+pull request checks run) fails if an id is new and unregistered, missing, or reused.
+
 `check-data` names any problem and the building it's in. In the dev server, swipe until the
 building shows up, or use "Reset progress" in the portfolio to reshuffle.
+
+## Removing a building
+
+Delete its entry from `buildings.json`, then change its line in `src/data/building-ids.json`
+from `"active"` to `"retired"`. Leave the line there so the id is never used again. The building
+disappears from decks and from players' portfolios. The sample buildings get retired this way
+once real ones are in.
 
 ## Example entry
 

@@ -2,8 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App'
+import raw from '../data/buildings.json'
+import type { Building } from '../data/schema'
 import { SIGNED_IN_HINT, type AccountUser, type AuthService } from '../auth/auth'
 import { INTRO_KEY, memoryStorage } from '../game/storage'
+
+const buildings = raw as Building[]
 
 function fakeAuth(start: AccountUser | null = null) {
   let user = start
@@ -35,7 +39,7 @@ const now = () => new Date('2026-12-12T09:00:00')
 
 async function openPortfolio(auth: AuthService | null, storage = memoryStorage({ [INTRO_KEY]: '1' })) {
   const user = userEvent.setup()
-  render(<App storage={storage} auth={auth} now={now} rand={() => 0.999} />)
+  render(<App buildings={buildings} storage={storage} auth={auth} now={now} rand={() => 0.999} />)
   await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
   return { user, storage }
 }

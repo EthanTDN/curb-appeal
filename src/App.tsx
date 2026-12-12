@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react'
 import { firebaseAuthService, firebaseSettings, type AuthService } from './auth/auth'
 import { useAccount } from './auth/useAccount'
-import { buildings as allBuildings } from './data/buildings'
 import type { Building } from './data/schema'
 import { DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, deck, isMatched, seenLeft, streakDoneToday, swipe, type Direction } from './game/game'
 import { isTheirType, matchChance } from './game/fit'
+import { matchedBuildings } from './game/portfolio'
 import { reactionLine } from './game/reaction'
 import { clearProfile, loadProfile, saveProfile, type PlayerProfile } from './game/profile'
 import { browserStorage, clearState, loadState, markIntroSeen, saveState, shouldShowIntro, type KeyValue } from './game/storage'
@@ -19,7 +19,7 @@ import { ProfilePage } from './components/ProfilePage'
 import { ProfileSheet } from './components/ProfileSheet'
 
 interface Props {
-  buildings?: Building[]
+  buildings: Building[]
   storage?: KeyValue
   rand?: () => number
   now?: () => Date
@@ -31,7 +31,7 @@ const realNow = () => new Date()
 const settings = firebaseSettings()
 const defaultAuth = settings ? firebaseAuthService(settings) : null
 
-export default function App({ buildings = allBuildings, storage, rand = Math.random, now = realNow, auth = defaultAuth }: Props) {
+export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = defaultAuth }: Props) {
   const kv = useMemo(() => storage ?? browserStorage(), [storage])
   const [state, setState] = useState(() => loadState(kv, now()))
   const [view, setView] = useState<'swipe' | 'portfolio' | 'you'>('swipe')
@@ -47,6 +47,8 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
   // Only the buildings the player can still reach today.
   const cards = deck(state, buildings, now()).slice(0, seenLeft(state, now()))
   const seenToday = DAILY_SEEN - seenLeft(state, now())
+  // Counts only buildings still in the game: a match with a retired building is no longer shown.
+  const matchCount = matchedBuildings(state, buildings).length
   const streak = currentStreak(state, now())
   const streakSafe = streakDoneToday(state, now())
 
@@ -87,12 +89,17 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
         </button>
         <div className="status">
           <span className="swipes-left" aria-live="polite">
-            {left} {left === 1 ? 'approval' : 'approvals'}<span className="left-word"> left</span>
+            <span className="status-main">{left} {left === 1 ? 'approval' : 'approvals'}</span>
+            <span className="status-extra"> left</span>
           </span>
           {streak > 0 && (
             <span className={`streak${streakSafe ? '' : ' is-pending'}`}>
-              <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 .8c.4 2.3 2 3.4 3.2 5A4.6 4.6 0 0 1 6 13.2a4.6 4.6 0 0 1-3.2-7.9c.2 1.3.8 2 1.6 2.4C4 5.5 4.6 2.6 6 .8Z" /></svg>
-              {streak}-day<span className="streak-word"> streak</span>{streakSafe ? '' : <span className="visually-hidden">, swipe today to keep it</span>}
+              <span className="status-main">
+                <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 .8c.4 2.3 2 3.4 3.2 5A4.6 4.6 0 0 1 6 13.2a4.6 4.6 0 0 1-3.2-7.9c.2 1.3.8 2 1.6 2.4C4 5.5 4.6 2.6 6 .8Z" /></svg>
+                {streak}-day
+              </span>
+              <span className="status-extra"> streak</span>
+              {streakSafe ? null : <span className="visually-hidden">, swipe today to keep it</span>}
             </span>
           )}
         </div>
@@ -108,7 +115,7 @@ export default function App({ buildings = allBuildings, storage, rand = Math.ran
                 <rect x="2.5" y="4.5" width="11" height="14" rx="2" fill="var(--wall)" stroke="currentColor" strokeWidth="1.8" />
               </svg>
               <span className="nav-word">Portfolio</span>{' '}
-              {state.matches.length}
+              {matchCount}
             </>
           )}
         </button>

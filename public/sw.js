@@ -3,6 +3,9 @@
 // Everything else from this site: cache first (built files have content hashes in their names).
 const CACHE = 'curb-appeal-v1'
 const STATIC = ['manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']
+// Match on the address alone. Some hosts send "Vary: Origin"; the page's own requests carry an
+// Origin header and the precache's don't, so without this a first visit's cache would never hit.
+const MATCH = { ignoreVary: true }
 
 // Finds the built files a page or stylesheet refers to.
 function referencedUrls(text, base) {
@@ -55,13 +58,13 @@ self.addEventListener('fetch', (event) => {
           if (res.ok) caches.open(CACHE).then((c) => c.put(shellUrl, res.clone()))
           return res
         })
-        .catch(() => caches.match(shellUrl)),
+        .catch(() => caches.match(shellUrl, MATCH)),
     )
     return
   }
 
   event.respondWith(
-    caches.match(req).then((hit) =>
+    caches.match(req, MATCH).then((hit) =>
       hit ||
       fetch(req).then((res) => {
         if (res.ok) {
