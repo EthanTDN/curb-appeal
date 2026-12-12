@@ -452,3 +452,12 @@ Agents append an entry after each session: date, task, what was done, notes for 
   without that host's permission), so it is left as a task.
 - e2e/helpers.ts openWithPhotos gives three sample buildings made-up photos, one of them missing; four screens and two
   play-through checks use it. Seen at 390px.
+
+## 2026-12-12: T066 The portfolio at 200 buildings
+- Swapped in 200 made-up buildings across 30 neighborhoods (the real list was restored afterwards) and opened a saved game
+  with 60 matches, a 23-day streak and 25 buildings seen today, at 320 and 390px.
+- Deck ready in about 0.1 s and a swipe in under 0.1 s on this machine; no errors; no sideways scroll; the list is one
+  158 kB file (11 kB compressed for this repetitive test data; real text will compress less).
+- Fixed: tiles in the same row had different heights when one name wrapped to more lines. Fixed: 'All time: 310 approved,
+  1241 denied' now reads '1,241'.
+- Seen and left alone: a three-line name on a deck card still fits at 320px; 27 neighborhood chips scroll sideways in one row.

@@ -40,6 +40,14 @@ describe('portfolio stats', () => {
   })
 })
 
+describe('all-time totals', () => {
+  it('are written with thousands separators', () => {
+    const state = { ...newState(new Date('2026-12-12T09:00:00')), totals: { approved: 310, denied: 1241 } }
+    render(<Portfolio state={state} buildings={buildings} onOpen={() => {}} onBack={() => {}} />)
+    expect(screen.getByText(/All time: 310 approved, 1,241 denied\./)).toBeInTheDocument()
+  })
+})
+
 describe('the grid of matches', () => {
   it('is one list, rarest first, with each tile naming its rarity', () => {
     show(['a', 'c', 'b', 'd'])

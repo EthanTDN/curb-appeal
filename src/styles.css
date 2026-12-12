@@ -760,6 +760,8 @@ p, h1, h2, h3 { margin: 0; }
 .group-title { font-weight: 700; font-size: 1.15rem; margin-bottom: 8px; }
 .group-title span { color: var(--ink-soft); font-weight: 600; }
 .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* Two tiles in a row are the same height, however many lines their names take. */
+.tiles > li { display: flex; }
 .tile {
   width: 100%;
   display: flex;

@@ -102,7 +102,7 @@ export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true,
       )}
 
       <p className="totals">
-        All time: {state.totals.approved} approved, {state.totals.denied} denied.
+        All time: {state.totals.approved.toLocaleString('en-US')} approved, {state.totals.denied.toLocaleString('en-US')} denied.
         {savedToAccount ? ' Saved to your BuildSD account.' : onSignIn ? ' Saved on this device only.' : ''}
       </p>
       {onSignIn && !savedToAccount && (
