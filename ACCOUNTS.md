@@ -20,7 +20,10 @@ password). Signing in is optional: the game works the same without it.
   account is signed in; a second account on the same device gets its own game, not the first one's.
 - **"Reset progress" while signed in empties the account's save on every device.**
 - **Team stats.** Accounts on the API's team list get a "Team stats" row on their You page.
-- **The dating profile stays on the device.** It isn't saved to the account.
+- **The dating profile is saved to the account too, except its name.** The avatar, prompt
+  answers and "looking for" choices follow the player to their other devices, and the newer
+  edit wins. The name is the one thing a player types, so it stays on the device: Curb Appeal
+  stores nothing typed by players. "Reset progress" leaves the profile alone.
 
 Curb Appeal never sees or stores passwords: they go straight from the form to Firebase. It does
 not read or write BuildSD's Firestore or any other BuildSD data. Its own database stores a

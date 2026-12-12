@@ -6,6 +6,7 @@ import raw from '../data/buildings.json'
 import type { Building } from '../data/schema'
 import { SIGNED_IN_HINT } from '../auth/auth'
 import type { GameState } from '../game/game'
+import { PROFILE_KEY, loadProfile, type PlayerProfile, type ProfileRecord } from '../game/profile'
 import { INTRO_KEY, STORAGE_KEY, memoryStorage } from '../game/storage'
 import { fakeAuth } from '../test/fakeAuth'
 import type { ProgressSync, SyncOutcome } from './sync'
@@ -30,13 +31,19 @@ function fakeSync(respond: Respond = (_uid, local) => ({ status: 'merge', progre
   }
 }
 
-function start({ sync = fakeSync(), auth = fakeAuth(member), saved, signedIn = true }: {
+function start({ sync = fakeSync(), auth = fakeAuth(member), saved, profile, signedIn = true }: {
   sync?: ReturnType<typeof fakeSync> | null
   auth?: ReturnType<typeof fakeAuth>
   saved?: GameState
+  profile?: PlayerProfile
   signedIn?: boolean
 } = {}) {
-  const storage = memoryStorage({ [INTRO_KEY]: '1', ...(signedIn ? { [SIGNED_IN_HINT]: '1' } : {}), ...(saved ? { [STORAGE_KEY]: JSON.stringify(saved) } : {}) })
+  const storage = memoryStorage({
+    [INTRO_KEY]: '1',
+    ...(signedIn ? { [SIGNED_IN_HINT]: '1' } : {}),
+    ...(saved ? { [STORAGE_KEY]: JSON.stringify(saved) } : {}),
+    ...(profile ? { [PROFILE_KEY]: JSON.stringify(profile) } : {}),
+  })
   render(<App buildings={buildings} storage={storage} auth={auth} now={now} rand={() => 0} progressSync={sync} />)
   return { sync, auth, storage, onDevice: () => JSON.parse(storage.get(STORAGE_KEY) ?? 'null') as GameState | null }
 }
@@ -68,6 +75,13 @@ describe("saving progress to a signed-in player's account", () => {
     await user.click(await screen.findByRole('button', { name: 'Portfolio 1' }))
     expect(await screen.findByText(/Saved to your BuildSD account\./)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save it to a BuildSD account' })).not.toBeInTheDocument()
+  })
+
+  it('the You page says what is saved to the account, and that the name is not', async () => {
+    const user = userEvent.setup()
+    start()
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    expect(await screen.findByText('Your portfolio and dating profile are saved to this account. Your name stays on this device.')).toBeInTheDocument()
   })
 
   it('does nothing for a player who is not signed in', async () => {
@@ -217,6 +231,7 @@ describe("saving progress to a signed-in player's account", () => {
     await user.click(await screen.findByRole('button', { name: 'Account' }))
     expect(await screen.findByText(/stays on this device for now/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Done' }))
+    expect(screen.queryByText(/are saved to this account/)).not.toBeInTheDocument()
     // And a reset there is not described as reaching every device.
     await user.click(screen.getByRole('button', { name: 'Reset progress' }))
     expect(screen.getByRole('button', { name: 'Tap again to remove all matches' })).toBeInTheDocument()
@@ -234,5 +249,85 @@ describe("saving progress to a signed-in player's account", () => {
     // The portfolio on the device is untouched, on screen and in storage.
     expect(screen.getByRole('button', { name: 'Portfolio 1' })).toBeInTheDocument()
     expect(onDevice()!.matches.map((m) => m.id)).toEqual([first.id])
+  })
+
+  describe('the dating profile', () => {
+    const EARLY = '2026-12-10T08:00:00.000Z'
+    const LATE = '2026-12-12T08:00:00.000Z'
+    const mine: PlayerProfile = {
+      version: 1,
+      name: 'Swipe Fan',
+      avatar: 'trolley',
+      answers: [{ prompt: 'ideal-neighborhood', answer: 'trolley-line' }, { prompt: 'dealbreaker', answer: 'blank-walls' }, { prompt: 'love-language', answer: 'bike-lanes' }],
+      lookingFor: { types: [], heights: [], stages: [], extras: [] },
+      updatedAt: EARLY,
+    }
+    const { name: _name, ...record } = mine
+    const withProfile = (profile?: ProfileRecord) => fakeSync((_uid, local) => ({ status: 'merge', progress: local, ...(profile ? { profile } : {}) }))
+    const openYou = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'You' }))
+
+    it('goes out with the save, without the name', async () => {
+      const { sync } = start({ profile: mine })
+      await vi.waitFor(() => expect(sync!.sync).toHaveBeenCalledTimes(1))
+      expect(sync!.sync.mock.calls[0][2]).toEqual({ keepalive: false, profile: record })
+      expect(JSON.stringify(sync!.sync.mock.calls[0][2])).not.toContain('Swipe Fan')
+    })
+
+    it('is not mentioned by a device that never had one', async () => {
+      const { sync } = start()
+      await vi.waitFor(() => expect(sync!.sync).toHaveBeenCalledTimes(1))
+      expect(sync!.sync.mock.calls[0][2]).toEqual({ keepalive: false })
+    })
+
+    it("a newer edit from another device shows up here, under this device's name", async () => {
+      const user = userEvent.setup()
+      const { storage } = start({ profile: mine, sync: withProfile({ ...record, avatar: 'sun', updatedAt: LATE }) })
+      await vi.waitFor(() => expect(loadProfile(storage)).toEqual({ ...mine, avatar: 'sun', updatedAt: LATE }))
+      await openYou(user)
+      expect(screen.getByRole('heading', { name: 'Swipe Fan' })).toBeInTheDocument()
+    })
+
+    it('arrives on a device that has none', async () => {
+      const user = userEvent.setup()
+      const { storage } = start({ sync: withProfile({ ...record, updatedAt: LATE }) })
+      await vi.waitFor(() => expect(loadProfile(storage)).toEqual({ ...mine, name: '', updatedAt: LATE }))
+      await openYou(user)
+      expect(screen.getByRole('heading', { name: 'Anonymous admirer' })).toBeInTheDocument()
+      expect(screen.getByText('Right on the trolley line')).toBeInTheDocument()
+    })
+
+    it("an older edit from the account doesn't undo this device's", async () => {
+      const { sync, storage } = start({ profile: { ...mine, updatedAt: LATE }, sync: withProfile({ ...record, avatar: 'sun', updatedAt: EARLY }) })
+      await vi.waitFor(() => expect(sync!.sync).toHaveBeenCalledTimes(1))
+      expect(loadProfile(storage)).toEqual({ ...mine, updatedAt: LATE })
+    })
+
+    it('goes when it was deleted on another device since', async () => {
+      const user = userEvent.setup()
+      const { storage } = start({ profile: mine, sync: withProfile({ deleted: true, updatedAt: LATE }) })
+      await vi.waitFor(() => expect(loadProfile(storage)).toBeNull())
+      await openYou(user)
+      expect(screen.getByRole('button', { name: 'Make your profile' })).toBeInTheDocument()
+    })
+
+    it('deleting it here is saved to the account, and resetting progress leaves it alone', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      const { sync, storage } = start({ profile: mine })
+      await vi.waitFor(() => expect(sync!.sync).toHaveBeenCalledTimes(1))
+      await openYou(user)
+
+      // A reset empties the game, not the profile.
+      await user.click(screen.getByRole('button', { name: 'Reset progress' }))
+      await user.click(screen.getByRole('button', { name: /^Tap again to remove all matches/ }))
+      expect(loadProfile(storage)).toEqual(mine)
+
+      await openYou(user)
+      await user.click(screen.getByRole('button', { name: 'Delete profile' }))
+      await user.click(screen.getByRole('button', { name: 'Tap again to delete your profile' }))
+      await act(() => vi.advanceTimersByTimeAsync(SAVE_AFTER_MS))
+      const sent = sync!.sync.mock.calls.at(-1)![2]
+      expect(sent?.profile).toEqual({ deleted: true, updatedAt: now().toISOString() })
+    })
   })
 })

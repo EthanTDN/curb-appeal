@@ -41,11 +41,14 @@ export function YouPage({ profile, onSave, onDelete, share, startInEditor = fals
               </>
             ) : (
               <>
-                <p>Sign in to save your portfolio and take it to any device.</p>
+                <p>Sign in to save your portfolio and dating profile, and take them to any device.</p>
                 <button type="button" className="btn btn-small btn-primary" onClick={onAccount}>Sign in</button>
               </>
             )}
           </div>
+          {account.status === 'signed-in' && savedToAccount && (
+            <p className="you-note">Your portfolio and dating profile are saved to this account. Your name stays on this device.</p>
+          )}
           {onTeamStats && (
             <div className="account-row">
               <p><strong>BuildSD team:</strong> every building’s approvals and denials.</p>

@@ -54,7 +54,8 @@ describe('profile page', () => {
     expect(screen.getByText('Right on the trolley line')).toBeInTheDocument()
     const tags = within(screen.getByRole('list')).getAllByRole('listitem').map((li) => li.textContent)
     expect(tags).toEqual(['Mixed-use', 'Mid-rise', 'Affordable homes'])
-    expect(loadProfile(storage)).toEqual(saved)
+    // Saved with the time of the edit, so a signed-in player's newer edit can win across devices.
+    expect(loadProfile(storage)).toEqual({ ...saved, updatedAt: now().toISOString() })
     // the settings come back under the saved profile
     expect(screen.getByRole('switch', { name: /Sound effects/ })).toBeInTheDocument()
 

@@ -16,7 +16,7 @@ import { reactionLine } from './game/reaction'
 import { browserAddress, buildingLink, linkedBuildingId, withBuilding, type Address } from './share/link'
 import { SILENT, type SoundPlayer } from './sound/player'
 import { SoundProvider, soundForClick } from './sound/SoundContext'
-import { clearProfile, loadProfile, saveProfile, type PlayerProfile } from './game/profile'
+import { applyRecord, clearProfile, loadProfile, localRecord, saveProfile, type PlayerProfile } from './game/profile'
 import { browserStorage, clearState, loadState, markIntroSeen, saveState, shouldShowIntro, type KeyValue } from './game/storage'
 import { AccountSheet } from './components/AccountSheet'
 import { Deck } from './components/Deck'
@@ -104,11 +104,15 @@ export default function App({ buildings, storage, rand = Math.random, now = real
       const at = now()
       if (outcome.status === 'merge') commit(mergeProgress(latest.current, outcome.progress, at))
       else commit(outcome.progress ? rollover(outcome.progress, at) : newState(at))
+      // The dating profile travels with the save but stands apart from it: the newer edit wins.
+      const theirs = applyRecord(kv, outcome.profile ?? null)
+      if (theirs.changed) setPlayer(theirs.profile)
     },
-    [commit, now],
+    [commit, now, kv],
   )
   const getState = useCallback(() => latest.current, [])
-  const saved = useProgressSync({ sync: progressSync, uid, getState, apply: applySync })
+  const getProfile = useCallback(() => localRecord(kv), [kv])
+  const saved = useProgressSync({ sync: progressSync, uid, getState, getProfile, apply: applySync })
 
   const left = approvalsLeft(state, now())
   const end = dayEnd(state, now())
@@ -149,10 +153,14 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   const keepSwiping = useCallback(() => setMatch(null), [])
   const updateProfile = (p: PlayerProfile | null) => {
     if (p) {
-      saveProfile(kv, p)
+      setPlayer(saveProfile(kv, p, now()))
       sfx.play('success')
-    } else clearProfile(kv)
-    setPlayer(p)
+    } else {
+      clearProfile(kv, now())
+      setPlayer(null)
+    }
+    // Signed in: the change goes to the account, and from there to the player's other devices.
+    saved.changed()
   }
   const goPortfolio = () => {
     setMatch(null)

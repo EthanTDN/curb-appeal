@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { BUILDING_IDS, ID_TOKEN, TODAY, mockLeaderboards, mockSignIn, newAccount, open, signIn, tab } from './helpers'
+import { BUILDING_IDS, ID_TOKEN, PROFILE, TODAY, mockLeaderboards, mockSignIn, newAccount, open, signIn, tab } from './helpers'
 
 const approve = /^Approve /
 
@@ -191,6 +191,41 @@ test("a signed-in player's portfolio is saved to the account, shows up on a seco
   await page.reload()
   await expect(page.getByRole('button', { name: 'Portfolio', exact: true })).toBeVisible()
   expect(account.progress).toBeNull()
+  await other.close()
+})
+
+test("a signed-in player's dating profile follows them to a second device, without their name", async ({ page, browser, baseURL }) => {
+  const account = newAccount()
+
+  // The phone has a profile, made before signing in.
+  await mockSignIn(page, account)
+  await open(page, { profile: PROFILE })
+  await signIn(page)
+  await expect.poll(() => account.profile?.avatar).toBe(PROFILE.avatar)
+  // The name was typed by the player, so it stays on the phone.
+  expect(JSON.stringify(account.profile)).not.toContain(PROFILE.name)
+  expect(Object.keys(account.profile!).sort()).toEqual(['answers', 'avatar', 'lookingFor', 'updatedAt', 'version'])
+
+  // The laptop: a fresh browser with no profile.
+  const other = await browser.newContext({ baseURL, viewport: { width: 1024, height: 768 }, timezoneId: 'America/Los_Angeles', locale: 'en-US', reducedMotion: 'reduce', serviceWorkers: 'block' })
+  const laptop = await other.newPage()
+  await mockSignIn(laptop, account)
+  await open(laptop)
+  await signIn(laptop)
+  await expect(laptop.getByRole('heading', { name: 'Anonymous admirer' })).toBeVisible()
+  await expect(laptop.getByText('Looking for')).toBeVisible()
+
+  // Deleting it on the laptop reaches the account, and the phone at its next launch.
+  await laptop.getByRole('button', { name: 'Delete profile' }).click()
+  await laptop.getByRole('button', { name: 'Tap again to delete your profile' }).click()
+  await laptop.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect.poll(() => account.profile?.deleted).toBe(true)
+  await page.reload()
+  await tab(page, 'You').click()
+  await expect(page.getByRole('button', { name: 'Make your profile' })).toBeVisible()
   await other.close()
 })
 

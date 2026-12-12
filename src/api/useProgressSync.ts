@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GameState } from '../game/game'
+import type { ProfileRecord } from '../game/profile'
 import type { ProgressSync, SyncOutcome } from './sync'
 
 /** A save goes out this long after the last swipe (and at once when the app is hidden). */
@@ -15,19 +16,21 @@ export type SyncStatus = 'off' | 'idle' | 'saving' | 'saved' | 'failed'
  * Syncs with the account when someone signs in (or the app opens signed in), a little after
  * each swipe, when the app is hidden, and when it comes back after a while.
  */
-export function useProgressSync({ sync, uid, getState, apply, doc = document }: {
+export function useProgressSync({ sync, uid, getState, getProfile, apply, doc = document }: {
   sync: ProgressSync | null
   /** The signed-in account, or null. */
   uid: string | null
   /** What's on the device right now. */
   getState: () => GameState
+  /** What the device has to say about the dating profile (localRecord), if the app syncs it. */
+  getProfile?: () => ProfileRecord | null
   /** Takes what came back from the account. */
   apply: (outcome: Extract<SyncOutcome, { status: 'merge' | 'replace' }>) => void
   doc?: Document
 }) {
   const [status, setStatus] = useState<SyncStatus>(sync ? 'idle' : 'off')
-  const live = useRef({ uid, getState, apply })
-  live.current = { uid, getState, apply }
+  const live = useRef({ uid, getState, getProfile, apply })
+  live.current = { uid, getState, getProfile, apply }
   const busy = useRef(false)
   const again = useRef(false)
   const dirty = useRef(false)
@@ -50,7 +53,8 @@ export function useProgressSync({ sync, uid, getState, apply, doc = document }: 
           const who: string | null = live.current.uid
           if (!who) break
           setStatus('saving')
-          const outcome = await sync.sync(who, live.current.getState(), { keepalive })
+          const profile = live.current.getProfile?.() ?? null
+          const outcome = await sync.sync(who, live.current.getState(), { keepalive, ...(profile ? { profile } : {}) })
           if (live.current.uid !== who) break // signed out or switched accounts while waiting
           if (outcome.status === 'merge' || outcome.status === 'replace') {
             live.current.apply(outcome)
@@ -93,7 +97,7 @@ export function useProgressSync({ sync, uid, getState, apply, doc = document }: 
     return () => doc.removeEventListener('visibilitychange', onVisibility)
   }, [sync, run, doc])
 
-  /** Call after every change to the game on this device. */
+  /** Call after every change to the game, or to the dating profile, on this device. */
   const changed = useCallback(() => {
     if (!sync || !live.current.uid) return
     dirty.current = true

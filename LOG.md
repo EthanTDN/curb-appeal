@@ -354,3 +354,13 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Tests: topCard.test.ts (layout, no denials, no other building, long names, singular), leaderboard.test.ts, share.test.ts, Leaderboards.test.tsx, and a browser check that the downloaded file is a real 1080x1350 PNG.
 - Looked at the real image for a week board and an all-time board with one approval.
 - Main script: 95.3 kB gzipped of the 100 kB budget.
+
+## 2026-12-12: T051 Save the dating profile to the account, all but its name
+- Decision: the profile's name is not sent. API.md promises that nothing typed by players is stored, and the name is the one free-text field, so it stays on the device. A profile arriving on a new device shows as 'Anonymous admirer' until a name is typed there. Everything else in a profile is picked from lists.
+- src/game/profile.ts: profiles carry the time of their last edit; a record for the account (list picks plus that time, or a note that the profile was deleted); parseProfileRecord rebuilds a record from known fields; newerRecord (the newer edit wins, a tie keeps mine); localRecord and applyRecord for the device.
+- src/api/sync.ts, useProgressSync.ts, App.tsx: the record goes out with each save and the account's record comes back; editing or deleting the profile schedules a save. A reset leaves the profile alone.
+- worker: a profiles table of its own (no migration needed), checked with the same parseProfileRecord, newer edit wins in the database too, a time in the future is pulled back to the server's clock. PUT refuses a record that doesn't check out.
+- You page: signed-in players are told what is saved and that the name stays on the device.
+- API.md and ACCOUNTS.md describe all of this.
+- Tests: profile.test.ts (rules), sync.test.ts, worker/progress.test.ts (route, against a real local database, including that no name is stored), useProgressSync.test.tsx (app), and a two-device browser check.
+- Not checked: a real BuildSD sign-in or a real Cloudflare database.

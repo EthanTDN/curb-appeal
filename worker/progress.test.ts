@@ -262,6 +262,104 @@ describe('/api/progress', () => {
     })
   })
 
+  describe('the dating profile', () => {
+    const EARLY = '2026-12-10T08:00:00.000Z'
+    const LATE = '2026-12-12T08:00:00.000Z'
+    const picks = {
+      version: 1,
+      avatar: 'trolley',
+      answers: [{ prompt: 'ideal-neighborhood', answer: 'trolley-line' }, { prompt: 'dealbreaker', answer: 'blank-walls' }, { prompt: 'love-language', answer: 'bike-lanes' }],
+      lookingFor: { types: ['mixed-use'], heights: ['mid'], stages: [], extras: [] },
+    }
+    const profile = (updatedAt: string, extra: Record<string, unknown> = {}) => ({ ...picks, ...extra, updatedAt })
+    const save = async (a: ReturnType<typeof api>, user: { uid: string }, record: unknown, epoch: number | null = null) =>
+      a.request('PUT', '/api/progress', { progress: progress(), epoch, profile: record }, await as(user))
+    const stored = () => t.db.prepare('SELECT player_hash, record, updated_at FROM profiles ORDER BY player_hash').all<{ player_hash: string; record: string; updated_at: string }>()
+
+    it('is saved with the game and comes back on another device', async () => {
+      const a = api()
+      const res = await save(a, sam, profile(EARLY))
+      expect([res.status, res.data]).toEqual([200, { progress: progress(), epoch: 0, replaced: false, profile: profile(EARLY) }])
+      expect(await get(a, sam)).toEqual({ progress: progress(), epoch: 0, profile: profile(EARLY) })
+      // A second device with no profile of its own says nothing and is told about this one.
+      expect((await put(a, sam, progress())).data).toEqual({ progress: progress(), epoch: 0, replaced: false, profile: profile(EARLY) })
+    })
+
+    it('stores only what was picked from lists, under a hash of the account: no name, nothing extra', async () => {
+      const a = api()
+      await save(a, sam, profile(EARLY, { name: 'Sam Example', email: 'sam@example.com', bio: 'typed by hand' }))
+      const [row] = (await stored()).results
+      expect(row.player_hash).toBe(await playerHash(TEST_SECRET, 'account', 'uid-sam'))
+      expect(JSON.parse(row.record)).toEqual(profile(EARLY))
+      expect(row.updated_at).toBe(EARLY)
+      expect(JSON.stringify(row)).not.toMatch(/Sam Example|sam@example\.com|typed by hand|uid-sam/)
+      expect(JSON.stringify(await get(a, sam))).not.toMatch(/Sam Example|typed by hand/)
+    })
+
+    it('the newer edit wins, whichever device saves last', async () => {
+      const a = api()
+      await save(a, sam, profile(LATE, { avatar: 'sun' }))
+      // The other device's older edit loses and is told what won.
+      expect((await save(a, sam, profile(EARLY))).data.profile).toEqual(profile(LATE, { avatar: 'sun' }))
+      // The same time changes nothing.
+      expect((await save(a, sam, profile(LATE))).data.profile).toEqual(profile(LATE, { avatar: 'sun' }))
+      clock = new Date('2026-12-13T20:00:00Z')
+      const newest = profile('2026-12-13T08:00:00.000Z', { avatar: 'crane' })
+      const state = progress({ day: '2026-12-13' })
+      expect((await a.request('PUT', '/api/progress', { progress: state, epoch: 0, profile: newest }, await as(sam))).data.profile).toEqual(newest)
+      expect((await stored()).results).toHaveLength(1)
+    })
+
+    it('a deletion is an edit like any other', async () => {
+      const a = api()
+      await save(a, sam, profile(EARLY))
+      // Deleted before the profile was last edited: the profile stays.
+      expect((await save(a, sam, { deleted: true, updatedAt: '2026-12-09T08:00:00.000Z' })).data.profile).toEqual(profile(EARLY))
+      // Deleted since: it goes, on every device.
+      expect((await save(a, sam, { deleted: true, updatedAt: LATE })).data.profile).toEqual({ deleted: true, updatedAt: LATE })
+      expect((await get(a, sam)).profile).toEqual({ deleted: true, updatedAt: LATE })
+      // The other device's old copy doesn't bring it back.
+      expect((await save(a, sam, profile(EARLY))).data.profile).toEqual({ deleted: true, updatedAt: LATE })
+    })
+
+    it("pulls a time in the future back to now, so a wrong clock can't win forever", async () => {
+      const a = api()
+      expect((await save(a, sam, profile('2031-01-01T00:00:00.000Z'))).data.profile).toEqual(profile(NOW.toISOString()))
+      clock = new Date(NOW.getTime() + 60_000)
+      const fixed = profile(clock.toISOString(), { avatar: 'sun' })
+      expect((await save(a, sam, fixed, 0)).data.profile).toEqual(fixed)
+    })
+
+    it('is left alone by a reset, and by a device whose game is thrown away', async () => {
+      const a = api()
+      await save(a, sam, profile(EARLY))
+      expect((await a.request('DELETE', '/api/progress', undefined, await as(sam))).data).toEqual({ progress: null, epoch: 1 })
+      expect(await get(a, sam)).toEqual({ progress: null, epoch: 1, profile: profile(EARLY) })
+      // A device that is behind loses its game, but its newer profile edit still counts.
+      const res = await save(a, sam, profile(LATE, { avatar: 'sun' }), 0)
+      expect(res.data).toEqual({ progress: null, epoch: 1, replaced: true, profile: profile(LATE, { avatar: 'sun' }) })
+    })
+
+    it('keeps accounts apart', async () => {
+      const a = api()
+      await save(a, sam, profile(EARLY))
+      expect(await get(a, alex)).toEqual({ progress: null, epoch: 0 })
+      await save(a, alex, profile(LATE, { avatar: 'sun' }))
+      expect((await get(a, sam)).profile).toEqual(profile(EARLY))
+      expect((await stored()).results).toHaveLength(2)
+    })
+
+    it("refuses a save whose profile doesn't check out, and stores none of it", async () => {
+      const a = api()
+      for (const bad of ['profile', 7, [], {}, picks, profile('soon'), profile(EARLY, { avatar: 'dragon' }), profile(EARLY, { answers: [{ prompt: 'dealbreaker', answer: 'my own words' }] }), { deleted: 'yes', updatedAt: EARLY }]) {
+        const res = await save(a, sam, bad)
+        expect([res.status, res.data]).toEqual([400, { error: 'bad-request' }])
+      }
+      expect((await stored()).results).toEqual([])
+      expect((await rows()).results).toEqual([])
+    })
+  })
+
   it('refuses bodies that are not a save', async () => {
     const a = api()
     const headers = await as(sam)

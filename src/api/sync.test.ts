@@ -9,7 +9,7 @@ const local = state({ matches: [{ id: 'a', at: '2026-12-10T10:00:00.000Z' }] })
 const theirs = state({ matches: [{ id: 'b', at: '2026-12-11T10:00:00.000Z' }] })
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-type Call = { method: string; body: { progress?: GameState; epoch?: number | null } | null; init: RequestInit }
+type Call = { method: string; body: { progress?: GameState; epoch?: number | null; profile?: unknown } | null; init: RequestInit }
 
 function setup(respond: (call: Call) => Response | Promise<Response>, stored: Record<string, string> = {}, token: string | null = 'the-token') {
   const kv = memoryStorage(stored)
@@ -145,3 +145,47 @@ describe('resetting progress on a signed-in device', () => {
     expect(meta()).toEqual({ uid: 'u1', epoch: 1 })
   })
 })
+
+describe('the dating profile travels with the save', () => {
+  const mine = { version: 1 as const, avatar: 'trolley' as const, answers: [{ prompt: 'ideal-neighborhood', answer: 'trolley-line' }, { prompt: 'dealbreaker', answer: 'blank-walls' }, { prompt: 'love-language', answer: 'bike-lanes' }], lookingFor: { types: [], heights: [], stages: [], extras: [] }, updatedAt: '2026-12-10T08:00:00.000Z' }
+  const newer = { ...mine, avatar: 'sun' as const, updatedAt: '2026-12-12T08:00:00.000Z' }
+
+  it("sends this device's record and hands back the account's", async () => {
+    const { sync, calls } = setup(() => reply({ progress: theirs, epoch: 0, replaced: false, profile: newer }))
+    expect(await sync.sync('u1', local, { profile: mine })).toEqual({ status: 'merge', progress: theirs, profile: newer })
+    expect(calls[0].body).toEqual({ progress: local, epoch: null, profile: mine })
+  })
+
+  it('says nothing about a profile when the device never had one', async () => {
+    const { sync, calls } = setup(() => reply({ progress: theirs, epoch: 0, replaced: false }))
+    expect(await sync.sync('u1', local, { profile: null })).toEqual({ status: 'merge', progress: theirs })
+    expect(calls[0].body).toEqual({ progress: local, epoch: null })
+  })
+
+  it('passes on a deletion, and a profile that comes with a replaced game', async () => {
+    const gone = { deleted: true, updatedAt: '2026-12-12T08:00:00.000Z' }
+    const deleted = setup(() => reply({ progress: theirs, epoch: 0, replaced: false, profile: gone }))
+    expect(await deleted.sync.sync('u1', local, { profile: mine })).toEqual({ status: 'merge', progress: theirs, profile: gone })
+    const replaced = setup(() => reply({ progress: null, epoch: 1, replaced: true, profile: newer }), { [SYNC_KEY]: JSON.stringify({ uid: 'u1', epoch: 0 }) })
+    expect(await replaced.sync.sync('u1', local, { profile: mine })).toEqual({ status: 'replace', progress: null, profile: newer })
+  })
+
+  it("brings the profile along when the device switches to another account, without sending this one's", async () => {
+    const { sync, calls } = setup(() => reply({ progress: theirs, epoch: 0, profile: newer }), { [SYNC_KEY]: JSON.stringify({ uid: 'someone-else', epoch: 0 }) })
+    expect(await sync.sync('u1', local, { profile: mine })).toEqual({ status: 'replace', progress: theirs, profile: newer })
+    expect(calls.map((c) => [c.method, c.body])).toEqual([['GET', null]])
+  })
+
+  it("ignores a record that doesn't check out, and still syncs the game", async () => {
+    for (const bad of [{ ...newer, avatar: 'dragon' }, { ...newer, updatedAt: 'soon' }, 'profile', 7]) {
+      const { sync } = setup(() => reply({ progress: theirs, epoch: 0, replaced: false, profile: bad }))
+      expect(await sync.sync('u1', local, { profile: mine })).toEqual({ status: 'merge', progress: theirs })
+    }
+  })
+
+  it('drops a name, should a server ever send one', async () => {
+    const { sync } = setup(() => reply({ progress: theirs, epoch: 0, replaced: false, profile: { ...newer, name: 'Somebody' } }))
+    expect(await sync.sync('u1', local, { profile: mine })).toEqual({ status: 'merge', progress: theirs, profile: newer })
+  })
+})
+

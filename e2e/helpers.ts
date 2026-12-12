@@ -126,14 +126,17 @@ export const ID_TOKEN = [
 export interface FakeAccount {
   progress: { matches: { id: string; at: string }[] } | null
   epoch: number
+  /** The dating profile's record: what the API keeps of it, or a note that it was deleted. */
+  profile: { updatedAt: string; [field: string]: unknown } | null
   requests: { method: string; authorization: string | undefined }[]
 }
 
-export const newAccount = (): FakeAccount => ({ progress: null, epoch: 0, requests: [] })
+export const newAccount = (): FakeAccount => ({ progress: null, epoch: 0, profile: null, requests: [] })
 
 /**
- * Stands in for /api/progress. It follows the real API's rules for resets (worker/progress.ts)
- * but merges only the list of matches; the real merge has its own tests.
+ * Stands in for /api/progress. It follows the real API's rules for resets and for the dating
+ * profile (worker/progress.ts: the newer edit wins, and a reset leaves it alone) but merges
+ * only the list of matches; the real merge has its own tests.
  */
 async function mockProgress(page: Page, account: FakeAccount) {
   await page.route('**/api/progress', (route) => {
@@ -145,12 +148,14 @@ async function mockProgress(page: Page, account: FakeAccount) {
       account.epoch++
       return route.fulfill({ json: { progress: null, epoch: account.epoch } })
     }
-    if (request.method() === 'GET') return route.fulfill({ json: { progress: account.progress, epoch: account.epoch } })
-    const sent = request.postDataJSON() as { progress: NonNullable<FakeAccount['progress']>; epoch: number | null }
-    if (sent.epoch !== null && sent.epoch < account.epoch) return route.fulfill({ json: { progress: account.progress, epoch: account.epoch, replaced: true } })
+    const profile = () => (account.profile ? { profile: account.profile } : {})
+    if (request.method() === 'GET') return route.fulfill({ json: { progress: account.progress, epoch: account.epoch, ...profile() } })
+    const sent = request.postDataJSON() as { progress: NonNullable<FakeAccount['progress']>; epoch: number | null; profile?: FakeAccount['profile'] }
+    if (sent.profile && (!account.profile || sent.profile.updatedAt > account.profile.updatedAt)) account.profile = sent.profile
+    if (sent.epoch !== null && sent.epoch < account.epoch) return route.fulfill({ json: { progress: account.progress, epoch: account.epoch, replaced: true, ...profile() } })
     const matches = [...(account.progress?.matches ?? []), ...sent.progress.matches].filter((m, i, all) => all.findIndex((o) => o.id === m.id) === i)
     account.progress = { ...sent.progress, matches }
-    return route.fulfill({ json: { progress: account.progress, epoch: account.epoch, replaced: false } })
+    return route.fulfill({ json: { progress: account.progress, epoch: account.epoch, replaced: false, ...profile() } })
   })
 }
 

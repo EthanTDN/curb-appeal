@@ -7,9 +7,10 @@
 import { schemaKeeper, type D1 } from './db'
 import { playerHash } from './hash'
 import { TTL_SECONDS, leaderboardJson, parseQuery } from './leaderboard'
-import { MAX_PROGRESS_BYTES, loadProgress, parseEpoch, parseProgress, resetProgress, saveProgress } from './progress'
+import { MAX_PROGRESS_BYTES, loadProfileRecord, loadProgress, parseEpoch, parseProgress, resetProgress, saveProfileRecord, saveProgress } from './progress'
 import { MAX_BODY_BYTES, cleaner, parseSwipes, storeSwipes } from './swipes'
 import { isTeamMember, teamStats } from './team'
+import { parseProfileRecord, type ProfileRecord } from '../src/game/profile'
 import { sanDiegoDay } from './time'
 import { googleKeys, tokenReader, type GetKeys } from './verifyIdToken'
 
@@ -114,6 +115,8 @@ export function createApi(options: ApiOptions): Api {
 
   const signInRequired = () => json({ error: 'sign-in-required' }, 401, { 'Cache-Control': 'private, no-store' })
   const personal = (body: unknown) => json(body, 200, { 'Cache-Control': 'private, no-store' })
+  /** A reply only mentions the dating profile when the account has a record of one. */
+  const withProfile = (record: ProfileRecord | null) => (record ? { profile: record } : {})
 
   async function postSwipes(call: Call): Promise<Response> {
     const { request, db, secret, ctx } = call
@@ -156,7 +159,7 @@ export function createApi(options: ApiOptions): Api {
   async function getProgress(call: Call): Promise<Response> {
     const player = await accountHash(call)
     if (!player) return signInRequired()
-    return personal(await loadProgress(call.db, player))
+    return personal({ ...(await loadProgress(call.db, player)), ...withProfile(await loadProfileRecord(call.db, player)) })
   }
 
   async function putProgress(call: Call): Promise<Response> {
@@ -165,11 +168,15 @@ export function createApi(options: ApiOptions): Api {
     const body = await readJson(call.request, MAX_PROGRESS_BYTES)
     if (!body.ok) return json({ error: body.status === 413 ? 'too-large' : 'bad-request' }, body.status)
     const time = now()
-    const sent = (body.value ?? {}) as { progress?: unknown; epoch?: unknown }
+    const sent = (body.value ?? {}) as { progress?: unknown; epoch?: unknown; profile?: unknown }
     const progress = parseProgress(sent.progress, sanDiegoDay(time), (id) => knownIds.has(id))
     const epoch = parseEpoch(sent.epoch)
-    if (!progress || !epoch.ok) return json({ error: 'bad-request' }, 400)
-    return personal(await saveProgress(call.db, player, progress, epoch.epoch, Math.floor(time.getTime() / 1000)))
+    // The dating profile is optional: a device that never had one sends nothing.
+    const hasProfile = sent.profile !== undefined && sent.profile !== null
+    const profile = hasProfile ? parseProfileRecord(sent.profile, time) : null
+    if (!progress || !epoch.ok || (hasProfile && !profile)) return json({ error: 'bad-request' }, 400)
+    const saved = await saveProgress(call.db, player, progress, epoch.epoch, Math.floor(time.getTime() / 1000))
+    return personal({ ...saved, ...withProfile(await saveProfileRecord(call.db, player, profile)) })
   }
 
   async function deleteProgress(call: Call): Promise<Response> {

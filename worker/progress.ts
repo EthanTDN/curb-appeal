@@ -6,6 +6,7 @@
 // and counts. No name, email or account id.
 import { DAILY_APPROVALS, DAILY_SEEN, type GameState, type Match, type Streak } from '../src/game/game'
 import { mergeProgress } from '../src/game/merge'
+import { newerRecord, parseProfileRecord, type ProfileRecord } from '../src/game/profile'
 import type { D1 } from './db'
 import { addDays, isDay } from './time'
 
@@ -160,3 +161,39 @@ export async function resetProgress(db: D1, player: string, nowSeconds: number):
     .first<{ epoch: number }>()
   return row?.epoch ?? 1
 }
+
+// ---------- The dating profile ----------
+//
+// Saved alongside the game but apart from it: its own table, no epoch. The record is checked
+// and rebuilt by the same code the app uses (parseProfileRecord in src/game/profile.ts), which
+// keeps only what a player picks from lists. The name they type never reaches the server.
+
+export async function loadProfileRecord(db: D1, player: string): Promise<ProfileRecord | null> {
+  const row = await db.prepare('SELECT record FROM profiles WHERE player_hash = ?1').bind(player).first<{ record: string }>()
+  if (!row) return null
+  try {
+    return parseProfileRecord(JSON.parse(row.record))
+  } catch {
+    return null // unreadable: treated as empty; the next save replaces it
+  }
+}
+
+/**
+ * Keeps whichever is newer, the account's record or the device's, and returns it. `incoming`
+ * is null when the device has nothing to say (it never had a profile).
+ */
+export async function saveProfileRecord(db: D1, player: string, incoming: ProfileRecord | null): Promise<ProfileRecord | null> {
+  const before = await loadProfileRecord(db, player)
+  if (!incoming || newerRecord(before, incoming) !== incoming) return before
+  // The condition repeats the rule in the database, so two devices saving at once can't
+  // leave the older edit in place. ISO times in UTC sort as text.
+  await db
+    .prepare(
+      `INSERT INTO profiles (player_hash, record, updated_at) VALUES (?1, ?2, ?3)
+       ON CONFLICT (player_hash) DO UPDATE SET record = ?2, updated_at = ?3 WHERE ?3 > profiles.updated_at`,
+    )
+    .bind(player, JSON.stringify(incoming), incoming.updatedAt)
+    .run()
+  return loadProfileRecord(db, player)
+}
+

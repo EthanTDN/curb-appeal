@@ -65,6 +65,14 @@ export const SCHEMA: readonly string[] = [
      epoch       INTEGER NOT NULL DEFAULT 0,
      updated     INTEGER NOT NULL
    )`,
+  // A signed-in player's dating profile (worker/progress.ts): what they picked from lists, or
+  // a note that they deleted it. Never a name. Its own table, so resetting progress leaves it
+  // alone. `updated_at` is an ISO time; the newer edit wins.
+  `CREATE TABLE IF NOT EXISTS profiles (
+     player_hash TEXT PRIMARY KEY,
+     record      TEXT NOT NULL,
+     updated_at  TEXT NOT NULL
+   ) WITHOUT ROWID`,
 ]
 
 /** Creates missing tables once per database object (so once per running Worker). */

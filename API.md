@@ -140,6 +140,8 @@ All three need a valid sign-in token; otherwise `401`.
 - `PUT` with `{ "progress": <game state>, "epoch": <number or null> }` merges the device's game
   into the account's and returns `{ "progress": ..., "epoch": ..., "replaced": false }`.
 - `DELETE` empties the account's saved game and returns `{ "progress": null, "epoch": <new> }`.
+- `PUT` may also carry `"profile"`, the device's dating profile record, and `GET` and `PUT`
+  replies carry the account's `"profile"` when it has one. See "The dating profile" below.
 
 **Merging** uses `mergeProgress` in `src/game/merge.ts`, the same code the app runs: matches are
 the union (earliest match date kept); today's swipes are the union, capped at the daily limits,
@@ -166,7 +168,23 @@ what's shown (a `GET`, not a `PUT`), so two people's portfolios never mix.
 last swipe, at once when the app is hidden, when coming back after 5 minutes away, and a minute
 after a failed try.
 
-Not synced: the player's dating profile, which stays on the device.
+**The dating profile** (`src/game/profile.ts`) is saved with the game but stands apart from it:
+its own table, no epoch, and a reset leaves it alone.
+
+- The record is the profile's avatar, three prompt answers and "looking for" choices, all picked
+  from lists, plus the time of the last edit. **The name is never sent.** It is the one thing a
+  player types, so it stays on the device, and a profile arriving on a new device shows as
+  "Anonymous admirer" until a name is typed there.
+- **The newer edit wins.** The server keeps whichever record has the later time, the account's
+  or the device's, and replies with it; the device does the same with the reply. A time later
+  than the server's clock is pulled back to it, so a phone with a wrong clock can't win every
+  disagreement from then on.
+- **A deletion is an edit.** Deleting a profile leaves `{ "deleted": true, "updatedAt": ... }`,
+  which removes the profile from the player's other devices unless one of them has edited it
+  since.
+- The server checks the record with the same code the app uses (`parseProfileRecord`) and
+  rebuilds it from the known fields, so nothing else can be stored. A record that doesn't check
+  out refuses the whole save with `400`.
 
 ## Sign-in tokens
 
@@ -193,6 +211,8 @@ swipes (player_hash, day, building_id, direction, matched,  PRIMARY KEY (player_
 daily_totals (day, building_id, approvals, denials, matches,  PRIMARY KEY (day, building_id))
 -- A signed-in player's saved game. state is NULL after a reset; the row stays to carry the epoch.
 progress (player_hash PRIMARY KEY, state, epoch, updated)
+-- A signed-in player's dating profile: list picks only, or a note that it was deleted.
+profiles (player_hash PRIMARY KEY, record, updated_at)
 -- Housekeeping: the date of the last cleanup, and computed leaderboards.
 meta (key, value)      cache (key, body, expires)
 ```
@@ -204,6 +224,8 @@ meta (key, value)      cache (key, body, expires)
   repeats.
 - `progress.state` is the game state the app already keeps on the device: building ids, dates,
   counts. No name, email or account id.
+- `profiles.record` holds ids of an avatar, prompt answers and preferences from the game's own
+  lists, and a time. The profile's name is not in it.
 - **Not stored anywhere:** device ids, account ids, emails, IP addresses, user agents, cookies,
   locations, or anything typed by players. The full local run in "How it was checked" ends by
   searching the database files for the test account's id and email and for the device ids; none
