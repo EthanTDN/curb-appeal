@@ -1,0 +1,41 @@
+# Goal: "Curb Appeal" (working title for "Building Tinder")
+
+## The idea
+A dating-app parody for San Diego buildings. You swipe right or left on real local projects.
+Each building has a dating profile: photos, its stats (height, floors, homes, neighborhood,
+architect, year, status), and a funny first-person bio with dating-app prompts
+("My love language: ground-floor retail", "Looking for: someone who appreciates a good setback").
+
+Swipe right and there's a chance it's a match. Matches go into your collection, your
+"little black book" of buildings, with rarity tiers, so landmarks and wild proposals are hard to get.
+You get a limited number of swipes per day, so people come back daily.
+
+## Who it's for
+The BuildSD community: Discord members first, then BuildSD readers. Mobile-first. It should
+feel like an app (full screen, swipe gestures, installable to the home screen) but it's a website,
+so a link in Discord is all anyone needs.
+
+## What "done" looks like
+- Swiping on 50+ buildings BuildSD has covered, each linking back to its BuildSD article.
+- Daily swipe limit, matches, and a collection page with rarity.
+- Public leaderboards: most-liked buildings, neighborhoods and building types, tallied
+  anonymously across all players. Fun to share, and it shows BuildSD what readers want to hear about.
+- Share cards: "I matched with [building]!" images for Discord and socials.
+
+## Later / stretch
+- Chat with your matches: silly in-character messages. Start with lines pre-written at build
+  time. A live AI chatbot needs a paid API key with cost limits (the personal subscriptions
+  can't power a public app), so it comes last.
+- More buildings from public data (e.g. city permit data), plus readers suggesting buildings.
+- Sign in with Discord to sync collections across devices.
+
+## Not in scope (for now)
+- Accounts and passwords, payments, native app store apps.
+- Collecting personal data. Analytics are anonymous swipe counts only.
+
+## Taste and constraints
+- Playful, affectionate humor about buildings, never mean about real people or businesses.
+- Photos: only ones BuildSD has the rights to use (or freely licensed ones), each with a credit line.
+- Vite + React + TypeScript, installable PWA. Building data lives in a JSON file in the repo at
+  first. Hosting on Cloudflare Pages (free); swipe tallies on Cloudflare Workers + D1 when needed.
+- Fast on a mid-range phone; works one-handed.
