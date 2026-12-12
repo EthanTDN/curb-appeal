@@ -76,7 +76,7 @@
   Done when: src/data/building-ids.json lists every id that has ever shipped as active or retired, `npm run check-data` fails on an unregistered, renamed, deleted or reused id (`-- --register` adds new ones), the rules are a tested pure function, the app ignores saved matches with retired buildings, and IMPORTING.md explains adding and removing buildings.
 - [x] T038: Real-browser checks in the repo
   Done when: `npm run e2e` runs Playwright against the production build and checks that no screen scrolls sideways at phone widths (including every width from 320 to 430px for the top bar), an axe accessibility run with colour contrast on every main screen, a play-through that survives a reload, and that the game loads offline after the first visit.
-- [ ] T039: Run the checks on every pull request
+- [x] T039: Run the checks on every pull request
   Done when: a GitHub Actions workflow runs check-data, the unit tests, the build and the browser checks on every pull request and on main, and AGENTS.md says the pull request must be green.
 - [ ] T040: Clear out old cached files after an update
   Done when: after the service worker caches a new version of the page, it deletes cached files under assets/ that the new page no longer refers to (each deploy currently leaves the old script and building list in the phone's cache), a browser check covers it, and offline still works.

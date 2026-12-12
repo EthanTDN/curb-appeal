@@ -177,3 +177,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Top bar: 'left' and 'streak' now drop out on their own when space is tight (they wrap onto a second row that isn't shown) instead of at fixed breakpoints, and the name scales smoothly below 390px. Screen readers still get the full text.
 - Vitest now only picks up tests under src/ and worker/, so it leaves e2e/ alone.
 - AGENTS.md: run npm run e2e before committing; every new screen gets an entry in e2e/screens.ts.
+
+## 2026-12-12: T039 Run every check on each pull request
+- .github/workflows/checks.yml runs on every pull request and on pushes to main: npm ci, the data check, the unit tests, the build, then the browser checks. The Playwright browser is cached by version. If the browser checks fail, their screenshots are kept for 7 days as a download on the run's page.
+- The workflow only reads the repository (permissions: contents: read) and uses no secrets.
+- Not verified yet: a workflow can only run once it is on GitHub, so its first real run is on this branch's pull request.
+- For the repo owner: in the repository's Settings, protect main and require the 'checks' check, so a pull request with a red check can't be merged.
+- AGENTS.md says GitHub runs the checks and a red pull request doesn't get merged.

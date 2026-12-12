@@ -15,6 +15,9 @@ These apply to Claude, Codex and Gemini alike. Read GOAL.md first.
 - `npm run build`
 - `npm run e2e` (real-browser checks of layout, accessibility and offline; run `npx playwright install chromium` once per machine)
 
+GitHub runs all of these on every pull request (.github/workflows/checks.yml). A pull request
+with a red check doesn't get merged.
+
 ## Code style
 - Keep game rules and logic separate from UI, so the rules can be unit tested.
 - Every new rule or feature gets a test.
