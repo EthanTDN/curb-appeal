@@ -17,6 +17,23 @@ test.describe('no screen scrolls sideways', () => {
   }
 })
 
+// The browser's text size turned up (its "font size" setting; on Android, Chrome's text scaling):
+// 125% on the narrowest phone and the widest, 150% on common ones, and 200%.
+const TEXT_SIZES: Array<[px: number, width: number]> = [[20, 320], [20, 430], [24, 360], [24, 430], [32, 390]]
+
+test.describe('no screen is cut off with the text size turned up', () => {
+  for (const screen of SCREENS) {
+    test(screen.name, async ({ page }) => {
+      await screen.go(page)
+      for (const [px, width] of TEXT_SIZES) {
+        await page.addStyleTag({ content: `html { font-size: ${px}px !important; }` })
+        await page.setViewportSize({ width, height: 760 })
+        await expectFitsWidth(page, `${screen.name}, text at ${Math.round((px / 16) * 100)}%`)
+      }
+    })
+  }
+})
+
 test('the top bar and the tab bar fit at every width from 320 to 430px with their longest contents', async ({ page }) => {
   // A three-digit streak that still needs today's swipe, and a two-digit portfolio count.
   await open(page, { progress: progress({ matches: matchesWith(BUILDING_IDS.slice(0, 10)), streak: { count: 365, lastDay: YESTERDAY } }) })

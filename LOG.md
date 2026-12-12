@@ -602,3 +602,11 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Deck keeps the last 8 pointer positions; a pointercancel (the phone took the drag over) never counts as a flick.
 - Tests: 9 unit tests for the two functions; a browser check drags 70px slowly (springs back), flicks 70px left (denied) and right (approved); 5 repeats passed.
 - Not tried on a real phone: the speed and distance numbers may want tuning by feel.
+
+## 2026-12-12: T086 The game holds up with the text size turned up
+- Tried every screen with the browser's text size at 125%, 150% and 200% (root font 20, 24 and 32px) on 320 to 430px phones. Found cut off or too wide: the top bar, the Deny / Full profile / Approve row, the match's APPROVED stamp, the intro's stamps, odds and big number, tab labels and the portfolio count, portfolio tiles and rarity counts, page and sheet titles, the account row on the You page, a long answer chip, and the team summary and table.
+- Fix: text in bars, buttons, stamps and counters is now min(its usual rem size, a share of the screen's width), where the share is what that size takes on a 320px phone at the usual text size. So nothing changes at the usual size on phones 320px and wider, and it grows with the setting only while it fits. Everything meant for reading still grows all the way. Tiles and titles may wrap; the account row's button drops below its words when it has to.
+- Form fields were fixed at 16px; now max(16px, 1rem), so they grow too and iOS still doesn't zoom in on them.
+- New browser check in e2e/layout.spec.ts runs every screen at 125% (320 and 430px), 150% (360 and 430px) and 200% (390px). npm run shots takes SHOTS_TEXT=<px>.
+- Looked at 24 of the 47 screens at 150% on a 390px phone: nothing overlapping or clipped.
+- Not covered: iOS Safari's page zoom (it shrinks the page's width instead, below the 320px these checks start at), and whether Android Chrome's text scaling behaves like a larger root font on a real phone.

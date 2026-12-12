@@ -170,6 +170,8 @@
   Done when: a browser check plays the game with animations on (every other check turns them off) through the intro, a match, a profile, a denied card, a change of page and the end of the day, watching every frame for a scrolling area or page wider than itself; what it finds is fixed (the match sheet and the intro both widened for a moment); AGENTS.md says new animations get a step in that check.
 - [x] T085: A quick flick swipes the card
   Done when: letting go of a card decides it when it is past the distance it needs today, or when it was flicked quickly that way from closer in (at least 36px, moving 0.5px per ms or faster, more sideways than down); flicking a card back toward the middle from past that distance cancels; a drag the phone takes over is never a flick; the rule and the speed measurement are tested pure functions in src/components/swipeFeel.ts, and a browser check flicks a card each way and lets a slow short drag spring back.
+- [x] T086: The game holds up with the text size turned up
+  Done when: with the browser's text size at 125%, 150% and 200%, no screen in e2e/screens.ts has anything cut off or wider than a phone (320 to 430px); the bars, buttons and stamps grow with the setting only as far as they still fit, and everything meant for reading (bios, prompts, explanations) grows all the way; a browser check runs every screen at those sizes; `npm run shots` can take its pictures at a text size (SHOTS_TEXT), and the screens have been looked at at 150%.
 
 ## Waiting on the owner (not for agents to start)
 
