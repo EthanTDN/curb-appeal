@@ -142,3 +142,25 @@
   Done when: an error thrown while any screen is being drawn shows "Something broke" with a "Reload the game" button and the line that progress is saved, instead of an empty page; a unit test covers it and the screen is in e2e/screens.ts.
 - [x] T071: A phone held sideways, and tablets
   Done when: the main screens have been looked at on a phone on its side (844×390, 667×375) and on a tablet both ways (768×1024, 1024×768); a phone on its side, where the card is cut off and the buttons fall off the screen, is asked to turn upright and finds the game as it was when it does; tablets and short computer windows keep the game; browser checks cover both.
+- [ ] T072: Say so when a match is the building of the day
+  Done when: matching with today's building of the day shows "Building of the day" on the match screen and on the "It's a match" share image, and the share text starts "I matched with today's building of the day"; a match with any other building is unchanged; the rule is in src/game or src/share with tests, and a match screen in e2e/screens.ts shows it.
+- [ ] T073: Streak milestones
+  Done when: on the day a streak reaches 7, 30, 100 or 365 days, the end-of-day streak line says so (for example "7 days in a row. A full week.") and the 'success' sound plays once when that screen first shows; on every other day the line reads as it does now; which days are milestones and the line for each is a tested function in src/game; nothing new is saved.
+- [ ] T074: Mark today's matches in the portfolio
+  Done when: the tile of a building matched today wears a "New" tag (top left, opposite the rarity tag) until the day rolls over, and the order stays rarest first; the rule is a tested function with a fixed clock, and a portfolio screen in e2e/screens.ts shows one.
+- [ ] T075: Find a neighborhood among many
+  Done when: with more than 8 neighborhoods in the portfolio's filter, the row shows "All", the 7 with the most matches, and a "More" chip that opens the full list (alphabetical, with counts) in a sheet built on src/components/Dialog.tsx; picking one there filters the grid and the stats exactly as a chip does and the row then shows it as chosen; with 8 or fewer the row is as it is now; tests with 30 neighborhoods, and the sheet is in e2e/screens.ts.
+- [ ] T076: Show the player's own matches on the leaderboards
+  Done when: on the Leaderboards page a building in the player's portfolio wears a small "In your portfolio" mark (words for screen readers, not colour alone); it is worked out on the device from saved progress and nothing more is sent to the API; tests cover a matched and an unmatched row, and the leaderboards screen in e2e/screens.ts shows one.
+- [ ] T077: Open the full profile from the keyboard
+  Done when: on a computer the Up arrow opens the top card's full profile (Escape already closes it), the "Full profile" button shows an ↑ keycap wherever Deny and Approve show theirs, and the key does nothing while a dialog is open or a card is flying away; unit tests, and one more step in the 'on a computer' browser check.
+
+## Waiting on the owner (not for agents to start)
+
+These need a decision or an account first. They have no checkbox so the runner skips them.
+
+- Hosting at curb-appeal.buildsd.org with the API (DEPLOY.md), and BuildSD's Firebase settings (ACCOUNTS.md).
+- The real buildings: fill in `buildings-template.csv` from BuildSD's articles, then `npm run import-buildings` (IMPORTING.md).
+- Where photos are hosted. Until then: share images that use a building's photo with its credit (the host must let the
+  game read the pictures, which is a setting on the host).
+- A Spanish version of the game's text.
