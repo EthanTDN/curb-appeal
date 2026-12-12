@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './fonts.css'
 import './styles.css'
-import App from './App'
+import App, { preloadIntro } from './App'
 import type { LoadLeaderboard } from './api/leaderboard'
 import { createSender, sendOnLifecycle } from './api/sender'
 import { apiEnabled } from './api/settings'
@@ -13,12 +13,13 @@ import { browserBackStack } from './back/backStack'
 import { BuildingsLoader } from './components/BuildingsLoader'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { loadBuildings } from './data/buildings'
-import { browserStorage } from './game/storage'
+import { browserStorage, shouldShowIntro } from './game/storage'
 import { browserInstaller } from './install/install'
 import { registerServiceWorker } from './registerServiceWorker'
 import { createSoundPlayer } from './sound/player'
 
 const storage = browserStorage()
+if (shouldShowIntro(storage)) void preloadIntro()
 const settings = firebaseSettings()
 const auth = settings ? firebaseAuthService(settings) : null
 // The sign-in token for API calls. Firebase is only loaded for it on a device that is signed in.

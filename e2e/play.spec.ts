@@ -175,7 +175,7 @@ test('the pages behind the tabs are fetched once the deck is up, so a tab opens 
   expect(await page.evaluate(() => (window as unknown as { loadingSeen: string[] }).loadingSeen)).toEqual([])
 })
 
-test('what opens over the deck is fetched as soon as the deck is up, before any tap', async ({ page }) => {
+test('what opens over the deck is fetched just after the deck is up, before any tap', async ({ page }) => {
   const fetched = new Set<string>()
   page.on('response', (r) => {
     const name = r.url().match(/assets\/(MatchScreen|ProfileSheet|Intro|EmptyStates|AccountSheet)-[\w-]+\.js$/)?.[1]

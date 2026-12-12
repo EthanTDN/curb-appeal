@@ -697,3 +697,15 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Intro step 3 repeated "10 approvals a day" as its heading under the big drawn "10 approvals a
   day". The heading is now "Denying is free"; the text starts "You get 10 approvals a day", so
   screen readers (the drawing is hidden from them) still hear the count.
+
+## 2026-12-12: T097 A new player's first screen isn't held up by code it doesn't need yet
+- Lighthouse (phone settings, a first visit, which opens on the intro) after T094: performance 96,
+  largest paint 2.6-2.8 s (2.3 s before T094). The largest thing on screen is the intro's text,
+  and the delay was in drawing it: the sheets' code was fetched and run the moment the deck
+  appeared, while the first screen was still drawing.
+- Tried and dropped: a modulepreload hint in index.html for the intro (first paint got slower,
+  1.4 -> 1.7 s), and putting the intro back in the main script (no gain on its own).
+- Now: the sheets' code is fetched 400 ms after the deck appears (OVERLAYS_AFTER_MS), and on a
+  first visit main.tsx starts fetching the intro's code at page start, alongside the building list.
+- Lighthouse after, two runs: performance 97, first paint 1.4 s, largest paint 2.4-2.5 s, blocking
+  time 20-50 ms. Main script 89.8 kB gzipped.

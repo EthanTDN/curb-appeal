@@ -192,6 +192,8 @@
   Done when: on the day a streak reaches 7, 30, 100 or 365 days, the end-of-day screen offers "Share" beside the milestone line; it makes an image in the style of the match image (the day count, the milestone's words, the game's name and address, nothing else about the player) and shares it the way the match image is shared; the image is drawn by a tested function like the other share images, and the milestone screen in e2e/screens.ts shows the button.
 - [x] T096: Two rough edges from a second look at every screen
   Done when: the You page has no empty band between the profile's buttons and "Delete profile" (the share status takes no room until it has something to say, and is still announced), and the intro's third step has its own heading ("Denying is free") instead of repeating the "10 approvals a day" drawn above it, with the count still in its text for screen readers.
+- [x] T097: A new player's first screen isn't held up by code it doesn't need yet
+  Done when: Lighthouse (phone settings, a first visit) puts the largest paint back near where it was before T094 (2.3 s then; 2.6–2.8 s after T094 fetched the sheets' code the moment the deck appeared), by fetching that code a moment later and the intro's code at page start for a first visit; the main script stays at 90 kB gzipped or less, and a first match still never waits.
 
 ## Waiting on the owner (not for agents to start)
 

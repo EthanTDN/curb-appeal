@@ -36,13 +36,16 @@ const Portfolio = lazyPage(() => import('./components/Portfolio').then((m) => m.
 // Only BuildSD's team ever opens this page, so it waits until it's asked for.
 const TeamStats = lazyPage(() => import('./components/TeamStats').then((m) => m.TeamStats))
 // What a first swipe doesn't need: the end-of-day screens, and the sheets and moments that open
-// over the deck. They are fetched as soon as the deck is up, well before a first match.
+// over the deck. They are fetched just after the deck is up, well before a first match.
 const DayOver = lazyPage(() => import('./components/EmptyStates').then((m) => m.DayOver))
 const AllCaughtUp = lazyPage(() => import('./components/EmptyStates').then((m) => m.AllCaughtUp))
 const MatchScreen = lazyOverlay(() => import('./components/MatchScreen').then((m) => m.MatchScreen))
 const ProfileSheet = lazyOverlay(() => import('./components/ProfileSheet').then((m) => m.ProfileSheet))
 const AccountSheet = lazyOverlay(() => import('./components/AccountSheet').then((m) => m.AccountSheet))
 const Intro = lazyOverlay(() => import('./components/Intro').then((m) => m.Intro))
+
+/** A first visit opens on the intro, so main.tsx fetches its code at page start, alongside the building list. */
+export const preloadIntro = () => Intro.preload()
 
 /** Fetches what opens over the deck or in its place. */
 const preloadOverlays = () => Promise.all([DayOver.preload(), AllCaughtUp.preload(), MatchScreen.preload(), ProfileSheet.preload(), AccountSheet.preload(), Intro.preload()])
@@ -52,6 +55,11 @@ export const preloadPages = (leaderboards = true) =>
   Promise.all([Portfolio.preload(), YouPage.preload(), leaderboards ? Leaderboards.preload() : undefined, preloadOverlays()])
 /** How long after the deck appears the other pages are fetched. */
 const PRELOAD_AFTER_MS = 800
+/**
+ * How long after the deck appears what opens over it is fetched: soon enough to be in hand for a
+ * first match, late enough not to hold up the first screen while it draws.
+ */
+const OVERLAYS_AFTER_MS = 400
 
 interface Props {
   buildings: Building[]
@@ -155,10 +163,13 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   // For the leaderboards' "In your portfolio" marks. It stays on the device.
   const mine = useMemo(() => new Set(state.matches.map((m) => m.id)), [state.matches])
   useEffect(() => {
-    // What can open over the deck is fetched straight away; the other tabs a moment later.
-    void preloadOverlays()
+    // What can open over the deck is fetched first; the other tabs a moment later.
+    const soon = window.setTimeout(() => void preloadOverlays(), OVERLAYS_AFTER_MS)
     const timer = window.setTimeout(() => void preloadPages(hasLeaderboards), PRELOAD_AFTER_MS)
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.clearTimeout(soon)
+      window.clearTimeout(timer)
+    }
   }, [hasLeaderboards])
 
   const left = approvalsLeft(state, now())
