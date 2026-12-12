@@ -18,3 +18,6 @@ Agents append an entry after each session: date, task, what was done, notes for 
 
 ## 2026-12-12: T011 data check script
 - `npm run check-data` validates buildings.json with the same validator the tests use, prints a summary (rarity, land use, status, real buildings missing photos) and exits 1 on problems. Runs with Node's built-in TypeScript stripping, so no new dependency. Added to AGENTS.md checks.
+
+## 2026-12-12: T012 IMPORTING.md
+- Step-by-step guide for adding a real BuildSD building: which article facts map to which field, rarity, writing the profile, photos (public/photos/, credited), and checks. Includes a made-up example entry, clearly labeled, that passes the validator.

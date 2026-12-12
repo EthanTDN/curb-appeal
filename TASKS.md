@@ -22,7 +22,7 @@
   Done when: the guide covers voice, humor rules (affectionate, nothing mean about real people or businesses), length limits, 10 example prompts, and how to credit photos.
 - [x] T011: Script to check and preview building data: `npm run check-data`
   Done when: the script validates src/data/buildings.json, prints each problem with the building id, exits non-zero on errors, and AGENTS.md "Checks" includes it.
-- [ ] T012: Write IMPORTING.md: how a human adds a real BuildSD building
+- [x] T012: Write IMPORTING.md: how a human adds a real BuildSD building
   Done when: it walks through finding the facts in a BuildSD article, filling every field, adding a credited photo, and running the checks, with a filled-in example that is clearly marked as an example.
 - [ ] T013: Swipe-feel polish: haptic tap on decision, card springs back smoothly, next card scales up as the top one leaves
   Done when: a vibration (where supported) fires on approve/deny, the behaviours work on a phone-sized viewport, and reduced-motion users get no animation (test the reduced-motion path).
