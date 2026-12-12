@@ -1,3 +1,53 @@
 # Log
 
 Agents append an entry after each session: date, task, what was done, notes for next time.
+
+## 2026-12-12: T001-T010, first playable prototype (Claude, interactive session)
+- Vite + React + TypeScript + Vitest. Game rules are pure functions in src/game/ (daily limit
+  of 10 swipes resetting at local midnight, deck shuffled per day, match chance by rarity,
+  matches never shown again, denied buildings return on later days). Saved in localStorage
+  behind a KeyValue interface (memory fake in tests).
+- Design: cards parody a posted "Notice of proposed development" sign; colors follow
+  land-use map conventions (residential yellow, mixed-use orange, commercial red, civic blue,
+  park green). Archivo (condensed, variable width) for names, Newsreader for bios.
+  Swipe right stamps "Approved", left "Denied".
+- No photos yet: src/components/Facade.tsx draws an illustration from each building's stats.
+- 10 made-up sample buildings (placeholder: true). Real data must follow CONTENT-GUIDE.md.
+- Tests run with reduced motion (see src/test/setup.ts) so swipes apply instantly.
+- "Reset progress" in the portfolio is for the prototype; reconsider before launch.
+
+## 2026-12-12: T011 data check script
+- `npm run check-data` validates buildings.json with the same validator the tests use, prints a summary (rarity, land use, status, real buildings missing photos) and exits 1 on problems. Runs with Node's built-in TypeScript stripping, so no new dependency. Added to AGENTS.md checks.
+
+## 2026-12-12: T012 IMPORTING.md
+- Step-by-step guide for adding a real BuildSD building: which article facts map to which field, rarity, writing the profile, photos (public/photos/, credited), and checks. Includes a made-up example entry, clearly labeled, that passes the validator.
+
+## 2026-12-12: T013 swipe feel
+- Card motion moved to src/components/swipeFeel.ts as a pure function (tested): the card springs back with a slight overshoot when released short of the threshold, the next card grows from 96% to full size as the top one is dragged away, and reduced-motion users get no transitions.
+- buzz(): short vibration on decisions (different pattern for approve/deny). Works in Android browsers; iOS Safari has no vibration API, so it silently does nothing there.
+- Checked in a 390x844 browser: mid-drag next-card scale, spring back to 0,0, full swipe counts.
+
+## 2026-12-12: T014 photo carousel
+- src/components/PhotoCarousel.tsx on the full profile: invisible left/right half buttons (labelled Previous/Next photo, disabled at the ends, no wrap-around), progress bars at the top, and a hidden 'Photo n of m' for screen readers. One photo shows no controls; no photos falls back to the drawn facade. The swipe card still shows only the first photo.
+
+## 2026-12-12: T015 installable PWA, offline
+- public/sw.js (hand-written, no new dependency): on install it caches the page, every file the page and its stylesheet refer to (JS, CSS, fonts) and the icons. Pages are network-first so new deploys show up; everything else is cache-first (built files have hashed names). Registered only in production builds (src/registerServiceWorker.ts); failures are ignored, e.g. in sandboxed previews.
+- PNG icons (192, 512, maskable 512) generated from public/icon.svg; manifest has id, scope, start_url, standalone display.
+- Checked in Chromium: page becomes controlled by the service worker, all files cached, and after going offline a reload still shows the deck with fonts.
+- Lighthouse: version 12 removed its PWA/installability audit, so instead I used Chrome's own check (DevTools protocol Page.getInstallabilityErrors and Page.getAppManifest): no installability errors, no manifest errors.
+- If you change sw.js, bump CACHE in it. Old hashed files stay in the cache after deploys (small); prune them later if it matters.
+
+## 2026-12-12: T016 share card
+- Share button on the match screen. src/share/shareCard.ts draws a 1080x1350 PNG on a canvas: app name, rarity, the building illustration with an Approved stamp, "It's a match", name (wraps to 2 lines), neighborhood, and as much of the bio as fits (ellipsis if cut). Layout is a pure list of draw operations (unit tested with a fake text measurer); drawing is tested with a mock canvas context.
+- src/share/share.ts: uses the Web Share API with the image file where the device supports sharing files (phones: Discord, Messages...), treats closing the share sheet as cancelled, and otherwise downloads the PNG. Tested for each path.
+- The illustration is copied from the facade SVG already on screen, so no new dependency. Checked in Chromium: the download is a correct 1080x1350 image.
+- Once the app has a public URL, add it to shareText() so shared posts link back.
+
+## 2026-12-12: T017 deploy setup
+- DEPLOY.md: Cloudflare Pages from GitHub (build `npm run build`, output `dist`, NODE_VERSION 22), per-PR previews, custom domain, other static hosts.
+- public/_headers: no-cache for sw.js and the page, long-term caching for hashed assets/.
+- Checked: dist served from a subfolder (/games/curb-appeal/) loads with no 404s, the service worker registers with that subfolder as its scope, and it reloads offline.
+
+## 2026-12-12: T018 API design
+- API.md: anonymous swipe tallies on a Cloudflare Worker + D1. Random device id (stored only as an HMAC), batched idempotent POST /api/swipes, 10-per-device-per-day cap mirroring the game, smoothed leaderboard scores, team-only stats behind Cloudflare Access, no IPs or cookies stored. Open questions for a human: public "most denied" board (recommend no), retention, leaderboard period.
+- Added T019-T022 to TASKS.md.
