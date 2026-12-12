@@ -1,14 +1,84 @@
-# Adding a real BuildSD building
+# Adding real BuildSD buildings
 
-A step-by-step guide for people (and agents helping them) adding a building to
-`src/data/buildings.json`. Read CONTENT-GUIDE.md first: it covers the voice and the rules.
+For people (and agents helping them) adding buildings to `src/data/buildings.json`. Read
+CONTENT-GUIDE.md first: it covers the voice and the rules.
 
-## 1. Pick a building BuildSD has written about
+There are two ways in. For more than a couple of buildings, use the spreadsheet.
+
+## The spreadsheet way
+
+1. Open `buildings-template.csv` in Google Sheets or Excel (File, Import). It has one column
+   per fact and one made-up example row. Delete the example row or leave it; it can't be
+   imported.
+2. Add one row per building. The table further down says where each fact usually is in the
+   article. Leave a cell empty when the article doesn't say. Never estimate.
+3. Write each bio and at least two prompts (AI can draft them).
+4. **A person reads the whole row against the article, then puts something in its `checked`
+   column**: initials, "yes", anything. Rows with an empty `checked` cell are left out, so a
+   half-finished spreadsheet is fine to import from.
+5. Download the sheet as CSV (File, Download, Comma-separated values) and run:
+
+   ```bash
+   npm run import-buildings -- path/to/buildings.csv
+   ```
+
+   That only reports: what it would add or update, and every problem, by row number. Fix
+   problems in the spreadsheet, download it again, and rerun. Nothing goes in until every
+   checked row is right.
+6. When the report is clean, run it again with `--write`:
+
+   ```bash
+   npm run import-buildings -- path/to/buildings.csv --write
+   ```
+
+   It writes `buildings.json` and registers the new ids in `building-ids.json`. Then run the
+   usual checks (`npm run check-data`, `npm test`) and commit both files.
+7. Once enough real buildings are in, take the ten made-up samples out by adding
+   `--retire-samples` to that command.
+
+### Columns
+
+| Column | Notes |
+|---|---|
+| `checked` | Empty (or "no") until a person has checked the row against the article |
+| `id` | Usually empty: the id is made from the name. See "Renaming a building" below |
+| `name`, `neighborhood`, `address` | Required |
+| `land use` | `residential`, `mixed-use`, `commercial`, `civic` or `park` |
+| `status` | `proposed`, `approved`, `under-construction` or `complete` |
+| `rarity` | `common`, `uncommon`, `rare` or `landmark`. Empty means common |
+| `stories` | Required. A whole number |
+| `height ft`, `homes`, `affordable homes`, `commercial sq ft`, `parking spaces`, `year` | Optional. Whole numbers only, with no units: `4,000` is fine, `85 ft` and `about 120` are not |
+| `architect`, `developer` | Optional. Leave empty if the article doesn't name them |
+| `article url` | Required: the BuildSD story |
+| `bio` | Required, 280 characters at most |
+| `prompt 1`, `answer 1` … `prompt 3`, `answer 3` | At least two. Each question is one of the ten in CONTENT-GUIDE.md |
+| `photo 1`, `photo 1 alt`, `photo 1 credit` … `photo 3` … | Optional. See "Add a photo" below |
+
+Headings can be capitalised any way, and extra columns (notes, who wrote the bio) are ignored.
+
+### Running it again
+
+The import is safe to rerun with the same or a longer spreadsheet. A row whose building is
+already in the game updates it; rows that match the game change nothing; buildings the
+spreadsheet doesn't mention are left alone.
+
+### Renaming a building
+
+Ids are permanent, because players' matches are saved by id. The id comes from the name the
+first time a building is imported. If the building is renamed later, put its original id in
+the row's `id` column, and the import renames it in place. The import refuses a row that
+looks like an existing building under a new name (same address and article) until you do.
+
+## By hand
+
+For one or two buildings, edit `src/data/buildings.json` directly.
+
+### 1. Pick a building BuildSD has written about
 
 Start from a published BuildSD article. That article is the source for every fact you enter,
 and its URL becomes `articleUrl`.
 
-## 2. Pull the facts from the article
+### 2. Pull the facts from the article
 
 Fill in only what the article (or the documents it links to) actually says. Leave a field out
 rather than guessing.
@@ -26,14 +96,14 @@ rather than guessing.
 | `stats.commercialSqft` | Project details | Ground-floor retail, office, etc. |
 | `stats.parkingSpaces` | Project details | `0` is a real (and popular) answer |
 | `stats.year` | Timeline | Year completed, or expected opening |
-| `architect`, `developer` | Credits | Developer is optional |
+| `architect`, `developer` | Credits | Both optional: leave out if the article doesn't name them |
 
-## 3. Choose a rarity
+### 3. Choose a rarity
 
 See "Rarity" in CONTENT-GUIDE.md. Most projects are `common`. Keep `landmark` to about
 1 in 10 buildings.
 
-## 4. Write the profile
+### 4. Write the profile
 
 - `id`: lowercase words joined with dashes, e.g. `the-example-on-fifth`. Base it on the
   building's name, not the article's web address. **Ids are permanent.** Players' matches are
@@ -43,7 +113,7 @@ See "Rarity" in CONTENT-GUIDE.md. Most projects are `common`. Keep `landmark` to
 
 AI can draft the bio and prompts. A person reads them before they ship.
 
-## 5. Add a photo (optional)
+### 5. Add a photo (optional)
 
 Only photos BuildSD owns, has permission to use, or that are freely licensed. Put the file in
 `public/photos/` (JPEG or WebP, about 1200 px wide, under 300 KB) and add:
@@ -56,7 +126,12 @@ Only photos BuildSD owns, has permission to use, or that are freely licensed. Pu
 
 No photo? Use `"photos": []` and the app draws an illustration from the stats.
 
-## 6. Check and preview
+In the spreadsheet, `photo 1` is the file (`photos/the-example-on-fifth.jpg`, or a full
+`https://` address if the photos are hosted elsewhere), `photo 1 alt` describes the picture and
+`photo 1 credit` says who took it. The import checks that a file in `public/photos/` is
+really there.
+
+### 6. Check and preview
 
 ```bash
 npm run check-data -- --register

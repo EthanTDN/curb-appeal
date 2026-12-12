@@ -422,3 +422,20 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - src/data/schema.test.ts and ids.test.ts still check the real list (valid, ids agree with building-ids.json).
 - Proved by swapping in 60 different buildings with all ten samples retired: check-data, 576 unit tests, the build and
   102 browser checks all passed. The real list was then restored unchanged.
+
+## 2026-12-12: T064 Import buildings from a spreadsheet
+- npm run import-buildings -- sheet.csv reports what a spreadsheet would add or update and lists every problem by row.
+  With --write it updates buildings.json and building-ids.json, and only when every checked row is valid.
+  --retire-samples takes the ten sample buildings out and marks their ids retired.
+- Rules are in src/data/importBuildings.ts (pure, 100 tests); scripts/import-buildings.ts reads and writes the files.
+- A row goes in only once a person has put something in its 'checked' column (CONTENT-GUIDE.md: a human checks every
+  real building). The import never fills in or rounds a fact: '85 ft', 'about 120' and '100-120' are problems to fix.
+- Ids stay permanent: made from the name on first import; a row that looks like an existing building under a new name
+  (same address and article) is refused until its id is put in the id column.
+- buildings-template.csv has every column and one example row that can't be imported. IMPORTING.md is rewritten around it.
+- schema: architect is now optional, since not every article names one. The profile already skipped empty spec rows.
+- vite.config.ts: the building list is always built as its own file. With a very short list (2 buildings) Vite folded it
+  into the script and the build failed; found by importing 2 rows with the samples retired.
+- tsconfig: scripts/*.ts are type-checked now, and .ts import extensions are allowed (Node needs them to run the scripts).
+- Tried on a made-up export (BOM, CRLF, quoted commas, quotes and line breaks): dry run, problems, --write, --retire-samples,
+  then check-data and a build. The real list was restored afterwards. Not tried on a real BuildSD spreadsheet.

@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "check-data": "node --experimental-strip-types --no-warnings scripts/check-data.ts",
+    "import-buildings": "node --experimental-strip-types --no-warnings scripts/import-buildings.ts",
     "api": "wrangler pages dev dist --d1 DB=curb-appeal-local --binding HASH_SECRET=local-dev-secret-not-for-production --port 8788",
     "shots": "SHOTS=${SHOTS:-390} playwright test e2e/shots.spec.ts --trace off",
     "icons": "node scripts/make-icons.mjs",

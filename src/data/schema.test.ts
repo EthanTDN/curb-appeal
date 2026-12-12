@@ -49,6 +49,13 @@ describe('validateBuilding', () => {
     expect(validateBuilding(good)).toEqual([])
   })
 
+  it('lets the architect and developer be left out, but not be empty', () => {
+    const { architect: _architect, ...unnamed } = good
+    expect(validateBuilding(unnamed)).toEqual([])
+    expect(validateBuilding({ ...good, architect: ' ' }).join()).toMatch(/architect must be text if given/)
+    expect(validateBuilding({ ...good, developer: '' }).join()).toMatch(/developer must be text if given/)
+  })
+
   it('reports missing and malformed fields', () => {
     const errors = validateBuilding({ ...good, name: '', landUse: 'castle', stats: { stories: 0 }, prompts: [] })
     expect(errors.join('\n')).toMatch(/name is required/)

@@ -150,6 +150,11 @@ export default defineConfig(({ mode }) => ({
     linkPreview(loadEnv(mode, process.cwd(), 'VITE_').VITE_SITE_URL || DEFAULT_SITE_URL),
     serviceWorkerFiles(),
   ],
+  build: {
+    // Small files are normally folded into the script. The building list must stay its own file
+    // however short it is (the app fetches it, index.html preloads it, the service worker caches it).
+    assetsInlineLimit: (file) => (/[\\/]buildings\.json$/.test(file) ? false : undefined),
+  },
   // With `npm run api` running, `npm run dev` talks to the local API too.
   server: { proxy: { '/api': 'http://127.0.0.1:8788' } },
   // `vite preview` serves the built site alone, like a plain static host: no API behind it.
