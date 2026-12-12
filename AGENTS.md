@@ -11,6 +11,7 @@ These apply to Claude, Codex and Gemini alike. Read GOAL.md first.
 ## Checks (must pass before committing)
 <!-- Fill in once the project has a stack, e.g.: -->
 - `npm ci` (if dependencies changed)
+- `npm run check-data` (validates src/data/buildings.json)
 - `npm test`
 - `npm run build`
 

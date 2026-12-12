@@ -15,3 +15,6 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - 10 made-up sample buildings (placeholder: true). Real data must follow CONTENT-GUIDE.md.
 - Tests run with reduced motion (see src/test/setup.ts) so swipes apply instantly.
 - "Reset progress" in the portfolio is for the prototype; reconsider before launch.
+
+## 2026-12-12: T011 data check script
+- `npm run check-data` validates buildings.json with the same validator the tests use, prints a summary (rarity, land use, status, real buildings missing photos) and exits 1 on problems. Runs with Node's built-in TypeScript stripping, so no new dependency. Added to AGENTS.md checks.

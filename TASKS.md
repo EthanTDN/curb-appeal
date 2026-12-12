@@ -20,7 +20,7 @@
   Done when: at the limit the deck is replaced by the countdown, and a test covers it.
 - [x] T010: Write CONTENT-GUIDE.md for building bios and prompts
   Done when: the guide covers voice, humor rules (affectionate, nothing mean about real people or businesses), length limits, 10 example prompts, and how to credit photos.
-- [ ] T011: Script to check and preview building data: `npm run check-data`
+- [x] T011: Script to check and preview building data: `npm run check-data`
   Done when: the script validates src/data/buildings.json, prints each problem with the building id, exits non-zero on errors, and AGENTS.md "Checks" includes it.
 - [ ] T012: Write IMPORTING.md: how a human adds a real BuildSD building
   Done when: it walks through finding the facts in a BuildSD article, filling every field, adding a credited photo, and running the checks, with a filled-in example that is clearly marked as an example.
