@@ -8,8 +8,9 @@ import { useTeamAccess } from './api/useTeamAccess'
 import type { AuthService } from './auth/auth'
 import { useAccount } from './auth/useAccount'
 import type { Building } from './data/schema'
-import { approvalsLeft, currentStreak, dayEnd, daySummary, deckPosition, isMatched, newState, rollover, streakDoneToday, swipe, todaysDeck, undo, undoable, type Direction, type GameState } from './game/game'
+import { approvalsLeft, currentStreak, dayEnd, dayKey, daySummary, deckPosition, isMatched, newState, rollover, streakDoneToday, swipe, todaysDeck, undo, undoable, type Direction, type GameState } from './game/game'
 import { announceSwipe, announceUndo } from './game/announce'
+import { buildingOfTheDay } from './game/featured'
 import { isTheirType, matchChance } from './game/fit'
 import { mergeProgress } from './game/merge'
 import { matchedBuildings } from './game/portfolio'
@@ -129,6 +130,9 @@ export default function App({ buildings, storage, rand = Math.random, now = real
 
   // What a screen reader was last told (src/game/announce.ts).
   const [said, setSaid] = useState('')
+
+  // The same building opens everyone's deck today, and wears a tag wherever it shows.
+  const featured = buildingOfTheDay(buildings, dayKey(now()))?.id ?? null
 
   // "Second thoughts": the last swipe can be taken back once a day, if it was a denial.
   const undoId = undoable(state, now())
@@ -273,6 +277,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             position={deckPosition(state, cards.length, now())}
             undo={second}
             returned={back}
+            featured={featured}
             onDecide={decide}
             onOpen={setProfile}
             keysEnabled={!profile && !match && !accountOpen && !intro}
@@ -287,7 +292,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
           the card fly, the stamp and the counter instead. */}
       <p className="visually-hidden announcer" aria-live="polite" aria-atomic="true">{said}</p>
 
-      {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} theirType={isTheirType(profile, player)} link={linkTo(profile)} onClose={closeProfile} />}
+      {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} theirType={isTheirType(profile, player)} featured={profile.id === featured} link={linkTo(profile)} onClose={closeProfile} />}
       {accountOpen && auth && <AccountSheet state={account.state} service={auth} saving={saved.status} onClose={closeAccount} />}
       {/* Someone who followed a link to a building sees it first; the intro waits until it closes. */}
       {intro && !profile && <Intro onDone={finishIntro} />}

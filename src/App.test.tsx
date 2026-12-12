@@ -6,6 +6,7 @@ import type { Building } from './data/schema'
 import App from './App'
 import type { LoadLeaderboard } from './api/leaderboard'
 import type { SwipeSender } from './api/sender'
+import { buildingOfTheDay } from './game/featured'
 import { DAILY_APPROVALS, DAILY_SEEN, deck, newState } from './game/game'
 import { INTRO_KEY, STORAGE_KEY, memoryStorage, type KeyValue } from './game/storage'
 import type { Address } from './share/link'
@@ -472,6 +473,44 @@ describe('share', () => {
     // The link that opens the building goes out with the image.
     expect(share).toHaveBeenCalledWith(order[0], expect.any(Function), `${SITE}?b=${order[0].id}`)
     expect(screen.getByRole('status')).toHaveTextContent('Image saved')
+  })
+})
+
+describe('building of the day', () => {
+  const featured = buildingOfTheDay(buildings, '2026-12-12')!
+  const card = (name: string) => screen.getByRole('article', { name })
+
+  it('opens the deck wearing its tag, and no other card wears one', async () => {
+    const { user } = setup()
+    expect(order[0].id).toBe(featured.id)
+    expect(within(card(featured.name)).getByText('Building of the day')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: `Deny ${featured.name}` }))
+    expect(screen.queryByText('Building of the day')).not.toBeInTheDocument()
+  })
+
+  it('says so in its full profile, and not in any other', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    const sheet = screen.getByRole('dialog', { name: `${featured.name} profile` })
+    expect(within(sheet).getByText("First in everyone's deck today.")).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Close profile' }))
+    await user.click(screen.getByRole('button', { name: `Deny ${featured.name}` }))
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    expect(screen.queryByText("First in everyone's deck today.")).not.toBeInTheDocument()
+  })
+
+  it('is not shown to a player who already matched with it', () => {
+    const state = { ...newState(fixed), matches: [{ id: featured.id, at: '2026-12-10T18:00:00.000Z' }] }
+    setup({ storage: memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify(state) }) })
+    expect(screen.queryByRole('article', { name: featured.name })).not.toBeInTheDocument()
+    expect(screen.queryByText('Building of the day')).not.toBeInTheDocument()
+  })
+
+  it('keeps its tag when Undo brings it back', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: `Deny ${featured.name}` }))
+    await user.click(screen.getByRole('button', { name: /^Undo denying/ }))
+    expect(within(card(featured.name)).getByText('Building of the day')).toBeInTheDocument()
   })
 })
 

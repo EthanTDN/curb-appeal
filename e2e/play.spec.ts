@@ -78,6 +78,24 @@ test('on a computer the buttons show their arrow keys, and the keys work', async
   await expect(page.getByText('Building 2 of')).toBeVisible()
 })
 
+test("the building of the day opens the deck wearing its tag, and it's the only card that does", async ({ page }) => {
+  await open(page)
+  const tag = page.locator('.slot-top .day-tag')
+  await expect(tag).toHaveText('Building of the day')
+  // The tag sits inside the picture, flush with its bottom-left corner.
+  const [photo, box] = await Promise.all([page.locator('.slot-top .card-photo').boundingBox(), tag.boundingBox()])
+  expect(Math.abs(box!.x - photo!.x)).toBeLessThan(4)
+  expect(box!.y + box!.height).toBeLessThanOrEqual(photo!.y + photo!.height + 1)
+  expect(box!.y + box!.height).toBeGreaterThan(photo!.y + photo!.height - 6)
+
+  await page.getByRole('button', { name: 'Full profile' }).click()
+  await expect(page.getByRole('dialog').getByText("First in everyone's deck today.")).toBeVisible()
+  await page.getByRole('button', { name: 'Close profile' }).click()
+  await page.getByRole('button', { name: /^Deny / }).click()
+  await expect(page.getByText(/^Building 2 of \d+ today/)).toBeVisible()
+  await expect(page.locator('.day-tag')).toHaveCount(0)
+})
+
 test('denying is free', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: /^Deny / }).click()

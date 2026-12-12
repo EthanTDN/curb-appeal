@@ -5,6 +5,7 @@ import {
   DAILY_APPROVALS, DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, dayKey, daySummary, deck, extendStreak, formatCountdown, msUntilReset,
   deckPosition, newState, previousDay, reopened, rollover, seenLeft, streakDoneToday, swipe, todaysDeck, undo, undoable, type GameState,
 } from './game'
+import { buildingOfTheDay } from './featured'
 import { seededRandom } from './random'
 
 const buildings = raw as Building[]
@@ -88,15 +89,21 @@ describe('daily limits', () => {
 })
 
 describe('deck', () => {
+  /** The deck behind the building of the day, which goes first whatever the order below it. */
+  const behind = (s: GameState, list: readonly Building[], when: Date) => {
+    const first = buildingOfTheDay(list, dayKey(when))
+    return deck(s, list, when).map((b) => b.id).filter((id) => id !== first?.id)
+  }
+
   it('shows buildings the player has never seen before ones they have', () => {
     const day1 = at('2026-12-12T09:00:00')
     const day2 = at('2026-12-13T09:00:00')
     let s = newState(day1)
-    const seen = deck(s, lots, day1).slice(0, 12)
-    for (const b of seen) s = must(swipe(s, b, 'deny', day1))
-    const next = deck(s, lots, day2).map((b) => b.id)
-    const firstSeenAgain = Math.min(...seen.map((b) => next.indexOf(b.id)))
-    expect(firstSeenAgain).toBe(lots.length - 12) // every unseen building comes first
+    const seen = deck(s, lots, day1).slice(0, 12).map((b) => b.id)
+    for (const id of seen) s = must(swipe(s, lots.find((b) => b.id === id)!, 'deny', day1))
+    const next = behind(s, lots, day2)
+    const firstSeenAgain = Math.min(...next.filter((id) => seen.includes(id)).map((id) => next.indexOf(id)))
+    expect(firstSeenAgain).toBe(next.filter((id) => !seen.includes(id)).length) // every unseen building comes first
   })
 
   it('sends a denied building to the back of the line, behind ones seen longer ago', () => {
@@ -107,7 +114,8 @@ describe('deck', () => {
     let s = newState(d1)
     s = must(swipe(s, three[0], 'deny', d1))
     s = must(swipe(s, three[1], 'deny', d2))
-    expect(deck(s, three, d3).map((b) => b.id)).toEqual([three[2].id, three[0].id, three[1].id])
+    const first = buildingOfTheDay(three, dayKey(d3))!.id
+    expect(behind(s, three, d3)).toEqual([three[2].id, three[0].id, three[1].id].filter((id) => id !== first))
   })
 
   it('remembers when unmatched buildings were last shown, and forgets matched ones', () => {
@@ -411,5 +419,47 @@ describe('second thoughts: undoing a denial', () => {
     undo(s, later)
     swipe(undone(s), lots[1], 'approve', later, always)
     expect(s).toEqual(copy)
+  })
+})
+
+describe('building of the day', () => {
+  const featured = buildingOfTheDay(lots, dayKey(morning))!
+
+  it('opens the deck, for a player who has never swiped and for one who has', () => {
+    expect(deck(newState(morning), lots, morning)[0].id).toBe(featured.id)
+    // Even one who denied it yesterday, which would otherwise send it to the back of the line.
+    const yesterday = at('2026-12-11T09:00:00')
+    const denied = must(swipe(newState(yesterday), featured, 'deny', yesterday))
+    expect(deck(denied, lots, morning)[0].id).toBe(featured.id)
+  })
+
+  it('appears once, and the rest of the deck keeps its order', () => {
+    const ids = deck(newState(morning), lots, morning).map((b) => b.id)
+    expect(ids.filter((id) => id === featured.id)).toHaveLength(1)
+    expect(new Set(ids).size).toBe(lots.length)
+    const tomorrow = at('2026-12-13T09:00:00')
+    // The day after, it is back among the others, wherever the shuffle puts it.
+    expect(deck(newState(tomorrow), lots, tomorrow)[0].id).toBe(buildingOfTheDay(lots, '2026-12-13')!.id)
+  })
+
+  it('is skipped for a player who already matched with it, and nothing takes its place', () => {
+    const before = at('2026-12-10T09:00:00')
+    const matched = must(swipe(newState(before), featured, 'approve', before, always))
+    const ids = deck(matched, lots, morning).map((b) => b.id)
+    expect(ids).not.toContain(featured.id)
+    expect(ids).toEqual(deck(newState(morning), lots, morning).map((b) => b.id).filter((id) => id !== featured.id))
+  })
+
+  it('is gone for the day once it has been swiped', () => {
+    const s = must(swipe(newState(morning), featured, 'deny', morning))
+    expect(deck(s, lots, morning).map((b) => b.id)).not.toContain(featured.id)
+  })
+
+  it('waits behind a building that Undo brought back', () => {
+    const other = lots.find((b) => b.id !== featured.id)!
+    const s = must(swipe(newState(morning), other, 'deny', morning))
+    const r = undo(s, morning)
+    if (!r.ok) throw new Error(r.error)
+    expect(deck(r.state, lots, morning).slice(0, 2).map((b) => b.id)).toEqual([other.id, featured.id])
   })
 })

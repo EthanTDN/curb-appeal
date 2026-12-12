@@ -3,6 +3,7 @@ import type { Building } from '../data/schema'
 import { RARITY_LABEL, STATUS_LABEL } from '../data/schema'
 import { Dialog } from './Dialog'
 import { PhotoCarousel } from './PhotoCarousel'
+import { DayTag } from './ProfileCard'
 import { LINK_MESSAGE, shareLink, type LinkOutcome } from '../share/share'
 
 function statRows(b: Building): [string, string][] {
@@ -24,11 +25,13 @@ function statRows(b: Building): [string, string][] {
   return rows.filter((r): r is [string, string] => r[1] !== undefined)
 }
 
-export function ProfileSheet({ building, matched, theirType = false, link, share = shareLink, onClose }: {
+export function ProfileSheet({ building, matched, theirType = false, featured = false, link, share = shareLink, onClose }: {
   building: Building
   matched: boolean
   /** The building fits what the player's profile is looking for. */
   theirType?: boolean
+  /** It is the building of the day. */
+  featured?: boolean
   /** The web address that opens this profile; with one, the sheet offers to share it. */
   link?: string
   share?: typeof shareLink
@@ -46,6 +49,7 @@ export function ProfileSheet({ building, matched, theirType = false, link, share
       <div className="sheet-body">
         <h2 className="building-name">{building.name}</h2>
         <p className="building-meta">{building.neighborhood}{matched && ', in your portfolio'}</p>
+        {featured && <p className="day-line"><DayTag className="is-inline" /> First in everyone's deck today.</p>}
         {theirType && (
           <p className="their-type">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 5a3 3 0 0 1 5.5 1.8C13.5 10.6 8 14 8 14Z" /></svg>

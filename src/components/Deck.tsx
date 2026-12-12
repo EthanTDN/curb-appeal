@@ -19,6 +19,8 @@ interface Props {
   undo?: SecondThoughts
   /** Id of the building Undo just brought back, while it is on top again. */
   returned?: string | null
+  /** Id of the building of the day, which wears a tag. */
+  featured?: string | null
   /** Turn off the arrow-key shortcuts, e.g. while a dialog is open. */
   keysEnabled: boolean
   /** Show a player who has never swiped that the card moves: it leans each way once. */
@@ -37,7 +39,7 @@ export function UndoIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
 }
 
-export function Deck({ cards, onDecide, onOpen, position, undo, returned = null, keysEnabled, hint = false }: Props) {
+export function Deck({ cards, onDecide, onOpen, position, undo, returned = null, featured = null, keysEnabled, hint = false }: Props) {
   const [dx, setDx] = useState(0)
   const [dy, setDy] = useState(0)
   const [dragging, setDragging] = useState(false)
@@ -120,7 +122,7 @@ export function Deck({ cards, onDecide, onOpen, position, undo, returned = null,
       <div className="stack">
         {next && (
           <div className="slot slot-next" aria-hidden="true" key={next.id} style={motion.next}>
-            <ProfileCard building={next} />
+            <ProfileCard building={next} featured={next.id === featured} />
           </div>
         )}
         {top && (
@@ -133,7 +135,7 @@ export function Deck({ cards, onDecide, onOpen, position, undo, returned = null,
             onPointerUp={up}
             onPointerCancel={up}
           >
-            <ProfileCard building={top} />
+            <ProfileCard building={top} featured={top.id === featured} />
             <span className="stamp stamp-approve" style={{ opacity: Math.max(0, motion.lean) }} aria-hidden="true">Approved</span>
             <span className="stamp stamp-deny" style={{ opacity: Math.max(0, -motion.lean) }} aria-hidden="true">Denied</span>
           </div>

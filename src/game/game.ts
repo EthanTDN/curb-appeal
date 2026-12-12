@@ -1,5 +1,6 @@
 // Game rules as pure functions: no React, no storage. Every rule here has a test.
 import type { Building, Rarity } from '../data/schema'
+import { buildingOfTheDay } from './featured'
 import { hashString, seededRandom, shuffled } from './random'
 
 /** Approvals (right swipes) a player can make each day. Denying is free. */
@@ -213,7 +214,9 @@ export function undoable(state: GameState, now: Date): string | null {
  * matched with. Buildings you've never been shown come first, then the ones you saw longest
  * ago, so a denied building doesn't return until the rest have had their turn. Within each of
  * those groups the order is shuffled per day, and stays the same across reloads.
- * A building brought back by undo() is on top until it is decided again.
+ * Two things go ahead of that order: the building of the day (src/game/featured.ts), which
+ * opens everyone's deck unless they've matched with it, and above it a building brought back
+ * by undo(), until it is decided again.
  */
 export function deck(state: GameState, buildings: readonly Building[], now: Date): Building[] {
   const s = rollover(state, now)
@@ -222,8 +225,11 @@ export function deck(state: GameState, buildings: readonly Building[], now: Date
   const rest = shuffled(buildings, seededRandom(hashString(s.day)))
     .filter((b) => !s.seenToday.includes(b.id) && !isMatched(s, b.id))
     .sort((a, b) => (last[a.id] ?? '').localeCompare(last[b.id] ?? '')) // stable: keeps the shuffle within ties
+  const featured = buildingOfTheDay(buildings, s.day)
+  const first = featured ? rest.find((b) => b.id === featured.id) : undefined
+  const ordered = first ? [first, ...rest.filter((b) => b !== first)] : rest
   const back = again ? buildings.find((b) => b.id === again) : undefined
-  return back ? [back, ...rest] : rest
+  return back ? [back, ...ordered] : ordered
 }
 
 /** The part of the deck the player can still reach before the day's limit on buildings shown. */

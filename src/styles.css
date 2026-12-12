@@ -226,6 +226,27 @@ p, h1, h2, h3 { margin: 0; }
   border-radius: 4px;
 }
 .sample-tag { left: 10px; background: var(--card); border: 2px solid var(--ink); }
+/* Worn by the building of the day: a tab rising from the ground line of its picture. */
+.day-tag {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px 4px 11px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.25;
+  background: var(--ink);
+  color: var(--card);
+  border-top-right-radius: 8px;
+}
+.day-tag svg { flex: none; width: 13px; height: 13px; fill: var(--residential); }
+/* The same tag in a line of text, in the full profile. */
+.day-tag.is-inline { position: static; padding: 3px 9px 3px 7px; border-radius: 4px; margin-right: 6px; vertical-align: 1px; }
+/* If the sentence doesn't fit beside the tag it moves to its own line whole. */
+.day-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; font-size: 0.95rem; color: var(--ink-soft); font-weight: 600; }
 .rarity { right: 10px; background: var(--ink); color: var(--card); }
 .rarity-landmark { background: var(--card); color: var(--ink); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
 

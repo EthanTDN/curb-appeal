@@ -380,3 +380,11 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - UI: an Undo pill beside the building counter right after a denial; 'Back on top. That was today's undo.' once used; the card flies back in (not under reduced motion); its own sound; an Undo button on the two end-of-day screens when the day's last building was denied; screen readers are told which building came back; keyboard focus moves to Full profile when the button disappears. The intro's last step mentions it.
 - Tests: rules, merge, server parse, swipe replacement against a real local database, a two-device run, App tests, three new entries in e2e/screens.ts and a real-browser play-through.
 - Unclear and decided: the task said 'next to Approve/Deny'. A fourth button didn't fit at 320px, so Undo sits on the counter line just above them.
+
+## 2026-12-12: T029 Building of the day
+- src/game/featured.ts: buildingOfTheDay(buildings, day) picks one building per local date, the same for every player. It depends only on the date and on which buildings exist, not on their order in the list.
+- The days are dealt out in rounds as long as the list: every building gets one day per round, and a building always waits more than half the list's length before its next turn (at least 101 days with 200 buildings). Each round is reshuffled. Adding or retiring a building deals the days out afresh.
+- deck() puts it first, ahead of the usual order (unseen first, then longest ago). It is skipped for a player who already matched with it, and nothing takes its place. A building brought back by Undo goes above it.
+- UI: a 'Building of the day' tab on the bottom-left of the card's picture, and a line in its full profile ('First in everyone's deck today.').
+- Tests: the pick (same for any list order, one day each per round, the minimum wait, 0/1/2 buildings, a pinned sample), its place in the deck, App tests, and a real-browser check of the tag's position.
+- Decided: the pick gives no gameplay bonus; it is a shared talking point. A first version reshuffled whole rounds, which let a building come up twice within a few days where two rounds met; the two-halves rule replaced it.

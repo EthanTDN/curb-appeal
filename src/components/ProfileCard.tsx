@@ -11,8 +11,18 @@ export function keyStats(b: Building): { label: string; value: string }[] {
   return out
 }
 
+/** The tag a building wears on its day (src/game/featured.ts). */
+export function DayTag({ className = '' }: { className?: string }) {
+  return (
+    <span className={`day-tag ${className}`.trim()}>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.3l1.9 4.2 4.6.5-3.4 3.1.9 4.6L8 11.4l-4 2.3.9-4.6L1.5 6l4.6-.5z" /></svg>
+      Building of the day
+    </span>
+  )
+}
+
 /** The face of a building: a parody of a posted "Notice of proposed development" sign. */
-export function ProfileCard({ building }: { building: Building }) {
+export function ProfileCard({ building, featured = false }: { building: Building; /** It is the building of the day. */ featured?: boolean }) {
   return (
     <article className="card" data-land-use={building.landUse} aria-label={building.name}>
       <div className="card-photo">
@@ -23,6 +33,7 @@ export function ProfileCard({ building }: { building: Building }) {
         )}
         {building.placeholder && <span className="sample-tag">Sample building</span>}
         <span className={`rarity rarity-${building.rarity}`}>{RARITY_LABEL[building.rarity]}</span>
+        {featured && <DayTag />}
       </div>
       <div className="notice">
         <p className="notice-head">Notice of proposed romance</p>
