@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { TODAY, open } from './helpers'
+import { ID_TOKEN, TODAY, mockSignIn, newAccount, open, signIn } from './helpers'
 
 const approve = /^Approve /
 
@@ -87,4 +87,52 @@ test('swipes wait on the device while the API is unreachable, and go out at the 
   await expect.poll(() => batches.length).toBe(1)
   expect(batches[0].events).toHaveLength(5)
   await expect.poll(() => page.evaluate(() => localStorage.getItem('curb-appeal:outbox'))).toBeNull()
+})
+
+test("a signed-in player's portfolio is saved to the account, shows up on a second device, and a reset reaches both", async ({ page, browser, baseURL }) => {
+  const account = newAccount()
+  const hide = (p: typeof page) =>
+    p.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+
+  // The phone: one match made before signing in.
+  await mockSignIn(page, account)
+  await open(page, { alwaysMatch: true })
+  await page.getByRole('button', { name: approve }).click()
+  await page.getByRole('button', { name: 'Keep swiping' }).click()
+  expect(account.requests).toHaveLength(0) // nothing is sent for a signed-out player
+
+  // Signing in adds it to the account.
+  await signIn(page)
+  await expect.poll(() => account.progress?.matches.length).toBe(1)
+
+  // A match made after that is saved when the player leaves the app.
+  await page.getByRole('button', { name: 'Swipe', exact: true }).click()
+  await page.getByRole('button', { name: approve }).click()
+  await page.getByRole('button', { name: 'Keep swiping' }).click()
+  await hide(page)
+  await expect.poll(() => account.progress?.matches.length).toBe(2)
+  for (const request of account.requests) expect(request).toEqual({ method: 'PUT', authorization: `Bearer ${ID_TOKEN}` })
+
+  // The laptop: a fresh browser with nothing saved.
+  const other = await browser.newContext({ baseURL, viewport: { width: 1024, height: 768 }, timezoneId: 'America/Los_Angeles', locale: 'en-US', reducedMotion: 'reduce', serviceWorkers: 'block' })
+  const laptop = await other.newPage()
+  await mockSignIn(laptop, account)
+  await open(laptop)
+  await expect(laptop.getByRole('button', { name: 'Portfolio 0' })).toBeVisible()
+  await signIn(laptop)
+  await expect(laptop.getByText('2 of 10 buildings')).toBeVisible()
+  await expect(laptop.getByRole('button', { name: 'Swipe', exact: true })).toBeVisible()
+
+  // Resetting on the laptop empties the account, and the phone at its next launch.
+  await laptop.getByRole('button', { name: 'Reset progress' }).click()
+  await laptop.getByRole('button', { name: 'Tap again to remove all matches, on every device' }).click()
+  await expect.poll(() => account.epoch).toBe(1)
+  await expect(laptop.getByRole('button', { name: 'Portfolio 0' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Portfolio 0' })).toBeVisible()
+  expect(account.progress).toBeNull()
+  await other.close()
 })

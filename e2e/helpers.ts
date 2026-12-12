@@ -121,11 +121,45 @@ export const ID_TOKEN = [
   'e2e-signature',
 ].join('.')
 
+/** What the pretend API has saved for ACCOUNT. Share one between pages to act as two devices. */
+export interface FakeAccount {
+  progress: { matches: { id: string; at: string }[] } | null
+  epoch: number
+  requests: { method: string; authorization: string | undefined }[]
+}
+
+export const newAccount = (): FakeAccount => ({ progress: null, epoch: 0, requests: [] })
+
 /**
- * Answers Firebase's sign-in requests, so the checks can sign in without a Firebase project.
- * Only ACCOUNT's email and password are accepted.
+ * Stands in for /api/progress. It follows the real API's rules for resets (worker/progress.ts)
+ * but merges only the list of matches; the real merge has its own tests.
  */
-export async function mockSignIn(page: Page) {
+async function mockProgress(page: Page, account: FakeAccount) {
+  await page.route('**/api/progress', (route) => {
+    const request = route.request()
+    account.requests.push({ method: request.method(), authorization: request.headers().authorization })
+    if (request.headers().authorization !== `Bearer ${ID_TOKEN}`) return route.fulfill({ status: 401, json: { error: 'sign-in-required' } })
+    if (request.method() === 'DELETE') {
+      account.progress = null
+      account.epoch++
+      return route.fulfill({ json: { progress: null, epoch: account.epoch } })
+    }
+    if (request.method() === 'GET') return route.fulfill({ json: { progress: account.progress, epoch: account.epoch } })
+    const sent = request.postDataJSON() as { progress: NonNullable<FakeAccount['progress']>; epoch: number | null }
+    if (sent.epoch !== null && sent.epoch < account.epoch) return route.fulfill({ json: { progress: account.progress, epoch: account.epoch, replaced: true } })
+    const matches = [...(account.progress?.matches ?? []), ...sent.progress.matches].filter((m, i, all) => all.findIndex((o) => o.id === m.id) === i)
+    account.progress = { ...sent.progress, matches }
+    return route.fulfill({ json: { progress: account.progress, epoch: account.epoch, replaced: false } })
+  })
+}
+
+/**
+ * Answers Firebase's sign-in requests, so the checks can sign in without a Firebase project,
+ * and the API's saved-progress requests for that account. Only ACCOUNT's email and password
+ * are accepted.
+ */
+export async function mockSignIn(page: Page, account: FakeAccount = newAccount()) {
+  await mockProgress(page, account)
   const user = { localId: ACCOUNT.uid, email: ACCOUNT.email, emailVerified: true, displayName: '' }
   await page.route('https://identitytoolkit.googleapis.com/**', (route) => {
     const path = new URL(route.request().url()).pathname

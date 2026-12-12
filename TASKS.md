@@ -90,5 +90,5 @@
   Done when: a Leaderboards page shows Week / Month / All time tabs with the top buildings, neighborhoods and building types from the API, with loading, empty and failed states, the entry point only appears where the API answers, and the page has component tests and entries in e2e/screens.ts.
 - [x] T045: Team stats for the BuildSD team
   Done when: GET /api/team-stats returns approvals, denials and match rates per building and per day, only to signed-in BuildSD accounts listed in the Worker's settings (everyone else gets a 404, and with no list the endpoint is off), with tests, and the app shows a simple team view to those accounts.
-- [ ] T046: Signed-in players: account swipes and progress sync
+- [x] T046: Signed-in players: account swipes and progress sync
   Done when: a valid BuildSD sign-in token makes swipes count per account instead of per device, GET/PUT/DELETE /api/progress store, merge (with mergeProgress) and delete a signed-in player's progress, the app syncs when signed in and on sign-in, and all of it is tested with made-up tokens.

@@ -8,7 +8,7 @@ import { Facade } from './Facade'
 
 const ORDER: Rarity[] = ['landmark', 'rare', 'uncommon', 'common']
 
-export function Portfolio({ state, buildings, onOpen, onBack, onReset, account = { status: 'off' }, onAccount = () => {}, hasProfile = true, onProfile = () => {}, onLeaderboards, onTeamStats }: {
+export function Portfolio({ state, buildings, onOpen, onBack, onReset, account = { status: 'off' }, onAccount = () => {}, hasProfile = true, onProfile = () => {}, onLeaderboards, onTeamStats, savedToAccount = false }: {
   state: GameState
   buildings: Building[]
   onOpen: (b: Building) => void
@@ -21,6 +21,8 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
   onLeaderboards?: () => void
   /** Opens the team-only stats; given only when the signed-in account is on BuildSD's team. */
   onTeamStats?: () => void
+  /** Progress is being saved to the signed-in account, so a reset reaches every device. */
+  savedToAccount?: boolean
   onBack: () => void
   onReset: () => void
 }) {
@@ -70,7 +72,7 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
             </>
           ) : (
             <>
-              <p>Have a BuildSD account? Sign in to save your portfolio.</p>
+              <p>Have a BuildSD account? Sign in to save your portfolio and take it to any device.</p>
               <button type="button" className="btn btn-small btn-primary" onClick={onAccount}>Sign in</button>
             </>
           )}
@@ -149,7 +151,7 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
         onClick={() => (confirming ? onReset() : setConfirming(true))}
         onBlur={() => setConfirming(false)}
       >
-        {confirming ? 'Tap again to remove all matches' : 'Reset progress'}
+        {confirming ? (savedToAccount ? 'Tap again to remove all matches, on every device' : 'Tap again to remove all matches') : 'Reset progress'}
       </button>
     </section>
   )

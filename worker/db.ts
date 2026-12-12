@@ -57,6 +57,14 @@ export const SCHEMA: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID`,
   // Computed responses, so a busy leaderboard costs one row read instead of a recount.
   `CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, body TEXT NOT NULL, expires INTEGER NOT NULL) WITHOUT ROWID`,
+  // A signed-in player's saved game (worker/progress.ts). `state` is NULL after a reset; the
+  // row stays so that `epoch` can tell the player's other devices about it.
+  `CREATE TABLE IF NOT EXISTS progress (
+     player_hash TEXT PRIMARY KEY,
+     state       TEXT,
+     epoch       INTEGER NOT NULL DEFAULT 0,
+     updated     INTEGER NOT NULL
+   )`,
 ]
 
 /** Creates missing tables once per database object (so once per running Worker). */

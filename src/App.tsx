@@ -1,13 +1,16 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type { LoadLeaderboard } from './api/leaderboard'
 import type { SwipeSender } from './api/sender'
+import type { ProgressSync, SyncOutcome } from './api/sync'
 import type { LoadTeamStats } from './api/team'
+import { useProgressSync } from './api/useProgressSync'
 import { useTeamAccess } from './api/useTeamAccess'
 import type { AuthService } from './auth/auth'
 import { useAccount } from './auth/useAccount'
 import type { Building } from './data/schema'
-import { DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, deck, isMatched, seenLeft, streakDoneToday, swipe, type Direction } from './game/game'
+import { DAILY_SEEN, approvalsLeft, currentStreak, dayEnd, deck, isMatched, newState, rollover, seenLeft, streakDoneToday, swipe, type Direction, type GameState } from './game/game'
 import { isTheirType, matchChance } from './game/fit'
+import { mergeProgress } from './game/merge'
 import { matchedBuildings } from './game/portfolio'
 import { reactionLine } from './game/reaction'
 import { clearProfile, loadProfile, saveProfile, type PlayerProfile } from './game/profile'
@@ -37,13 +40,25 @@ interface Props {
   leaderboards?: LoadLeaderboard | null
   /** Fetches the team-only stats; the API refuses accounts that aren't on BuildSD's team list. */
   teamStats?: LoadTeamStats | null
+  /** Saves a signed-in player's progress to their account; without one, progress stays on the device. */
+  progressSync?: ProgressSync | null
 }
 
 const realNow = () => new Date()
 
-export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = null, sender = null, leaderboards = null, teamStats = null }: Props) {
+export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = null, sender = null, leaderboards = null, teamStats = null, progressSync = null }: Props) {
   const kv = useMemo(() => storage ?? browserStorage(), [storage])
   const [state, setState] = useState(() => loadState(kv, now()))
+  // The newest state, for code that runs outside a render (a reply from the account arriving).
+  const latest = useRef(state)
+  const commit = useCallback(
+    (next: GameState) => {
+      latest.current = next
+      saveState(kv, next)
+      setState(next)
+    },
+    [kv],
+  )
   const [view, setView] = useState<'swipe' | 'portfolio' | 'you' | 'leaderboards' | 'team'>('swipe')
   const [player, setPlayer] = useState(() => loadProfile(kv))
   const [profile, setProfile] = useState<Building | null>(null)
@@ -54,6 +69,17 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   const uid = account.state.status === 'signed-in' ? account.state.user.uid : null
   // Asked only once the portfolio is open: that's where the link to the team page lives.
   const onTeam = useTeamAccess(teamStats, uid, view === 'portfolio' || view === 'team')
+
+  const applySync = useCallback(
+    (outcome: Extract<SyncOutcome, { status: 'merge' | 'replace' }>) => {
+      const at = now()
+      if (outcome.status === 'merge') commit(mergeProgress(latest.current, outcome.progress, at))
+      else commit(outcome.progress ? rollover(outcome.progress, at) : newState(at))
+    },
+    [commit, now],
+  )
+  const getState = useCallback(() => latest.current, [])
+  const saved = useProgressSync({ sync: progressSync, uid, getState, apply: applySync })
 
   const left = approvalsLeft(state, now())
   const end = dayEnd(state, now())
@@ -66,10 +92,10 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   const streakSafe = streakDoneToday(state, now())
 
   const decide = (b: Building, direction: Direction) => {
-    const r = swipe(state, b, direction, now(), rand, matchChance(b, player))
+    const r = swipe(latest.current, b, direction, now(), rand, matchChance(b, player))
     if (!r.ok) return
-    saveState(kv, r.state)
-    setState(r.state)
+    commit(r.state)
+    saved.changed()
     sender?.record({ building: b.id, direction, matched: r.matched, day: r.state.day })
     if (r.matched) setMatch(b)
   }
@@ -173,9 +199,12 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             onBack={() => setView('swipe')}
             onReset={() => {
               clearState(kv)
-              setState(loadState(kv, now()))
+              commit(newState(now()))
+              // Signed in: the account's saved game goes too, or it would come straight back.
+              saved.reset()
               setView('swipe')
             }}
+            savedToAccount={uid !== null && saved.status !== 'off'}
           />
         ) : end ? (
           <DayOver reason={end} approvalsLeft={left} now={now} onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} />
@@ -193,7 +222,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
       </main>
 
       {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} theirType={isTheirType(profile, player)} onClose={closeProfile} />}
-      {accountOpen && auth && <AccountSheet state={account.state} service={auth} onClose={closeAccount} />}
+      {accountOpen && auth && <AccountSheet state={account.state} service={auth} saving={saved.status} onClose={closeAccount} />}
       {intro && <Intro onDone={finishIntro} />}
       {match && <MatchScreen building={match} reaction={reactionLine(match, player)} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} />}
     </div>

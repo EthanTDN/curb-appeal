@@ -31,6 +31,30 @@ describe('sending swipes', () => {
     expect(loadOutbox(kv)).toEqual([])
   })
 
+  it("sends a signed-in player's token, so the swipes count once per account", async () => {
+    const kv = memoryStorage()
+    const fetchFn = vi.fn(async () => ok())
+    let token: string | null = 'the-token'
+    const sender = createSender({ kv, fetch: fetchFn as unknown as typeof fetch, now: () => new Date(2026, 11, 12, 12), getToken: async () => token })
+    saveOutbox(kv, [ev('a')])
+    await sender.flush()
+    token = null // signed out
+    saveOutbox(kv, [ev('b')])
+    await sender.flush()
+    const headers = fetchFn.mock.calls.map((c) => (c as unknown as [string, RequestInit])[1].headers)
+    expect(headers).toEqual([{ 'Content-Type': 'application/json', Authorization: 'Bearer the-token' }, { 'Content-Type': 'application/json' }])
+  })
+
+  it('sends by device when the token can not be had', async () => {
+    const kv = memoryStorage()
+    const fetchFn = vi.fn(async () => ok())
+    const sender = createSender({ kv, fetch: fetchFn as unknown as typeof fetch, now: () => new Date(2026, 11, 12, 12), getToken: async () => { throw new Error('offline') } })
+    saveOutbox(kv, [ev('a')])
+    await sender.flush()
+    expect((fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1].headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(loadOutbox(kv)).toEqual([])
+  })
+
   it('sends nothing when nothing is waiting', async () => {
     const { sender, fetchFn } = setup()
     await sender.flush()

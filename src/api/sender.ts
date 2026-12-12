@@ -19,11 +19,16 @@ export interface SenderOptions {
   fetch?: typeof fetch
   now?: () => Date
   url?: string
+  /**
+   * The signed-in player's token, or null. With one, the API counts the swipes once per
+   * account instead of once per device (API.md).
+   */
+  getToken?: () => Promise<string | null>
 }
 
 type Outcome = 'sent' | 'refused' | 'retry-later' | 'no-api'
 
-export function createSender({ kv, fetch: fetchFn = (...args) => fetch(...args), now = () => new Date(), url = SWIPES_URL }: SenderOptions): SwipeSender {
+export function createSender({ kv, fetch: fetchFn = (...args) => fetch(...args), now = () => new Date(), url = SWIPES_URL, getToken }: SenderOptions): SwipeSender {
   let sending: Promise<void> | null = null
   let noApi = false
   let retryAt = 0
@@ -31,9 +36,11 @@ export function createSender({ kv, fetch: fetchFn = (...args) => fetch(...args),
   async function post(events: SwipeEvent[]): Promise<Outcome> {
     let res: Response
     try {
+      // A token that can't be had (offline, signed out) just means the swipes count by device.
+      const token = getToken ? await getToken().catch(() => null) : null
       res = await fetchFn(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ device: deviceId(kv), events }),
         keepalive: true, // lets the request finish after the page is hidden or closed
       })
