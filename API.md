@@ -139,15 +139,17 @@ A token that fails any check is treated as no token: the request still counts an
   - `GET /api/progress` returns the saved portfolio and today's swipes, or `{}` if none.
   - `PUT /api/progress` sends the device's progress. The server merges it with what's saved
     (portfolio: union of matches, keeping the earliest match date; today's swipes: union, capped
-    at the daily limit; older days dropped) and returns the merged result, which the device keeps.
+    at the daily limit; older days dropped; all-time totals: the larger of each; streak: from the
+    most recent swipe) and returns the merged result, which the device keeps.
   - `DELETE /api/progress` deletes everything stored for the account, for players who want out.
 
-  The merge rules live in one pure function shared by the app and the Worker, so both agree.
+  The merge rules are `mergeProgress` in `src/game/merge.ts`, shared by the app and the Worker so
+  both agree. The order of syncs doesn't matter and repeating one changes nothing.
 
 ```sql
 CREATE TABLE progress (
   account_hash TEXT PRIMARY KEY,  -- HMAC-SHA256(uid, server secret)
-  data         TEXT NOT NULL,     -- JSON: matches and today's swipes, nothing else
+  data         TEXT NOT NULL,     -- JSON game state: matches, today's swipes, totals, streak
   updated_at   TEXT NOT NULL
 );
 ```

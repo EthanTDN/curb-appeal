@@ -67,3 +67,8 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - The streak is saved as an optional streak field on the game state, so existing saves keep working (version stays 1).
 - Top bar shows it under the swipes count: an orange flame once today's swipe is in, an outlined flame (and 'swipe today to keep it' for screen readers) until then. Hidden at 0.
 - Top bar items no longer wrap; checked at 320, 360 and 390px wide.
+
+## 2026-12-12: T024 Progress merge rules for syncing between devices
+- mergeProgress in src/game/merge.ts combines two devices' saved progress: matches are a union keeping the earliest match time; today's swipes are a union capped at the daily limit; swipes from earlier days are dropped; all-time totals take the larger of each (adding would double count on every re-sync); the streak comes from the device that swiped most recently.
+- The result doesn't depend on which state comes first, and merging again with either input changes nothing, so retries and out-of-order syncs are safe. Tests cover both, plus a building matched on two devices and two devices that together swiped past the limit.
+- API.md updated with the totals and streak rules. Not wired into the app yet: that needs the /api/progress endpoint.
