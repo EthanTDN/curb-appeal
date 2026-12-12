@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import raw from './data/buildings.json'
+import type { Building } from './data/schema'
+import App from './App'
+import { DAILY_SWIPES, deck, newState } from './game/game'
+import { STORAGE_KEY, memoryStorage, type KeyValue } from './game/storage'
+
+const buildings = raw as Building[]
+const fixed = new Date('2026-12-12T09:00:00')
+const now = () => fixed
+const order = deck(newState(fixed), buildings, fixed)
+const never = () => 0.999
+const always = () => 0
+
+function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[] } = {}) {
+  const storage = opts.storage ?? memoryStorage()
+  const user = userEvent.setup()
+  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} />)
+  return { user, storage, ...utils }
+}
+
+const topCardName = () => within(screen.getByRole('article', { name: order[0].name })).getByRole('heading')
+
+describe('swiping', () => {
+  it('shows the first building of the day', () => {
+    setup()
+    expect(topCardName()).toHaveTextContent(order[0].name)
+    expect(screen.getByText(`${DAILY_SWIPES} swipes left`)).toBeInTheDocument()
+  })
+
+  it('approve and deny buttons advance the stack and save each decision', async () => {
+    const { user, storage } = setup()
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    await user.click(screen.getByRole('button', { name: `Deny ${order[1].name}` }))
+    expect(screen.getByRole('button', { name: `Approve ${order[2].name}` })).toBeInTheDocument()
+    const saved = JSON.parse(storage.get(STORAGE_KEY)!)
+    expect(saved.seenToday).toEqual([order[0].id, order[1].id])
+    expect(saved.totals).toEqual({ approved: 1, denied: 1 })
+    expect(screen.getByText(`${DAILY_SWIPES - 2} swipes left`)).toBeInTheDocument()
+  })
+
+  it('arrow keys swipe too', async () => {
+    const { user } = setup()
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('button', { name: `Deny ${order[1].name}` })).toBeInTheDocument()
+  })
+
+  it('keeps progress after a reload', async () => {
+    const storage = memoryStorage()
+    const first = setup({ storage })
+    await first.user.click(screen.getByRole('button', { name: `Deny ${order[0].name}` }))
+    first.unmount()
+    setup({ storage })
+    expect(screen.getByRole('button', { name: `Deny ${order[1].name}` })).toBeInTheDocument()
+  })
+})
+
+describe('matches', () => {
+  it('celebrates a match and adds it to the portfolio', async () => {
+    const { user } = setup({ rand: always })
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    const dialog = screen.getByRole('dialog', { name: "It's a match" })
+    expect(dialog).toHaveTextContent(`${order[0].name} approved you back`)
+    await user.click(within(dialog).getByRole('button', { name: 'See portfolio' }))
+    expect(screen.getByRole('heading', { name: 'Your portfolio' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: new RegExp(order[0].name) })).toBeInTheDocument()
+  })
+
+  it('shows an empty portfolio with a way back', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    expect(screen.getByText('No matches yet')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Start swiping' }))
+    expect(topCardName()).toBeInTheDocument()
+  })
+})
+
+describe('limits', () => {
+  it('shows a countdown when out of swipes', async () => {
+    const list = Array.from({ length: DAILY_SWIPES + 2 }, (_, i) => ({ ...buildings[0], id: `b-${i}`, name: `Building ${i}` }))
+    const { user } = setup({ list })
+    for (let i = 0; i < DAILY_SWIPES; i++) await user.keyboard('{ArrowLeft}')
+    expect(screen.getByText("That's all your swipes for today")).toBeInTheDocument()
+    expect(screen.getByText('15h 0m')).toBeInTheDocument()
+  })
+
+  it('says so when every building has been seen', async () => {
+    const { user } = setup({ list: buildings.slice(0, 2) })
+    await user.keyboard('{ArrowLeft}')
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByText("You've seen every building for today")).toBeInTheDocument()
+  })
+})
+
+describe('profile', () => {
+  it('opens the full profile with prompts and specs, and closes with Escape', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    const sheet = screen.getByRole('dialog', { name: `${order[0].name} profile` })
+    expect(sheet).toHaveTextContent(order[0].prompts[0].answer)
+    expect(sheet).toHaveTextContent('made-up sample building')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})

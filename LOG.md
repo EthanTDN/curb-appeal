@@ -1,3 +1,17 @@
 # Log
 
 Agents append an entry after each session: date, task, what was done, notes for next time.
+
+## 2026-12-12: T001-T010, first playable prototype (Claude, interactive session)
+- Vite + React + TypeScript + Vitest. Game rules are pure functions in src/game/ (daily limit
+  of 10 swipes resetting at local midnight, deck shuffled per day, match chance by rarity,
+  matches never shown again, denied buildings return on later days). Saved in localStorage
+  behind a KeyValue interface (memory fake in tests).
+- Design: cards parody a posted "Notice of proposed development" sign; colors follow
+  land-use map conventions (residential yellow, mixed-use orange, commercial red, civic blue,
+  park green). Archivo (condensed, variable width) for names, Newsreader for bios.
+  Swipe right stamps "Approved", left "Denied".
+- No photos yet: src/components/Facade.tsx draws an illustration from each building's stats.
+- 10 made-up sample buildings (placeholder: true). Real data must follow CONTENT-GUIDE.md.
+- Tests run with reduced motion (see src/test/setup.ts) so swipes apply instantly.
+- "Reset progress" in the portfolio is for the prototype; reconsider before launch.
