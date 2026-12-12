@@ -491,3 +491,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
   signed-in player whose progress is saved doesn't get the second sentence, since the account section already says where
   things are kept.
 - Tests for the three cases.
+
+## 2026-12-12: T070 A crash screen instead of a blank page
+- src/components/ErrorBoundary.tsx wraps the whole app (src/main.tsx). A bug that throws while a screen is being drawn used
+  to leave an empty cream page with no way forward; now it says 'Something broke. Reload the game to carry on. Your
+  progress is saved.' with a Reload button.
+- Seen in a real browser: the check breaks number formatting after the game is open, the next screen to draw fails, and
+  the crash screen shows. It is in e2e/screens.ts, so the layout and accessibility checks cover it.

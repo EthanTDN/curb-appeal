@@ -10,6 +10,7 @@ import { createSync } from './api/sync'
 import { teamStatsLoader } from './api/team'
 import { SIGNED_IN_HINT, firebaseAuthService, firebaseSettings } from './auth/auth'
 import { BuildingsLoader } from './components/BuildingsLoader'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { loadBuildings } from './data/buildings'
 import { browserStorage } from './game/storage'
 import { browserInstaller } from './install/install'
@@ -34,7 +35,9 @@ const installer = browserInstaller()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BuildingsLoader load={loadBuildings}>{(buildings) => <App buildings={buildings} storage={storage} auth={auth} sender={sender} leaderboards={leaderboards} teamStats={teamStats} progressSync={progressSync} sound={sound} installer={installer} />}</BuildingsLoader>
+    <ErrorBoundary>
+      <BuildingsLoader load={loadBuildings}>{(buildings) => <App buildings={buildings} storage={storage} auth={auth} sender={sender} leaderboards={leaderboards} teamStats={teamStats} progressSync={progressSync} sound={sound} installer={installer} />}</BuildingsLoader>
+    </ErrorBoundary>
   </StrictMode>,
 )
 

@@ -360,6 +360,23 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: 'a screen failed to draw',
+    go: async (page) => {
+      await open(page, { progress: threeMatches })
+      // Stands in for a bug: numbers on the cards and in the portfolio's totals are written with
+      // toLocaleString, so breaking that makes the next screen fail while React draws it. That
+      // is the portfolio, unless the deck happens to redraw first; then the tab is already gone.
+      await page.evaluate(() => {
+        Number.prototype.toLocaleString = () => {
+          throw new Error('made to fail by the browser check')
+        }
+      })
+      await tab(page, 'Portfolio').click({ timeout: 2000 }).catch(() => {})
+      await expect(page.getByRole('heading', { name: 'Something broke' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Reload the game' })).toBeVisible()
+    },
+  },
+  {
     name: 'deck, a building with a photo',
     go: async (page) => {
       await openWithPhotos(page)
