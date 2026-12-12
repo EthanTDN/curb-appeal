@@ -166,6 +166,8 @@
   Done when: every screen in e2e/screens.ts has been looked at with forced colours on (Playwright's forcedColors: 'active'); anything that vanished is fixed (stamp outlines, the chosen tab, pressed chips, keyboard focus, the land-use edge of a card) with real borders or the system colours; a browser check keeps the chosen tab and a pressed chip telling apart from the rest in that mode.
 - [x] T083: Leave Back alone when the game is shown inside another page
   Done when: inside a frame (a preview, an embed) the game adds nothing to the history and never steps it back, because Back there belongs to the page around it; sheets and pages still close with their own buttons and Escape; on a page of its own Back works as in T079; the rule is tested with a fake window that is framed, not framed, and not allowed to look.
+- [x] T084: Nothing can be dragged sideways while the game animates
+  Done when: a browser check plays the game with animations on (every other check turns them off) through the intro, a match, a profile, a denied card, a change of page and the end of the day, watching every frame for a scrolling area or page wider than itself; what it finds is fixed (the match sheet and the intro both widened for a moment); AGENTS.md says new animations get a step in that check.
 
 ## Waiting on the owner (not for agents to start)
 

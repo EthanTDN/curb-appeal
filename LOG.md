@@ -588,3 +588,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - browserBackStack() returns null when the window is not the top one (or may not look at its parent), so the game adds no history entries and never calls history.go() there. App already treats a null stack as 'no Back handling'.
 - Why: in a frame the history is shared with the page around it. Stepping it back after closing a sheet could take the player out of a preview or an embed.
 - Tests: a fake window that is the top one, one that is framed, and one whose parent may not be read.
+
+## 2026-12-12: T084 Nothing can be dragged sideways while the game animates
+- Found in the phone preview: when a match's APPROVED stamp came down (it starts at 2.4x its size) the match sheet was wider than itself for about half a second, so it showed a sideways scrollbar and could be dragged sideways. The intro sheet did the same.
+- Fix: sheets and the match screen never scroll sideways (overflow-x: hidden on .sheet and .match).
+- New browser check e2e/motion.spec.ts runs with animations on and watches every frame for a scrolling area, or the page, wider than itself, through the intro, a match, a profile, a denied card, changes of page and the end of the day. It failed on the old styles (div.match and div.sheet.intro) and passes now; 4 repeats passed.
+- That fix also made the layout check stricter inside sheets (it used to skip anything inside a box that scrolls sideways), and it found the intro's APPROVED stamp cut off at the right edge of a 320px phone. The two stamps now shrink with the screen (viewed at 320 and 390px).
+- AGENTS.md: new animations get a step in that check.

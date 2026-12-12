@@ -22,6 +22,8 @@ with a red check doesn't get merged.
 - Keep game rules and logic separate from UI, so the rules can be unit tested.
 - Every new rule or feature gets a test.
 - Every new screen gets an entry in e2e/screens.ts, so the layout and accessibility checks cover it.
+- Anything new that animates gets a step in e2e/motion.spec.ts, the one browser check that plays with
+  animations on (the others turn them off, so they can't see a layout that only breaks mid-animation).
 - Tests and browser checks use the fixed sample buildings in src/test/buildings.json, never the real
   list in src/data/buildings.json, so adding or removing real buildings can't break them.
 - No new dependencies unless the task needs them; note why in LOG.md.
