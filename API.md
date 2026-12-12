@@ -129,7 +129,7 @@ is in `TEAM_EMAILS` **and** is verified by Firebase. Everyone else, signed in or
 same `404` as an address that doesn't exist. Until `FIREBASE_PROJECT_ID` and a team list are both
 set, nobody gets in. Replies are never cached.
 
-In the app, a "Team stats" row appears on the portfolio page only after the API has said yes for
+In the app, a "Team stats" row appears on the You page only after the API has said yes for
 the signed-in account.
 
 ### `/api/progress` (signed-in players)

@@ -180,9 +180,13 @@ export async function mockSignIn(page: Page, account: FakeAccount = newAccount()
   )
 }
 
-/** Signs in through the portfolio page's sheet and leaves the app on the portfolio page. Needs mockSignIn. */
+/** Opens one of the pages from the tab bar at the bottom. */
+export const tab = (page: Page, name: 'Swipe' | 'Portfolio' | 'Leaderboards' | 'You') =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: name === 'Portfolio' ? /^Portfolio/ : name, exact: true })
+
+/** Signs in through the You page's sheet and leaves the app on the You page. Needs mockSignIn. */
 export async function signIn(page: Page) {
-  await page.getByRole('button', { name: /^Portfolio/ }).click()
+  await tab(page, 'You').click()
   await page.getByRole('button', { name: 'Sign in' }).click()
   const sheet = page.getByRole('dialog', { name: 'BuildSD account' })
   await sheet.getByLabel('Email').fill(ACCOUNT.email)
@@ -234,14 +238,24 @@ export async function expectFitsWidth(page: Page, what: string) {
       const line = el.parentElement!.getBoundingClientRect()
       return part.left < line.left - 0.5 || part.right > line.right + 0.5 || part.bottom > line.bottom + 0.5
     })
+    // A tab whose icon, label or count sticks out past the tab's own edges.
+    const crowded = [...document.querySelectorAll('.tab')].filter((tab) => {
+      const box = tab.getBoundingClientRect()
+      return [...tab.children].some((child) => {
+        const r = child.getBoundingClientRect()
+        return r.left < box.left - 0.5 || r.right > box.right + 0.5
+      })
+    })
     return {
       view: window.innerWidth,
       page: document.documentElement.scrollWidth,
       barOverflow: bar ? bar.scrollWidth - bar.clientWidth : 0,
       clipped: clipped.map((el) => el.textContent),
+      crowded: crowded.map((el) => el.textContent),
     }
   })
   expect(m.page, `${what}: the page is wider than the ${m.view}px screen`).toBeLessThanOrEqual(m.view)
   expect(m.barOverflow, `${what}: the top bar's contents are wider than the bar at ${m.view}px`).toBeLessThanOrEqual(0)
   expect(m.clipped, `${what}: cut off in the top bar at ${m.view}px`).toEqual([])
+  expect(m.crowded, `${what}: too wide for its tab at ${m.view}px`).toEqual([])
 }

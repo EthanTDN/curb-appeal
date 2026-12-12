@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { ID_TOKEN, TODAY, mockSignIn, newAccount, open, signIn } from './helpers'
+import { ID_TOKEN, TODAY, mockSignIn, newAccount, open, signIn, tab } from './helpers'
 
 const approve = /^Approve /
 
@@ -110,7 +110,7 @@ test("a signed-in player's portfolio is saved to the account, shows up on a seco
   await expect.poll(() => account.progress?.matches.length).toBe(1)
 
   // A match made after that is saved when the player leaves the app.
-  await page.getByRole('button', { name: 'Swipe', exact: true }).click()
+  await tab(page, 'Swipe').click()
   await page.getByRole('button', { name: approve }).click()
   await page.getByRole('button', { name: 'Keep swiping' }).click()
   await hide(page)
@@ -122,18 +122,17 @@ test("a signed-in player's portfolio is saved to the account, shows up on a seco
   const laptop = await other.newPage()
   await mockSignIn(laptop, account)
   await open(laptop)
-  await expect(laptop.getByRole('button', { name: 'Portfolio 0' })).toBeVisible()
+  await expect(laptop.getByRole('button', { name: 'Portfolio', exact: true })).toBeVisible()
   await signIn(laptop)
-  await expect(laptop.getByText('2 of 10 buildings')).toBeVisible()
-  await expect(laptop.getByRole('button', { name: 'Swipe', exact: true })).toBeVisible()
+  await expect(laptop.getByRole('button', { name: 'Portfolio 2' })).toBeVisible()
 
   // Resetting on the laptop empties the account, and the phone at its next launch.
   await laptop.getByRole('button', { name: 'Reset progress' }).click()
   await laptop.getByRole('button', { name: 'Tap again to remove all matches, on every device' }).click()
   await expect.poll(() => account.epoch).toBe(1)
-  await expect(laptop.getByRole('button', { name: 'Portfolio 0' })).toBeVisible()
+  await expect(laptop.getByRole('button', { name: 'Portfolio', exact: true })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Portfolio 0' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Portfolio', exact: true })).toBeVisible()
   expect(account.progress).toBeNull()
   await other.close()
 })

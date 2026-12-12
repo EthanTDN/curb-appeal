@@ -105,7 +105,7 @@ export function TeamStats({ load, buildings, onBack }: {
         <div className="empty">
           <h2 className="empty-big">This page is for the BuildSD team</h2>
           <p className="empty-text">Sign in with a BuildSD team account to see it.</p>
-          <button type="button" className="btn btn-primary" onClick={onBack}>Back to your portfolio</button>
+          <button type="button" className="btn btn-primary" onClick={onBack}>Back to your page</button>
         </div>
       ) : (
         <>

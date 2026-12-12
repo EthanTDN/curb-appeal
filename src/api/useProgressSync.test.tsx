@@ -62,9 +62,17 @@ describe("saving progress to a signed-in player's account", () => {
     expect(onDevice()!.matches.map((m) => m.id).sort()).toEqual([first.id, second.id, third.id].sort())
   })
 
+  it('the portfolio page says it is saved to the account', async () => {
+    const user = userEvent.setup()
+    start({ saved: game([first.id]) })
+    await user.click(await screen.findByRole('button', { name: 'Portfolio 1' }))
+    expect(await screen.findByText(/Saved to your BuildSD account\./)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save it to a BuildSD account' })).not.toBeInTheDocument()
+  })
+
   it('does nothing for a player who is not signed in', async () => {
     const { sync } = start({ auth: fakeAuth(null), signedIn: false })
-    await screen.findByRole('button', { name: 'Portfolio 0' })
+    await screen.findByRole('button', { name: 'Portfolio' })
     await Promise.resolve()
     expect(sync!.sync).not.toHaveBeenCalled()
   })
@@ -73,7 +81,7 @@ describe("saving progress to a signed-in player's account", () => {
     const user = userEvent.setup()
     const sync = fakeSync(() => ({ status: 'merge', progress: game([second.id]) }))
     start({ sync, auth: fakeAuth(null), signedIn: false })
-    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     const sheet = within(screen.getByRole('dialog', { name: 'BuildSD account' }))
     await user.type(sheet.getByLabelText('Email'), 'sam@example.com')
@@ -81,7 +89,7 @@ describe("saving progress to a signed-in player's account", () => {
     await user.click(sheet.getByRole('button', { name: 'Sign in' }))
     expect(await sheet.findByText(/is saved to your account/)).toBeInTheDocument()
     expect(sync.sync).toHaveBeenCalledTimes(1)
-    expect(screen.getByText('1 of 10 buildings')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Portfolio 1' })).toBeInTheDocument()
   })
 
   it(`saves ${SAVE_AFTER_MS / 1000} seconds after the last swipe, not after every one`, async () => {
@@ -144,7 +152,7 @@ describe("saving progress to a signed-in player's account", () => {
   it('starts over when the account was reset from another device', async () => {
     const sync = fakeSync(() => ({ status: 'replace', progress: null }))
     const { onDevice } = start({ sync, saved: game([first.id, second.id]) })
-    expect(await screen.findByRole('button', { name: 'Portfolio 0' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Portfolio' })).toBeInTheDocument()
     expect(onDevice()).toMatchObject({ matches: [], totals: { approved: 0, denied: 0 } })
   })
 
@@ -165,18 +173,20 @@ describe("saving progress to a signed-in player's account", () => {
   it("tells the account about a reset, and warns that it reaches every device", async () => {
     const user = userEvent.setup()
     const { sync, onDevice } = start({ saved: game([first.id]) })
-    await user.click(await screen.findByRole('button', { name: 'Portfolio 1' }))
+    await screen.findByRole('button', { name: 'Portfolio 1' })
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    expect(screen.getByText(/removes every match from your portfolio, on every device/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Reset progress' }))
     await user.click(screen.getByRole('button', { name: 'Tap again to remove all matches, on every device' }))
     expect(sync!.reset).toHaveBeenCalledWith('u1')
-    expect(screen.getByRole('button', { name: 'Portfolio 0' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Portfolio' })).toBeInTheDocument()
     expect(onDevice()!.matches).toEqual([])
   })
 
   it('a reset on a signed-out device stays on the device', async () => {
     const user = userEvent.setup()
     const { sync } = start({ auth: fakeAuth(null), signedIn: false, saved: game([first.id]) })
-    await user.click(screen.getByRole('button', { name: 'Portfolio 1' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('button', { name: 'Reset progress' }))
     await user.click(screen.getByRole('button', { name: 'Tap again to remove all matches' }))
     expect(sync!.reset).not.toHaveBeenCalled()
@@ -188,7 +198,7 @@ describe("saving progress to a signed-in player's account", () => {
     let online = false
     const sync = fakeSync((_uid, local) => (online ? { status: 'merge', progress: local } : { status: 'failed' }))
     start({ sync })
-    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(await screen.findByRole('button', { name: 'Account' }))
     const sheet = within(screen.getByRole('dialog', { name: 'BuildSD account' }))
     expect(await sheet.findByText(/Couldn’t reach BuildSD to save your portfolio/)).toBeInTheDocument()
@@ -203,7 +213,7 @@ describe("saving progress to a signed-in player's account", () => {
     const user = userEvent.setup()
     const noApi = fakeSync(() => ({ status: 'off' }))
     start({ sync: noApi, saved: game([first.id]) })
-    await user.click(screen.getByRole('button', { name: 'Portfolio 1' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(await screen.findByRole('button', { name: 'Account' }))
     expect(await screen.findByText(/stays on this device for now/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Done' }))

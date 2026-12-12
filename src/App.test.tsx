@@ -104,14 +104,12 @@ describe('leaderboards', () => {
     return memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify({ ...newState(fixed), seenToday: ids, approvedToday: ids, swipesToday: ids.length }) })
   }
 
-  it('opens from the portfolio, and the top bar leads back', async () => {
+  it('opens from the tab bar, and the top bar leads back', async () => {
     const { user } = setup({ leaderboards: empty })
-    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
     await user.click(screen.getByRole('button', { name: 'Leaderboards' }))
     expect(screen.getByRole('heading', { name: 'Leaderboards' })).toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: 'Start swiping' }))
     expect(topCardName()).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
     await user.click(screen.getByRole('button', { name: 'Leaderboards' }))
     await user.click(screen.getByRole('button', { name: 'Curb Appeal, back to swiping' }))
     expect(topCardName()).toBeInTheDocument()
@@ -119,15 +117,75 @@ describe('leaderboards', () => {
 
   it('opens from the end-of-day screen', async () => {
     const { user } = setup({ leaderboards: empty, storage: outOfApprovals() })
-    await user.click(screen.getByRole('button', { name: 'Leaderboards' }))
+    await user.click(screen.getByRole('button', { name: 'See the leaderboards' }))
     expect(screen.getByRole('heading', { name: 'Leaderboards' })).toBeInTheDocument()
   })
 
   it('is nowhere to be found in a build without the API', async () => {
     const { user } = setup({ storage: outOfApprovals() })
-    expect(screen.queryByRole('button', { name: 'Leaderboards' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /leaderboards/i })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'See your portfolio' }))
-    expect(screen.queryByRole('button', { name: 'Leaderboards' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /leaderboards/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('getting around', () => {
+  const tabs = () => within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('button')
+  const current = () => tabs().filter((t) => t.getAttribute('aria-current') === 'page').map((t) => t.textContent)
+
+  it('has a tab for each page, and marks the one being shown', async () => {
+    const { user } = setup({ leaderboards: async (period, which) => ({ period, which, from: '2026-12-07', to: '2026-12-13', minSwipes: 20, buildings: [], neighborhoods: [], landUses: [] }) })
+    expect(tabs().map((t) => t.textContent)).toEqual(['Swipe', 'Portfolio', 'Leaderboards', 'You'])
+    expect(current()).toEqual(['Swipe'])
+    for (const [tab, heading] of [['Portfolio', 'Your portfolio'], ['Leaderboards', 'Leaderboards'], ['You', 'You']]) {
+      await user.click(screen.getByRole('button', { name: tab }))
+      expect(screen.getByRole('heading', { name: heading, level: 1 })).toBeInTheDocument()
+      expect(current()).toEqual([tab])
+    }
+    await user.click(screen.getByRole('button', { name: 'Swipe' }))
+    expect(topCardName()).toBeInTheDocument()
+  })
+
+  it('gives the swiping page a main heading too, for screen readers', () => {
+    setup()
+    expect(screen.getByRole('heading', { name: 'Buildings to swipe', level: 1 })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Buildings to swipe' })).toBeInTheDocument()
+  })
+
+  it('has no leaderboards tab in a build without the API', () => {
+    setup()
+    expect(tabs().map((t) => t.textContent)).toEqual(['Swipe', 'Portfolio', 'You'])
+  })
+
+  it('counts the portfolio on its tab once there is a match', async () => {
+    const { user } = setup({ rand: always })
+    expect(screen.getByRole('button', { name: 'Portfolio' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    await user.click(screen.getByRole('button', { name: 'Keep swiping' }))
+    expect(screen.getByRole('button', { name: 'Portfolio 1' })).toBeInTheDocument()
+  })
+
+  it('shows how to play again from the You page, then goes back to swiping', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    await user.click(screen.getByRole('button', { name: 'Show me' }))
+    const intro = screen.getByRole('dialog', { name: 'How to play' })
+    expect(intro).toHaveTextContent('Step 1 of 3')
+    await user.click(within(intro).getByRole('button', { name: 'Skip' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(topCardName()).toBeInTheDocument()
+  })
+
+  it('keeps settings and starting over on the You page, not the portfolio', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Portfolio' }))
+    expect(screen.queryByRole('button', { name: 'Reset progress' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Saved on this device/)).not.toBeInTheDocument() // no sign-in in this build
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    expect(screen.getByRole('button', { name: 'Reset progress' })).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: /Sound effects/ })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'BuildSD account' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'BuildSD' })).toHaveAttribute('href', 'https://buildsd.org/')
   })
 })
 
@@ -144,7 +202,7 @@ describe('matches', () => {
 
   it('shows an empty portfolio with a way back', async () => {
     const { user } = setup()
-    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    await user.click(screen.getByRole('button', { name: 'Portfolio' }))
     expect(screen.getByText('No matches yet')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Start swiping' }))
     expect(topCardName()).toBeInTheDocument()
@@ -219,12 +277,14 @@ describe('reset', () => {
   it('asks for a second tap before removing matches', async () => {
     const { user } = setup({ rand: always })
     await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
-    await user.click(screen.getByRole('button', { name: 'See portfolio' }))
+    await user.click(screen.getByRole('button', { name: 'Keep swiping' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('button', { name: 'Reset progress' }))
-    expect(screen.getByRole('button', { name: new RegExp(order[0].name) })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Portfolio 1' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Tap again to remove all matches' }))
     expect(screen.getByText(whole(`${DAILY_APPROVALS} approvals left`))).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Portfolio 0' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Portfolio' })).toBeInTheDocument()
+    expect(topCardName()).toBeInTheDocument()
   })
 })
 
@@ -350,6 +410,7 @@ describe('sound', () => {
   it('ticks once when an answer is picked by tapping its label', async () => {
     const { sound, played } = recorder()
     const { user } = setup({ sound })
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('button', { name: 'Make your profile' }))
     played.length = 0
     await user.click(screen.getByText('Right on the trolley line'))
@@ -364,11 +425,11 @@ describe('sound', () => {
     expect(played.filter((name) => name === 'dayOver')).toHaveLength(1)
   })
 
-  it('can be switched off on the profile page, and stays off', async () => {
+  it('can be switched off on the You page, and stays off', async () => {
     const storage = seenIntro()
     const fake = fakeAudio()
     const { user } = setup({ storage, sound: createSoundPlayer({ kv: storage, audio: () => fake.ctx }) })
-    await user.click(screen.getByRole('button', { name: 'Make your profile' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
     const toggle = screen.getByRole('switch', { name: /Sound effects/ })
     expect(toggle).toBeChecked()
     const before = fake.oscillators.length
@@ -382,7 +443,7 @@ describe('sound', () => {
     expect(fake.oscillators).toHaveLength(before)
 
     // back on: it answers with a tick so the player hears that it worked
-    await user.click(screen.getByRole('button', { name: 'Make your profile' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('switch', { name: /Sound effects/ }))
     expect(storage.get(SOUND_KEY)).toBeNull()
     expect(fake.oscillators.length).toBe(before + 1)

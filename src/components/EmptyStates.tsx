@@ -34,7 +34,7 @@ export function DayOver({ reason, approvalsLeft, now, onPortfolio, onLeaderboard
       )}
       <div className="empty-actions">
         <button type="button" className="btn btn-primary" onClick={onPortfolio}>See your portfolio</button>
-        {onLeaderboards && <button type="button" className="btn" onClick={onLeaderboards}>Leaderboards</button>}
+        {onLeaderboards && <button type="button" className="btn" onClick={onLeaderboards}>See the leaderboards</button>}
       </div>
     </section>
   )
@@ -47,7 +47,7 @@ export function AllCaughtUp({ onPortfolio, onLeaderboards }: { onPortfolio: () =
       <p className="empty-text">Buildings you didn't match with come back tomorrow, and new ones get added as BuildSD covers them.</p>
       <div className="empty-actions">
         <button type="button" className="btn btn-primary" onClick={onPortfolio}>See your portfolio</button>
-        {onLeaderboards && <button type="button" className="btn" onClick={onLeaderboards}>Leaderboards</button>}
+        {onLeaderboards && <button type="button" className="btn" onClick={onLeaderboards}>See the leaderboards</button>}
       </div>
     </section>
   )

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { open } from './helpers'
+import { open, tab } from './helpers'
 
 // Nobody can listen to a test run, so these render the game's sounds with the browser's real
 // audio engine into a buffer and measure it: loud enough to hear, never clipping, and over
@@ -59,7 +59,7 @@ test('a match plays the stamp and the fanfare together without clipping', async 
 test('sound stays off once it is switched off', async ({ page }) => {
   await recordAudio(page)
   await open(page)
-  await page.getByRole('button', { name: 'Make your profile' }).click()
+  await tab(page, 'You').click()
   const toggle = page.getByRole('switch', { name: /Sound effects/ })
   await expect(toggle).toBeChecked()
   await toggle.click()
@@ -68,6 +68,6 @@ test('sound stays off once it is switched off', async ({ page }) => {
   await page.reload()
   await page.getByRole('button', { name: /^Deny / }).click()
   expect(await measure(page), 'no audio system is started while sound is off').toBeNull()
-  await page.getByRole('button', { name: 'Make your profile' }).click()
+  await tab(page, 'You').click()
   await expect(page.getByRole('switch', { name: /Sound effects/ })).not.toBeChecked()
 })

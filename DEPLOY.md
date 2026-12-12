@@ -103,7 +103,7 @@ for Production, as plain text:
 | `TEAM_EMAILS` | Emails of the BuildSD accounts that may see team stats, separated by commas. Each must be a verified email in Firebase. |
 
 Redeploy. Signed-in players' portfolios are then saved to their accounts, and the accounts on
-the list get a "Team stats" row on their portfolio page. To remove someone, take their email
+the list get a "Team stats" row on their You page. To remove someone, take their email
 off the list and redeploy.
 
 ### What the free plan covers

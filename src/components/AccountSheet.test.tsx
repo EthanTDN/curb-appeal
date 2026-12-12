@@ -14,22 +14,22 @@ const sheet = () => within(screen.getByRole('dialog', { name: 'BuildSD account' 
 
 const now = () => new Date('2026-12-12T09:00:00')
 
-async function openPortfolio(auth: AuthService | null, storage = memoryStorage({ [INTRO_KEY]: '1' })) {
+async function openYou(auth: AuthService | null, storage = memoryStorage({ [INTRO_KEY]: '1' })) {
   const user = userEvent.setup()
   render(<App buildings={buildings} storage={storage} auth={auth} now={now} rand={() => 0.999} />)
-  await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+  await user.click(screen.getByRole('button', { name: 'You' }))
   return { user, storage }
 }
 
 describe('BuildSD sign-in', () => {
   it('stays hidden when sign-in is not set up', async () => {
-    await openPortfolio(null)
+    await openYou(null)
     expect(screen.queryByText(/BuildSD account/)).not.toBeInTheDocument()
   })
 
   it('loads the account service only when the player opens sign-in', async () => {
     const auth = fakeAuth()
-    const { user } = await openPortfolio(auth)
+    const { user } = await openYou(auth)
     expect(auth.onChange).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(auth.onChange).toHaveBeenCalled()
@@ -38,7 +38,7 @@ describe('BuildSD sign-in', () => {
 
   it('shows a clear error for a wrong password, then signs in', async () => {
     const auth = fakeAuth()
-    const { user, storage } = await openPortfolio(auth)
+    const { user, storage } = await openYou(auth)
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     await user.type(screen.getByLabelText('Email'), 'fan@example.com')
     await user.type(screen.getByLabelText('Password'), 'nope')
@@ -58,7 +58,7 @@ describe('BuildSD sign-in', () => {
 
   it('sends a password reset only once an email is entered', async () => {
     const auth = fakeAuth()
-    const { user } = await openPortfolio(auth)
+    const { user } = await openYou(auth)
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     await user.click(screen.getByRole('button', { name: 'Forgot password?' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Enter your email')
@@ -71,15 +71,23 @@ describe('BuildSD sign-in', () => {
   })
 
   it('points new players to buildsd.org instead of creating accounts here', async () => {
-    const { user } = await openPortfolio(fakeAuth())
+    const { user } = await openYou(fakeAuth())
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(screen.getByRole('link', { name: 'Create an account on buildsd.org' })).toHaveAttribute('href', 'https://buildsd.org/account/login')
+  })
+
+  it('the portfolio says it is only on this device, and offers sign-in', async () => {
+    const { user } = await openYou(fakeAuth())
+    await user.click(screen.getByRole('button', { name: 'Portfolio' }))
+    expect(screen.getByText(/Saved on this device only\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save it to a BuildSD account' }))
+    expect(screen.getByRole('dialog', { name: 'BuildSD account' })).toBeInTheDocument()
   })
 
   it('restores a signed-in player on the next visit and signs out', async () => {
     const auth = fakeAuth({ uid: 'u1', email: 'fan@example.com', displayName: 'Fan' })
     const storage = memoryStorage({ [SIGNED_IN_HINT]: '1', [INTRO_KEY]: '1' })
-    const { user } = await openPortfolio(auth, storage)
+    const { user } = await openYou(auth, storage)
     expect(await screen.findByText(/Signed in as/)).toHaveTextContent('Fan')
 
     await user.click(screen.getByRole('button', { name: 'Account' }))

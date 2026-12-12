@@ -17,7 +17,7 @@ const buildings = [
 
 function show(ids: string[]) {
   const state = { ...newState(new Date('2026-12-12T09:00:00')), matches: ids.map((id, i) => ({ id, at: `2026-12-0${i + 1}T00:00:00Z` })) }
-  render(<Portfolio state={state} buildings={buildings} onOpen={() => {}} onBack={() => {}} onReset={() => {}} />)
+  render(<Portfolio state={state} buildings={buildings} onOpen={() => {}} onBack={() => {}} />)
   return userEvent.setup()
 }
 

@@ -1,0 +1,90 @@
+import { useState } from 'react'
+import type { AccountState } from '../auth/useAccount'
+import type { PlayerProfile } from '../game/profile'
+import type { shareProfile } from '../share/share'
+import { ProfilePage } from './ProfilePage'
+import { SoundSwitch } from './SoundSwitch'
+
+/**
+ * Everything about the player: their dating profile, their BuildSD account, the game's
+ * settings, and starting over.
+ */
+export function YouPage({ profile, onSave, onDelete, share, startInEditor = false, account = { status: 'off' }, onAccount = () => {}, onHowToPlay, onTeamStats, onReset, savedToAccount = false }: {
+  profile: PlayerProfile | null
+  onSave: (p: PlayerProfile) => void
+  onDelete: () => void
+  /** Injected in tests. */
+  share?: typeof shareProfile
+  /** Open on the profile editor: the player came here by tapping "Make profile". */
+  startInEditor?: boolean
+  account?: AccountState
+  onAccount?: () => void
+  /** Shows the first-visit intro again. */
+  onHowToPlay: () => void
+  /** Opens the team-only stats; given only when the signed-in account is on BuildSD's team. */
+  onTeamStats?: () => void
+  onReset: () => void
+  /** Progress is being saved to the signed-in account, so a reset reaches every device. */
+  savedToAccount?: boolean
+}) {
+  const [confirming, setConfirming] = useState(false)
+  return (
+    <ProfilePage profile={profile} onSave={onSave} onDelete={onDelete} share={share} startInEditor={startInEditor}>
+      {account.status !== 'off' && (
+        <section className="you-section" aria-labelledby="you-account">
+          <h2 id="you-account" className="you-heading">BuildSD account</h2>
+          <div className="account-row">
+            {account.status === 'signed-in' ? (
+              <>
+                <p>Signed in as <strong>{account.user.displayName || account.user.email}</strong></p>
+                <button type="button" className="btn btn-small" onClick={onAccount}>Account</button>
+              </>
+            ) : (
+              <>
+                <p>Sign in to save your portfolio and take it to any device.</p>
+                <button type="button" className="btn btn-small btn-primary" onClick={onAccount}>Sign in</button>
+              </>
+            )}
+          </div>
+          {onTeamStats && (
+            <div className="account-row">
+              <p><strong>BuildSD team:</strong> every building’s approvals and denials.</p>
+              <button type="button" className="btn btn-small" onClick={onTeamStats}>Team stats</button>
+            </div>
+          )}
+        </section>
+      )}
+
+      <section className="you-section" aria-labelledby="you-settings">
+        <h2 id="you-settings" className="you-heading">Settings</h2>
+        <SoundSwitch />
+        <div className="setting-row">
+          <span>
+            How to play
+            <small>Swiping, matches and the daily limit, in three steps.</small>
+          </span>
+          <button type="button" className="btn btn-small" onClick={onHowToPlay}>Show me</button>
+        </div>
+      </section>
+
+      <section className="you-section" aria-labelledby="you-reset">
+        <h2 id="you-reset" className="you-heading">Start over</h2>
+        <p className="you-note">
+          Resetting removes every match from your portfolio{savedToAccount ? ', on every device' : ''}. Your dating profile stays.
+        </p>
+        <button
+          type="button"
+          className={`reset${confirming ? ' is-confirming' : ''}`}
+          onClick={() => (confirming ? onReset() : setConfirming(true))}
+          onBlur={() => setConfirming(false)}
+        >
+          {confirming ? (savedToAccount ? 'Tap again to remove all matches, on every device' : 'Tap again to remove all matches') : 'Reset progress'}
+        </button>
+      </section>
+
+      <p className="about">
+        Curb Appeal is made for readers of <a href="https://buildsd.org/">BuildSD</a>, which covers what’s getting built in San Diego.
+      </p>
+    </ProfilePage>
+  )
+}

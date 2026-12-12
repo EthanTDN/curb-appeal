@@ -33,8 +33,10 @@ const withProfile = () => memoryStorage({ [INTRO_KEY]: '1', [PROFILE_KEY]: JSON.
 const slot = (n: number) => screen.getByRole('group', { name: `Prompt ${n} of 3` })
 
 describe('profile page', () => {
-  it('makes a profile from the top bar and keeps it after a reload', async () => {
+  it('makes a profile from the You page and keeps it after a reload', async () => {
     const { user, storage, unmount } = setup()
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    expect(screen.getByRole('heading', { name: 'You' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Make your profile' }))
     expect(screen.getByRole('heading', { name: 'Make your dating profile' })).toBeInTheDocument()
 
@@ -53,17 +55,21 @@ describe('profile page', () => {
     const tags = within(screen.getByRole('list')).getAllByRole('listitem').map((li) => li.textContent)
     expect(tags).toEqual(['Mixed-use', 'Mid-rise', 'Affordable homes'])
     expect(loadProfile(storage)).toEqual(saved)
-    expect(screen.getByRole('button', { name: 'Your profile' })).toBeInTheDocument()
+    // the settings come back under the saved profile
+    expect(screen.getByRole('switch', { name: /Sound effects/ })).toBeInTheDocument()
 
     unmount()
     setup(storage)
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Your profile' }))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'You' }))
     expect(screen.getByRole('heading', { name: 'Swipe Fan' })).toBeInTheDocument()
   })
 
   it('asks for all three answers before saving', async () => {
     const { user, storage } = setup()
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('button', { name: 'Make your profile' }))
+    // the editor has the page to itself
+    expect(screen.queryByRole('switch', { name: /Sound effects/ })).not.toBeInTheDocument()
     await user.click(within(slot(1)).getByRole('radio', { name: 'Right on the trolley line' }))
     await user.click(screen.getByRole('button', { name: 'Save profile' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Pick an answer for each of your three prompts.')
@@ -73,6 +79,7 @@ describe('profile page', () => {
 
   it('never offers the same prompt twice, and a new prompt clears the old answer', async () => {
     const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('button', { name: 'Make your profile' }))
     const question1 = within(slot(1)).getByRole('combobox', { name: 'Prompt 1 question' })
     const options1 = within(question1).getAllByRole('option').map((o) => o.textContent)
@@ -88,6 +95,7 @@ describe('profile page', () => {
 
   it('a name is optional', async () => {
     const { user, storage } = setup()
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('button', { name: 'Make your profile' }))
     for (const n of [1, 2, 3]) await user.click(within(slot(n)).getAllByRole('radio')[0])
     await user.click(screen.getByRole('button', { name: 'Save profile' }))
@@ -98,7 +106,7 @@ describe('profile page', () => {
 
   it('edits an existing profile, with cancel', async () => {
     const { user, storage } = setup(withProfile())
-    await user.click(screen.getByRole('button', { name: 'Your profile' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('button', { name: 'Edit profile' }))
     expect(screen.getByLabelText(/Name/)).toHaveValue('Swipe Fan')
     expect(screen.getByRole('radio', { name: 'Trolley' })).toBeChecked()
@@ -115,25 +123,31 @@ describe('profile page', () => {
 
   it('deletes the profile after a second tap', async () => {
     const { user, storage } = setup(withProfile())
-    await user.click(screen.getByRole('button', { name: 'Your profile' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('button', { name: 'Delete profile' }))
     expect(loadProfile(storage)).not.toBeNull()
     await user.click(screen.getByRole('button', { name: 'Tap again to delete your profile' }))
     expect(loadProfile(storage)).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Make your dating profile' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'You' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Make your profile' })).toBeInTheDocument()
   })
 
   it('the portfolio invites players without a profile to make one', async () => {
     const { user } = setup()
-    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    await user.click(screen.getByRole('button', { name: 'Portfolio' }))
     await user.click(screen.getByRole('button', { name: 'Make profile' }))
     expect(screen.getByRole('heading', { name: 'Make your dating profile' })).toBeInTheDocument()
+    // cancelling lands on the You page, and coming back later doesn't reopen the editor
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('heading', { name: 'You' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Swipe' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    expect(screen.getByRole('heading', { name: 'You' })).toBeInTheDocument()
   })
 
   it('no invite once there is a profile', async () => {
     const { user } = setup(withProfile())
-    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    await user.click(screen.getByRole('button', { name: 'Portfolio' }))
     expect(screen.queryByRole('button', { name: 'Make profile' })).not.toBeInTheDocument()
   })
 })

@@ -85,7 +85,9 @@ export function Deck({ cards, onDecide, onOpen, position, keysEnabled }: Props) 
   const motion = cardMotion(dx, dy, dragging, leaving, prefersReducedMotion())
 
   return (
-    <section className="deck" aria-label="Buildings to swipe">
+    <section className="deck" aria-labelledby="deck-title">
+      {/* The page's main heading, for screen readers; each card's name is a heading under it. */}
+      <h1 id="deck-title" className="visually-hidden">Buildings to swipe</h1>
       <div className="stack">
         {next && (
           <div className="slot slot-next" aria-hidden="true" key={next.id} style={motion.next}>

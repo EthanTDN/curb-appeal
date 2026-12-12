@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { BUILDING_IDS, PROFILE, TODAY, leaderboardReply, matchesWith, mockLeaderboards, mockSignIn, mockTeamStats, open, progress, signIn, teamStatsReply } from './helpers'
+import { BUILDING_IDS, PROFILE, TODAY, leaderboardReply, matchesWith, mockLeaderboards, mockSignIn, mockTeamStats, open, progress, signIn, tab, teamStatsReply } from './helpers'
 
 export interface Screen {
   name: string
@@ -13,8 +13,7 @@ const threeMatches = progress({ matches: matchesWith(BUILDING_IDS.slice(0, 3)), 
 
 async function openLeaderboards(page: Page) {
   await open(page, { progress: threeMatches })
-  await page.getByRole('button', { name: /^Portfolio/ }).click()
-  await page.getByRole('button', { name: 'Leaderboards' }).click()
+  await tab(page, 'Leaderboards').click()
 }
 
 /** Signed in as a BuildSD team account, on the team stats page. */
@@ -97,7 +96,7 @@ export const SCREENS: Screen[] = [
     name: 'portfolio, empty',
     go: async (page) => {
       await open(page)
-      await page.getByRole('button', { name: /^Portfolio/ }).click()
+      await tab(page, 'Portfolio').click()
       await expect(page.getByText('No matches yet')).toBeVisible()
     },
   },
@@ -105,7 +104,7 @@ export const SCREENS: Screen[] = [
     name: 'portfolio',
     go: async (page) => {
       await open(page, { progress: threeMatches })
-      await page.getByRole('button', { name: /^Portfolio/ }).click()
+      await tab(page, 'Portfolio').click()
       await expect(page.getByRole('heading', { name: 'Your portfolio' })).toBeVisible()
     },
   },
@@ -113,24 +112,34 @@ export const SCREENS: Screen[] = [
     name: 'portfolio, one neighborhood',
     go: async (page) => {
       await open(page, { progress: threeMatches })
-      await page.getByRole('button', { name: /^Portfolio/ }).click()
+      await tab(page, 'Portfolio').click()
       await page.getByRole('group', { name: 'Filter by neighborhood' }).getByRole('button').nth(1).click()
       await expect(page.getByRole('region', { name: /^Stats for / })).toBeVisible()
+    },
+  },
+  {
+    name: 'you, before making a profile',
+    go: async (page) => {
+      await mockSignIn(page)
+      await open(page, { progress: threeMatches })
+      await tab(page, 'You').click()
+      await expect(page.getByRole('heading', { name: 'You', exact: true })).toBeVisible()
     },
   },
   {
     name: 'your profile, editor',
     go: async (page) => {
       await open(page)
+      await tab(page, 'You').click()
       await page.getByRole('button', { name: 'Make your profile' }).click()
       await expect(page.getByRole('heading', { name: /Make your dating profile/ })).toBeVisible()
     },
   },
   {
-    name: 'your profile, saved',
+    name: 'you, with a profile',
     go: async (page) => {
       await open(page, { profile: PROFILE })
-      await page.getByRole('button', { name: 'Your profile' }).click()
+      await tab(page, 'You').click()
       await expect(page.getByRole('heading', { name: 'Sam' })).toBeVisible()
     },
   },
@@ -187,7 +196,7 @@ export const SCREENS: Screen[] = [
     go: async (page) => {
       await mockSignIn(page)
       await open(page, { progress: threeMatches })
-      await page.getByRole('button', { name: /^Portfolio/ }).click()
+      await tab(page, 'You').click()
       await page.getByRole('button', { name: 'Sign in' }).click()
       const sheet = page.getByRole('dialog', { name: 'BuildSD account' })
       await sheet.getByLabel('Email').fill('pat@example.com')
@@ -208,14 +217,35 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: 'you, signed in',
+    go: async (page) => {
+      await mockSignIn(page)
+      await mockTeamStats(page, false)
+      await open(page, { progress: threeMatches, profile: PROFILE })
+      await signIn(page)
+      await expect(page.getByText(/^Signed in as/)).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Team stats' })).toHaveCount(0)
+    },
+  },
+  {
+    name: 'you, signed in to a team account',
+    go: async (page) => {
+      await mockSignIn(page)
+      await mockTeamStats(page, true)
+      await open(page, { progress: threeMatches })
+      await signIn(page)
+      await expect(page.getByRole('button', { name: 'Team stats' })).toBeVisible()
+    },
+  },
+  {
     name: 'portfolio, signed in',
     go: async (page) => {
       await mockSignIn(page)
       await mockTeamStats(page, false)
       await open(page, { progress: threeMatches })
       await signIn(page)
-      await expect(page.getByText(/^Signed in as/)).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Team stats' })).toHaveCount(0)
+      await tab(page, 'Portfolio').click()
+      await expect(page.getByText(/Saved to your BuildSD account/)).toBeVisible()
     },
   },
   {

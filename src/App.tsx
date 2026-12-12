@@ -18,17 +18,16 @@ import { SoundProvider, soundForClick } from './sound/SoundContext'
 import { clearProfile, loadProfile, saveProfile, type PlayerProfile } from './game/profile'
 import { browserStorage, clearState, loadState, markIntroSeen, saveState, shouldShowIntro, type KeyValue } from './game/storage'
 import { AccountSheet } from './components/AccountSheet'
-import { Avatar } from './components/Avatar'
 import { Deck } from './components/Deck'
 import { AllCaughtUp, DayOver } from './components/EmptyStates'
 import { Intro } from './components/Intro'
 import { Leaderboards } from './components/Leaderboards'
 import { MatchScreen } from './components/MatchScreen'
 import { Portfolio } from './components/Portfolio'
-import { ProfilePage } from './components/ProfilePage'
 import { ProfileSheet } from './components/ProfileSheet'
-import { SoundSwitch } from './components/SoundSwitch'
+import { TabBar, type Tab } from './components/TabBar'
 import { TeamStats } from './components/TeamStats'
+import { YouPage } from './components/YouPage'
 
 interface Props {
   buildings: Building[]
@@ -66,6 +65,12 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     [kv],
   )
   const [view, setView] = useState<'swipe' | 'portfolio' | 'you' | 'leaderboards' | 'team'>('swipe')
+  // True when the You page was opened by an invitation to make a profile: it opens on the editor.
+  const [startInEditor, setStartInEditor] = useState(false)
+  const go = (to: typeof view) => {
+    setStartInEditor(false)
+    setView(to)
+  }
   const [player, setPlayer] = useState(() => loadProfile(kv))
   const [profile, setProfile] = useState<Building | null>(null)
   const [match, setMatch] = useState<Building | null>(null)
@@ -73,8 +78,8 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   const [intro, setIntro] = useState(() => shouldShowIntro(kv))
   const account = useAccount(auth, kv)
   const uid = account.state.status === 'signed-in' ? account.state.user.uid : null
-  // Asked only once the portfolio is open: that's where the link to the team page lives.
-  const onTeam = useTeamAccess(teamStats, uid, view === 'portfolio' || view === 'team')
+  // Asked only once the You page is open: that's where the link to the team page lives.
+  const onTeam = useTeamAccess(teamStats, uid, view === 'you' || view === 'team')
 
   const applySync = useCallback(
     (outcome: Extract<SyncOutcome, { status: 'merge' | 'replace' }>) => {
@@ -118,6 +123,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   const finishIntro = useCallback(() => {
     markIntroSeen(kv)
     setIntro(false)
+    setView('swipe')
   }, [kv])
   const keepSwiping = useCallback(() => setMatch(null), [])
   const updateProfile = (p: PlayerProfile | null) => {
@@ -129,15 +135,18 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   }
   const goPortfolio = () => {
     setMatch(null)
-    setView('portfolio')
+    go('portfolio')
   }
-  const goLeaderboards = leaderboards ? () => setView('leaderboards') : undefined
+  const goLeaderboards = leaderboards ? () => go('leaderboards') : undefined
+  const signedOut = account.state.status !== 'off' && account.state.status !== 'signed-in'
+  // The team page is reached from the You page, so that tab stays lit while it shows.
+  const tab: Tab = view === 'team' ? 'you' : view
 
   return (
     <SoundProvider value={sfx}>
     <div className="app" onClickCapture={(e) => soundForClick(e, sfx)} onPointerDownCapture={sfx.unlock}>
       <header className="topbar">
-        <button type="button" className="wordmark" onClick={() => setView('swipe')} aria-label="Curb Appeal, back to swiping">
+        <button type="button" className="wordmark" onClick={() => go('swipe')} aria-label="Curb Appeal, back to swiping">
           Curb Appeal
         </button>
         <div className="status">
@@ -156,70 +165,45 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             </span>
           )}
         </div>
-        <button
-          type="button"
-          className={`nav-portfolio${view === 'portfolio' ? ' is-active' : ''}`}
-          onClick={() => setView(view === 'portfolio' ? 'swipe' : 'portfolio')}
-        >
-          {view === 'portfolio' ? 'Swipe' : (
-            <>
-              <svg className="nav-icon" viewBox="0 0 20 20" aria-hidden="true">
-                <rect x="5.5" y="2.5" width="11" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-                <rect x="2.5" y="4.5" width="11" height="14" rx="2" fill="var(--card)" stroke="currentColor" strokeWidth="1.8" />
-              </svg>
-              <span className="nav-word">Portfolio</span>{' '}
-              {matchCount}
-            </>
-          )}
-        </button>
-        <button
-          type="button"
-          className={`nav-you${view === 'you' ? ' is-active' : ''}`}
-          onClick={() => setView(view === 'you' ? 'swipe' : 'you')}
-          aria-label={player ? 'Your profile' : 'Make your profile'}
-        >
-          {player ? (
-            <Avatar id={player.avatar} size={36} />
-          ) : (
-            <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
-              <circle cx="18" cy="18" r="16.5" fill="var(--card)" stroke="var(--ink)" strokeWidth="2" />
-              <circle cx="18" cy="14" r="5" fill="none" stroke="var(--ink)" strokeWidth="2.2" />
-              <path d="M9.5 27c1.5-4.5 4.8-7 8.5-7s7 2.5 8.5 7" fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
-            </svg>
-          )}
-        </button>
       </header>
 
       <main className="main">
-        {view === 'you' ? (
-          <>
-            <ProfilePage profile={player} onSave={updateProfile} onDelete={() => updateProfile(null)} />
-            <SoundSwitch />
-          </>
-        ) : view === 'leaderboards' && leaderboards ? (
-          <Leaderboards load={leaderboards} buildings={buildings} onOpen={setProfile} onBack={() => setView('swipe')} />
+        {view === 'leaderboards' && leaderboards ? (
+          <Leaderboards load={leaderboards} buildings={buildings} onOpen={setProfile} onBack={() => go('swipe')} />
         ) : view === 'team' && teamStats && onTeam ? (
-          <TeamStats load={teamStats} buildings={buildings} onBack={() => setView('portfolio')} />
-        ) : view === 'portfolio' || view === 'team' ? (
-          <Portfolio
-            state={state}
-            buildings={buildings}
-            onOpen={setProfile}
+          <TeamStats load={teamStats} buildings={buildings} onBack={() => go('you')} />
+        ) : view === 'you' || view === 'team' ? (
+          <YouPage
+            profile={player}
+            startInEditor={startInEditor}
+            onSave={updateProfile}
+            onDelete={() => updateProfile(null)}
             account={account.state}
             onAccount={openAccount}
-            hasProfile={!!player}
-            onProfile={() => setView('you')}
-            onLeaderboards={goLeaderboards}
-            onTeamStats={onTeam ? () => setView('team') : undefined}
-            onBack={() => setView('swipe')}
+            onHowToPlay={() => setIntro(true)}
+            onTeamStats={onTeam ? () => go('team') : undefined}
             onReset={() => {
               clearState(kv)
               commit(newState(now()))
               // Signed in: the account's saved game goes too, or it would come straight back.
               saved.reset()
-              setView('swipe')
+              go('swipe')
             }}
             savedToAccount={uid !== null && saved.status !== 'off'}
+          />
+        ) : view === 'portfolio' ? (
+          <Portfolio
+            state={state}
+            buildings={buildings}
+            onOpen={setProfile}
+            hasProfile={!!player}
+            onProfile={() => {
+              setStartInEditor(true)
+              setView('you')
+            }}
+            onBack={() => go('swipe')}
+            savedToAccount={uid !== null && saved.status !== 'off'}
+            onSignIn={signedOut ? openAccount : undefined}
           />
         ) : end ? (
           <DayOver reason={end} approvalsLeft={left} now={now} onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} />
@@ -235,6 +219,8 @@ export default function App({ buildings, storage, rand = Math.random, now = real
           />
         )}
       </main>
+
+      <TabBar current={tab} onGo={go} matchCount={matchCount} leaderboards={!!leaderboards} avatar={player?.avatar} />
 
       {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} theirType={isTheirType(profile, player)} onClose={closeProfile} />}
       {accountOpen && auth && <AccountSheet state={account.state} service={auth} saving={saved.status} onClose={closeAccount} />}

@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { AVATARS, type AvatarId } from '../data/avatars'
 import { PROFILE_PROMPTS, PROFILE_PROMPT_COUNT, findAnswer, findPrompt } from '../data/profilePrompts'
 import { LAND_USES, LAND_USE_LABEL, STATUSES } from '../data/schema'
@@ -11,15 +11,22 @@ import { makeProfileImage } from '../share/profileCard'
 import { useSound } from '../sound/SoundContext'
 import { AVATAR_BG, Avatar } from './Avatar'
 
-export function ProfilePage({ profile, onSave, onDelete, share = shareProfile }: {
+/**
+ * The player's own dating profile: an invitation to make one, the profile, or the editor.
+ * `children` (the rest of the You page) show under the first two and step aside for the editor.
+ */
+export function ProfilePage({ profile, onSave, onDelete, share = shareProfile, startInEditor = false, children }: {
   profile: PlayerProfile | null
   onSave: (p: PlayerProfile) => void
   onDelete: () => void
   /** Injected in tests. */
   share?: typeof shareProfile
+  /** Open on the editor instead of the invitation or the profile. */
+  startInEditor?: boolean
+  children?: ReactNode
 }) {
-  const [editing, setEditing] = useState(profile === null)
-  if (editing || !profile) {
+  const [editing, setEditing] = useState(startInEditor)
+  if (editing) {
     return (
       <ProfileForm
         initial={profile}
@@ -27,28 +34,43 @@ export function ProfilePage({ profile, onSave, onDelete, share = shareProfile }:
           onSave(p)
           setEditing(false)
         }}
-        onCancel={profile ? () => setEditing(false) : undefined}
+        onCancel={() => setEditing(false)}
       />
     )
   }
+  if (!profile) {
+    return (
+      <section className="profile-page" aria-labelledby="you-title">
+        <h1 id="you-title" className="page-title">You</h1>
+        <div className="profile-invite">
+          <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+            <circle cx="32" cy="32" r="30" fill="var(--tan)" stroke="var(--ink)" strokeWidth="3" />
+            <circle cx="32" cy="25" r="9" fill="var(--card)" stroke="var(--ink)" strokeWidth="3" />
+            <path d="M14 52c2.5-9 9.5-14 18-14s15.5 5 18 14" fill="var(--card)" stroke="var(--ink)" strokeWidth="3" strokeLinecap="round" />
+          </svg>
+          <div>
+            <h2 className="invite-title">Buildings want to know who’s swiping</h2>
+            <p>Make a dating profile. Buildings that are your type say yes more often.</p>
+          </div>
+          <button type="button" className="btn btn-primary" onClick={() => setEditing(true)}>Make your profile</button>
+        </div>
+        {children}
+      </section>
+    )
+  }
   return (
-    <ProfileView
-      profile={profile}
-      share={share}
-      onEdit={() => setEditing(true)}
-      onDelete={() => {
-        onDelete()
-        setEditing(true)
-      }}
-    />
+    <ProfileView profile={profile} share={share} onEdit={() => setEditing(true)} onDelete={onDelete}>
+      {children}
+    </ProfileView>
   )
 }
 
-function ProfileView({ profile, share, onEdit, onDelete }: {
+function ProfileView({ profile, share, onEdit, onDelete, children }: {
   profile: PlayerProfile
   share: typeof shareProfile
   onEdit: () => void
   onDelete: () => void
+  children?: ReactNode
 }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -100,6 +122,7 @@ function ProfileView({ profile, share, onEdit, onDelete }: {
       >
         {confirming ? 'Tap again to delete your profile' : 'Delete profile'}
       </button>
+      {children}
     </section>
   )
 }
@@ -124,7 +147,7 @@ function draftFrom(p: PlayerProfile | null): Draft {
 function ProfileForm({ initial, onSave, onCancel }: {
   initial: PlayerProfile | null
   onSave: (p: PlayerProfile) => void
-  onCancel?: () => void
+  onCancel: () => void
 }) {
   const [draft, setDraft] = useState(() => draftFrom(initial))
   const [error, setError] = useState('')
@@ -232,7 +255,7 @@ function ProfileForm({ initial, onSave, onCancel }: {
       <p className="form-error" role="alert">{error}</p>
       <div className="profile-actions">
         <button type="submit" className="btn btn-primary" data-sound="none">Save profile</button>
-        {onCancel && <button type="button" className="btn" onClick={onCancel}>Cancel</button>}
+        <button type="button" className="btn" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   )

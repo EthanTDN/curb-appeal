@@ -63,7 +63,7 @@ p, h1, h2, h3 { margin: 0; }
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  padding: env(safe-area-inset-top) 14px env(safe-area-inset-bottom);
+  padding: env(safe-area-inset-top) 14px 0;
 }
 /* On a wide screen the game is a column of paper on a tan desk. */
 @media (min-width: 560px) {
@@ -82,17 +82,11 @@ p, h1, h2, h3 { margin: 0; }
   border: 0;
   padding: 0;
   color: var(--green-deep);
-  /* Full size from 390px up; shrinks steadily on narrower phones so the bar always fits. */
-  font-size: clamp(1rem, calc(1.42rem - (390px - 100vw) * 0.1), 1.42rem);
+  font-size: 1.55rem;
   line-height: 1;
-  white-space: nowrap;
 }
 .topbar > * { white-space: nowrap; }
-@media (max-width: 350px) {
-  .topbar { gap: 6px; }
-  .swipes-left { font-size: 0.82rem; }
-}
-/* The middle of the bar takes whatever room is left between the name and the buttons. */
+/* The day's status takes whatever room is left beside the name. */
 .status {
   flex: 1 1 0;
   display: flex;
@@ -132,35 +126,69 @@ p, h1, h2, h3 { margin: 0; }
 .streak svg { width: 10px; height: 12px; fill: var(--flame); stroke: var(--ink); stroke-width: 0.9; }
 .streak.is-pending { color: var(--ink-soft); }
 .streak.is-pending svg { fill: none; stroke: var(--ink-soft); stroke-width: 1.2; }
-.nav-portfolio {
-  border: 2px solid var(--ink);
-  background: var(--card);
+/* ---------- Tab bar ---------- */
+.tabbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  margin: 0 -14px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 2px solid var(--ink);
+}
+.tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 2px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-soft);
+}
+.tab-icon {
+  --tab-bg: var(--paper);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 30px;
   border-radius: 999px;
-  padding: 6px 14px;
+  color: var(--ink);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.tab-icon svg { display: block; width: 24px; height: 24px; }
+.tab-label { font-family: var(--cond); font-weight: 700; font-size: 0.9rem; line-height: 1; letter-spacing: 0.01em; }
+.tab[aria-current='page'] { color: var(--ink); }
+.tab[aria-current='page'] .tab-icon { --tab-bg: var(--ink); background: var(--ink); color: var(--card); }
+.tab:active .tab-icon { transform: scale(0.94); }
+.tab-count {
+  position: absolute;
+  top: -2px;
+  left: calc(50% + 9px);
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--residential);
+  color: var(--ink);
+  font-size: 0.74rem;
   font-weight: 700;
-  font-size: 0.92rem;
+  line-height: 17px;
   font-variant-numeric: tabular-nums;
-}
-.nav-portfolio.is-active { background: var(--ink); color: var(--card); }
-.nav-portfolio { display: inline-flex; align-items: center; gap: 5px; }
-.nav-icon { width: 17px; height: 17px; }
-/* Narrow phones: a cards icon instead of the word, which stays for screen readers. */
-@media (max-width: 424px) {
-  .nav-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .nav-portfolio { padding: 6px 11px; }
-}
-@media (max-width: 350px) {
-  .nav-portfolio { padding: 6px 9px; }
-}
-@media (min-width: 425px) {
-  .nav-icon { display: none; }
 }
 
 .main { flex: 1; display: flex; flex-direction: column; min-height: 0; padding-bottom: 14px; }
 
 /* ---------- Deck ---------- */
 .deck { flex: 1; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
-.stack { position: relative; flex: 1; min-height: 480px; }
+.stack { position: relative; flex: 1; min-height: 300px; }
 .slot { position: absolute; inset: 0; }
 .slot-top { touch-action: none; cursor: grab; will-change: transform; z-index: 2; }
 .slot-top:active { cursor: grabbing; }
@@ -234,6 +262,21 @@ p, h1, h2, h3 { margin: 0; }
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/*
+ * Short screens (a phone browser with its toolbars showing): the notice gives up a line or
+ * two so the building's picture keeps its height and the whole deck fits without scrolling.
+ */
+@media (max-height: 700px) {
+  .bio { -webkit-line-clamp: 2; }
+}
+@media (max-height: 600px) {
+  .topbar { padding: 8px 2px 6px; }
+  .deck { gap: 10px; }
+  .notice { padding: 10px 14px 12px; gap: 4px; }
+  .notice-head { display: none; }
+  .deck-count { margin: 0 0 -4px; }
 }
 
 /* Rubber stamps */
@@ -466,9 +509,27 @@ p, h1, h2, h3 { margin: 0; }
 .intro-actions .btn { flex: 1; }
 
 /* Player profile */
-.nav-you { flex: none; padding: 0; border: 0; background: none; border-radius: 50%; line-height: 0; }
-.nav-you svg { display: block; }
-.nav-you.is-active { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink); }
+.profile-invite {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 14px;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 5px 0 var(--ink);
+  font-size: 1.02rem;
+  line-height: 1.35;
+}
+.profile-invite svg { display: block; }
+.profile-invite .btn { grid-column: 1 / -1; }
+.invite-title { font-family: var(--display); font-weight: 400; font-size: 1.3rem; line-height: 1.1; margin-bottom: 4px; text-wrap: balance; }
+.you-section { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.you-heading { font-family: var(--display); font-weight: 400; font-size: 1.3rem; line-height: 1.1; }
+.you-note { font-size: 0.98rem; line-height: 1.4; color: var(--ink-soft); }
+.about { margin-top: 6px; padding-top: 12px; border-top: 2px solid var(--line); font-size: 0.92rem; line-height: 1.4; color: var(--ink-soft); }
+.about a { color: var(--ink); font-weight: 700; }
 .profile-page { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; padding-bottom: 8px; }
 .profile-lede, .form-hint { font-size: 1.05rem; line-height: 1.4; color: var(--ink-soft); }
 .form-hint { margin-top: -10px; font-size: 0.98rem; }

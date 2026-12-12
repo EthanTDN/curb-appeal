@@ -75,7 +75,7 @@ describe('accessibility (axe)', () => {
     expect(await axeProblems()).toEqual([])
   })
 
-  it('portfolio with stats, filter and sign-in row', async () => {
+  it('portfolio with stats and filter', async () => {
     const user = setup(withMatches())
     await user.click(screen.getByRole('button', { name: 'Portfolio 3' }))
     await user.click(within(screen.getByRole('group', { name: 'Filter by neighborhood' })).getAllByRole('button')[1])
@@ -84,20 +84,27 @@ describe('accessibility (axe)', () => {
 
   it('empty portfolio', async () => {
     const user = setup()
-    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    await user.click(screen.getByRole('button', { name: 'Portfolio' }))
     expect(await axeProblems()).toEqual([])
   })
 
   it('sign-in sheet, including an error', async () => {
     const user = setup()
-    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     await user.click(screen.getByRole('button', { name: 'Forgot password?' }))
     expect(await axeProblems()).toEqual([])
   })
 
+  it('You page before a profile is made', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    expect(await axeProblems()).toEqual([])
+  })
+
   it('profile editor', async () => {
     const user = setup()
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('button', { name: 'Make your profile' }))
     await user.click(screen.getByRole('button', { name: 'Save profile' }))
     expect(await axeProblems()).toEqual([])
@@ -110,7 +117,7 @@ describe('accessibility (axe)', () => {
       lookingFor: { types: ['residential'], heights: [], stages: ['proposed'], extras: [] },
     }
     const user = setup(memoryStorage({ [INTRO_KEY]: '1', [PROFILE_KEY]: JSON.stringify(profile) }))
-    await user.click(screen.getByRole('button', { name: 'Your profile' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
     expect(await axeProblems()).toEqual([])
   })
 

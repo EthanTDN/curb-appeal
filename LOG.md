@@ -292,3 +292,13 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Tests: the sound data (short, quiet, in range, approve rises, deny falls), the player against a fake audio system, and the app (which sound each action plays, one tick per label tap, the switch).
 - Browser checks (e2e/sound.spec.ts) render the real audio into a buffer and measure it: a denial peaks at about 0.25 of full scale and is over in a third of a second; stamp plus fanfare peaks at about 0.45 with no clipping and is silent after 1.2 s.
 - Not checked: how it sounds on a real phone speaker. The numbers say audible and not harsh; the volume is one constant (MASTER_GAIN) if it needs changing.
+
+## 2026-12-12: T054 A tab bar for getting around, and a You page for settings
+- src/components/TabBar.tsx: a bar at the bottom of every page with Swipe, Portfolio (a gold badge counts the matches), Leaderboards (only where the API exists) and You. The tab being shown has aria-current. The team stats page keeps the You tab lit.
+- The top bar is now just the name and the day's status, so it no longer needs to shrink or hide words on narrow phones.
+- src/components/YouPage.tsx: the dating profile, BuildSD sign-in, team stats for team accounts, the sound switch, 'How to play' (shows the intro again) and 'Reset progress'. A player without a profile gets an invitation instead of an open form; the editor has the page to itself.
+- The portfolio page keeps the collection, one invitation to make a profile (it opens the editor directly), and a line saying where the portfolio is saved, with a sign-in link when signed out.
+- End-of-day screens: the button is now 'See the leaderboards', so it isn't confused with the tab.
+- The card stack's minimum height went from 480px to 300px and the notice drops a line or two on short screens, so the whole deck fits a 390x664, 360x640 and 375x553 screen without scrolling. Checked in e2e/layout.spec.ts, with the tab bar staying at the bottom of a long page and every tab's contents fitting from 320 to 430px.
+- The swiping page had no main heading. The browser accessibility check had been passing it by mistake: axe skips that rule when one element covers most of the screen, which the top card used to. It now has a heading for screen readers ('Buildings to swipe').
+- e2e/screens.ts: the You page before a profile, with a profile, signed in, and signed in to a team account. `npm run shots` takes SHOTS_HEIGHT for short screens.

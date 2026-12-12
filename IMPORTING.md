@@ -69,7 +69,7 @@ that has ever shipped. Commit that file with the building. Plain `npm run check-
 pull request checks run) fails if an id is new and unregistered, missing, or reused.
 
 `check-data` names any problem and the building it's in. In the dev server, swipe until the
-building shows up, or use "Reset progress" in the portfolio to reshuffle.
+building shows up, or use "Reset progress" on the You page to reshuffle.
 
 ## Removing a building
 

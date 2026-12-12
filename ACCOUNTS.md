@@ -19,7 +19,7 @@ password). Signing in is optional: the game works the same without it.
 - **Progress made before signing in joins the account.** After that the device follows whichever
   account is signed in; a second account on the same device gets its own game, not the first one's.
 - **"Reset progress" while signed in empties the account's save on every device.**
-- **Team stats.** Accounts on the API's team list get a "Team stats" row on their portfolio page.
+- **Team stats.** Accounts on the API's team list get a "Team stats" row on their You page.
 - **The dating profile stays on the device.** It isn't saved to the account.
 
 Curb Appeal never sees or stores passwords: they go straight from the form to Firebase. It does
