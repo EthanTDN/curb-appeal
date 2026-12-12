@@ -48,7 +48,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return
+  const url = new URL(req.url)
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return
+  // The API is live data: never answer it from this cache, and never store it here.
+  if (url.pathname.startsWith('/api/')) return
 
   if (req.mode === 'navigate') {
     const shellUrl = new URL('./', self.registration.scope).href
