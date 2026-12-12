@@ -205,3 +205,12 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - The router is now a table of routes, and unknown paths such as /api/constructor are a plain 404.
 - Tested the whole thing in Cloudflare's local Pages runtime (wrangler pages dev dist --d1 DB=...): the Function compiles as is, the tables create themselves, a repeated swipe isn't counted twice, and the site's own files are served without touching the Function.
 - Tests: 22 new. Date ranges, query parsing, scoring, ranking and ties, roll-up into neighborhoods and types, each period against the real local D1, top-of-list only, the 20-swipe floor, caching and expiry, and swipes posted by 25 devices showing up on the board.
+
+## 2026-12-12: T043 The app sends swipes to the API
+- src/api/outbox.ts: a random device id made on first use (kept in localStorage under curb-appeal:device, tied to nothing else) and the queue of swipes waiting to be sent (curb-appeal:outbox). The queue holds one swipe per building per day and drops anything older than yesterday, which the API would refuse anyway, so it stays small even where it can never be sent.
+- src/api/sender.ts: createSender() posts the queue to /api/swipes, up to 50 at a time, once 5 swipes are waiting, at launch, and whenever the app is hidden or closed (the request is sent with keepalive so it survives the page going away).
+- Failures never touch the game. Offline or a server error: the swipes stay queued, and swiping alone doesn't retry for a minute. A batch the API refuses outright (400, 413) is dropped so it can't block the queue. Where there is no API at all (404, 405, or a static host answering with a web page) it stops asking for the rest of the visit.
+- App takes an optional sender and hands it each decision the game allowed, with whether it matched. main.tsx creates the storage once and shares it between the game and the sender.
+- VITE_API=off builds an app that sends nothing (for hosts that only serve files); it is on by default. .env.example explains it.
+- Local development: 'npm run build && npm run api' serves the built site and the API together at localhost:8788 with a local database (.wrangler/, ignored by git). With that running, 'npm run dev' forwards /api to it.
+- Tests: 27 new. Device id, queue rules, and the sender with a fake fetch: batching, offline, server errors, back-off, no API, refused batches, long queues, stale swipes, one request at a time, and a swipe made while a request is in flight. Two App tests cover what gets reported.

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import type { SwipeSender } from './api/sender'
 import { firebaseAuthService, firebaseSettings, type AuthService } from './auth/auth'
 import { useAccount } from './auth/useAccount'
 import type { Building } from './data/schema'
@@ -25,13 +26,15 @@ interface Props {
   now?: () => Date
   /** BuildSD sign-in; null when this build has no Firebase settings. */
   auth?: AuthService | null
+  /** Sends swipes to the API for the leaderboards; without one the game just doesn't report them. */
+  sender?: SwipeSender | null
 }
 
 const realNow = () => new Date()
 const settings = firebaseSettings()
 const defaultAuth = settings ? firebaseAuthService(settings) : null
 
-export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = defaultAuth }: Props) {
+export default function App({ buildings, storage, rand = Math.random, now = realNow, auth = defaultAuth, sender = null }: Props) {
   const kv = useMemo(() => storage ?? browserStorage(), [storage])
   const [state, setState] = useState(() => loadState(kv, now()))
   const [view, setView] = useState<'swipe' | 'portfolio' | 'you'>('swipe')
@@ -57,6 +60,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     if (!r.ok) return
     saveState(kv, r.state)
     setState(r.state)
+    sender?.record({ building: b.id, direction, matched: r.matched, day: r.state.day })
     if (r.matched) setMatch(b)
   }
 

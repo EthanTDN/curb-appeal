@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import raw from './data/buildings.json'
 import type { Building } from './data/schema'
 import App from './App'
+import type { SwipeSender } from './api/sender'
 import { DAILY_APPROVALS, DAILY_SEEN, deck, newState } from './game/game'
 import { INTRO_KEY, STORAGE_KEY, memoryStorage, type KeyValue } from './game/storage'
 
@@ -16,10 +17,10 @@ const always = () => 0
 /** A device that has already seen the intro. */
 const seenIntro = () => memoryStorage({ [INTRO_KEY]: '1' })
 
-function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[] } = {}) {
+function setup(opts: { rand?: () => number; storage?: KeyValue; list?: Building[]; sender?: SwipeSender } = {}) {
   const storage = opts.storage ?? seenIntro()
   const user = userEvent.setup()
-  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} />)
+  const utils = render(<App buildings={opts.list ?? buildings} storage={storage} rand={opts.rand ?? never} now={now} sender={opts.sender} />)
   return { user, storage, ...utils }
 }
 
@@ -68,6 +69,28 @@ describe('swiping', () => {
     first.unmount()
     setup({ storage })
     expect(screen.getByRole('button', { name: `Deny ${order[1].name}` })).toBeInTheDocument()
+  })
+})
+
+describe('reporting swipes for the leaderboards', () => {
+  it('hands each decision to the sender, with whether it matched', async () => {
+    const sender = { record: vi.fn(), flush: vi.fn(async () => {}) }
+    const { user } = setup({ sender, rand: always })
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    await user.click(screen.getByRole('button', { name: 'Keep swiping' }))
+    await user.click(screen.getByRole('button', { name: `Deny ${order[1].name}` }))
+    expect(sender.record.mock.calls.map(([e]) => e)).toEqual([
+      { building: order[0].id, direction: 'approve', matched: true, day: '2026-12-12' },
+      { building: order[1].id, direction: 'deny', matched: false, day: '2026-12-12' },
+    ])
+  })
+
+  it("reports nothing for a swipe the game didn't allow", async () => {
+    const sender = { record: vi.fn(), flush: vi.fn(async () => {}) }
+    const state = { ...newState(fixed), seenToday: order.slice(0, DAILY_APPROVALS).map((b) => b.id), approvedToday: order.slice(0, DAILY_APPROVALS).map((b) => b.id), swipesToday: DAILY_APPROVALS }
+    const { user } = setup({ sender, storage: memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify(state) }) })
+    await user.keyboard('{ArrowRight}')
+    expect(sender.record).not.toHaveBeenCalled()
   })
 })
 
