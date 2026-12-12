@@ -1,6 +1,25 @@
 // Portfolio numbers and filters as pure functions, so the page stays simple and tested.
 import { LAND_USES, RARITIES, type Building, type LandUse, type Rarity } from '../data/schema'
-import type { GameState } from './game'
+import { dayKey, previousDay, type GameState } from './game'
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/**
+ * When the player matched with a building, in words for "matched ...": "today", "yesterday",
+ * "Dec 3", or "Dec 3, 2025" for another year. Days are the player's own calendar days. Null when
+ * they haven't matched, or the saved date can't be read.
+ */
+export function matchedWhen(state: GameState, id: string, now: Date): string | null {
+  const match = state.matches.find((m) => m.id === id)
+  const at = match ? new Date(match.at) : null
+  if (!at || Number.isNaN(at.getTime())) return null
+  const day = dayKey(at)
+  const today = dayKey(now)
+  if (day === today) return 'today'
+  if (day === previousDay(today)) return 'yesterday'
+  const date = `${MONTHS[at.getMonth()]} ${at.getDate()}`
+  return at.getFullYear() === now.getFullYear() ? date : `${date}, ${at.getFullYear()}`
+}
 
 /** Matched buildings, in the order they were matched. Matches for buildings no longer in the list are skipped. */
 export function matchedBuildings(state: GameState, buildings: readonly Building[]): Building[] {

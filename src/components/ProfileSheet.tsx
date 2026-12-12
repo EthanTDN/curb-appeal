@@ -25,9 +25,11 @@ function statRows(b: Building): [string, string][] {
   return rows.filter((r): r is [string, string] => r[1] !== undefined)
 }
 
-export function ProfileSheet({ building, matched, theirType = false, featured = false, link, share = shareLink, onClose }: {
+export function ProfileSheet({ building, matched, when = null, theirType = false, featured = false, link, share = shareLink, onClose }: {
   building: Building
   matched: boolean
+  /** When they matched, in words ("today", "Dec 3"), if that is known. */
+  when?: string | null
   /** The building fits what the player's profile is looking for. */
   theirType?: boolean
   /** It is the building of the day. */
@@ -48,7 +50,7 @@ export function ProfileSheet({ building, matched, theirType = false, featured = 
       </div>
       <div className="sheet-body">
         <h2 className="building-name">{building.name}</h2>
-        <p className="building-meta">{building.neighborhood}{matched && ', in your portfolio'}</p>
+        <p className="building-meta">{building.neighborhood}{matched && (when ? `, matched ${when}` : ', in your portfolio')}</p>
         {featured && <p className="day-line"><DayTag className="is-inline" /> First in everyone's deck today.</p>}
         {theirType && (
           <p className="their-type">

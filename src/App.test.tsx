@@ -180,6 +180,27 @@ describe('leaderboards', () => {
   })
 })
 
+describe("a matched building's profile", () => {
+  it('says when the player matched with it', async () => {
+    const aWhileAgo = new Date(fixed.getFullYear(), fixed.getMonth(), fixed.getDate() - 9, 12)
+    const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][aWhileAgo.getMonth()]
+    const storage = memoryStorage({ [INTRO_KEY]: '1', [STORAGE_KEY]: JSON.stringify({ ...newState(fixed), matches: [{ id: order[0].id, at: aWhileAgo.toISOString() }] }) })
+    const { user } = setup({ storage })
+    await user.click(screen.getByRole('button', { name: 'Portfolio 1' }))
+    await user.click(await screen.findByRole('button', { name: new RegExp(order[0].name) }))
+    const sheet = screen.getByRole('dialog', { name: `${order[0].name} profile` })
+    expect(within(sheet).getByText(`${order[0].neighborhood}, matched ${month} ${aWhileAgo.getDate()}`)).toBeInTheDocument()
+  })
+
+  it('says today right after a match', async () => {
+    const { user } = setup({ rand: always })
+    await user.click(screen.getByRole('button', { name: /^Approve / }))
+    await user.click(screen.getByRole('button', { name: 'See portfolio' }))
+    await user.click(await screen.findByRole('button', { name: new RegExp(order[0].name) }))
+    expect(within(screen.getByRole('dialog', { name: `${order[0].name} profile` })).getByText(`${order[0].neighborhood}, matched today`)).toBeInTheDocument()
+  })
+})
+
 describe("the browser tab's title", () => {
   it('follows the page and an open profile', async () => {
     const { user } = setup()

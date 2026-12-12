@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
 import { newState } from './game'
-import { CHIPS_IN_ROW, filterChips, inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats, rarestFirst } from './portfolio'
+import { CHIPS_IN_ROW, filterChips, inNeighborhood, matchedBuildings, matchedWhen, neighborhoodCounts, portfolioStats, rarestFirst } from './portfolio'
 
 const all = raw as Building[]
 const b = (id: string, over: Partial<Building>): Building => ({ ...all[0], id, ...over })
@@ -109,5 +109,28 @@ describe('which neighborhoods get a chip in the filter row', () => {
     const plain = filterChips(hoods(30), null)
     expect(filterChips(hoods(30), 'Hood 03')).toEqual(plain)
     expect(filterChips(hoods(30), 'Nowhere')).toEqual(plain)
+  })
+})
+
+describe('matchedWhen', () => {
+  // Built from local-time parts, so the test reads the same in any time zone.
+  const now = new Date(2026, 11, 12, 10, 0)
+  const withMatch = (at: Date) => ({ ...newState(now), matches: [{ id: 'a', at: at.toISOString() }] })
+
+  it('says today and yesterday by the calendar day, not by hours', () => {
+    expect(matchedWhen(withMatch(new Date(2026, 11, 12, 0, 5)), 'a', now)).toBe('today')
+    expect(matchedWhen(withMatch(new Date(2026, 11, 11, 23, 55)), 'a', now)).toBe('yesterday')
+    expect(matchedWhen(withMatch(new Date(2026, 11, 11, 0, 5)), 'a', now)).toBe('yesterday')
+  })
+
+  it('gives the date before that, with the year when it is another year', () => {
+    expect(matchedWhen(withMatch(new Date(2026, 11, 3, 18, 0)), 'a', now)).toBe('Dec 3')
+    expect(matchedWhen(withMatch(new Date(2026, 0, 31, 9, 0)), 'a', now)).toBe('Jan 31')
+    expect(matchedWhen(withMatch(new Date(2025, 11, 30, 9, 0)), 'a', now)).toBe('Dec 30, 2025')
+  })
+
+  it('is null for a building that is not matched, or a date that cannot be read', () => {
+    expect(matchedWhen(withMatch(new Date(2026, 11, 3)), 'b', now)).toBeNull()
+    expect(matchedWhen({ ...newState(now), matches: [{ id: 'a', at: 'soon' }] }, 'a', now)).toBeNull()
   })
 })

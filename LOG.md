@@ -616,3 +616,8 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - public/robots.txt allows the site and disallows /api/.
 - Why: a Lighthouse run on the production build (phone settings) scored performance 98, accessibility 100, best practices 100, SEO 91. The one failed SEO audit was robots.txt: with no such file the host serves the game's page in its place. Also noted and left alone: about half of the main script is unused on first load (React and the game's later screens), and the 8.5 kB stylesheet blocks first paint by about 150ms.
 - Tests: 3 unit tests for the rule, 1 app test that walks a profile and three pages.
+
+## 2026-12-12: T088 A matched building's profile says when you matched
+- src/game/portfolio.ts: matchedWhen(state, id, now) gives 'today', 'yesterday', 'Dec 3', or 'Dec 3, 2025' for another year, by the player's own calendar days; null when the building isn't matched or the saved date can't be read.
+- ProfileSheet shows '<neighborhood>, matched <when>' under the name; with no readable date it still says 'in your portfolio'.
+- Tests: 3 unit tests for the wording, 2 app tests (a match from nine days ago opened from the portfolio; a match made just now).
