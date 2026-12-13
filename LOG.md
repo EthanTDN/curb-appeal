@@ -728,3 +728,12 @@ Agents append an entry after each session: date, task, what was done, notes for 
 
 ## 2026-12-13: T099 A finished chat gives its reply area to the messages
 - Once a chat is over, the reply area drops the height it keeps for three replies, so the messages get the room and the closing note doesn't sit in an empty band.
+
+## 2026-12-13: T100 A first draft of the real buildings, from BuildSD's project pages
+- content/buildsd-buildings.csv: 136 buildings in the import spreadsheet's format, every checked cell empty. Facts are copied from the facts list on each BuildSD project page (read with plain curl, under BuildSD's go-ahead for agents that don't train on the site). Parking isn't on the pages, so that column is empty.
+- Bios and two prompts per building drafted by AI under CONTENT-GUIDE.md, then checked by script: lengths, the ten questions, every number in the text against the page, and the developer and architect names kept out of the text.
+- Suggested rarity with its reason (10 landmark, 29 rare, 40 uncommon, 57 common). Stages: 46 proposed, 46 under construction, 44 complete.
+- review notes: 38 rows have no address on the page; 29 have something to double-check, mostly a floor or home count that disagrees with the article. The bios leave disputed facts out. 1452 K Street's year is left empty because the page's 2027 is a placeholder.
+- content/buildsd-left-out.csv: the 38 other project pages (10 transportation, 8 parks, 7 multi-building plans, 13 buildings with no floor count).
+- The import tool's report accepts all 136 once checked (tried on a copy with every row marked and addresses filled in).
+- IMPORTING.md has a section on the draft and how to check it.

@@ -203,13 +203,20 @@
   trait show only when the building's data has it; replies picked are kept on the device and go with Reset progress;
   portfolio tiles show a new message until its chat is opened; unit tests, the chat screens in e2e/screens.ts, and a
   motion step pass.
+- [x] T100: A first draft of the real buildings, from BuildSD's project pages
+  Done when: `content/buildsd-buildings.csv` holds every BuildSD project page that is one building with a floor count
+  (136), in the import spreadsheet's format: facts copied from each page's facts list, AI-drafted bios and two prompts
+  that keep to CONTENT-GUIDE.md, a suggested rarity with the reason, and review notes on what to check; every
+  `checked` cell is empty, so nothing goes into the game until a person checks it; the import tool's report accepts every
+  row once checked; `content/buildsd-left-out.csv` lists the other pages and why; IMPORTING.md explains both.
 
 ## Waiting on the owner (not for agents to start)
 
 These need a decision or an account first. They have no checkbox so the runner skips them.
 
 - Hosting at curb-appeal.buildsd.org with the API (DEPLOY.md), and BuildSD's Firebase settings (ACCOUNTS.md).
-- The real buildings: fill in `buildings-template.csv` from BuildSD's articles, then `npm run import-buildings` (IMPORTING.md).
+- The real buildings: check the rows of `content/buildsd-buildings.csv` against their articles, fill in the 38 missing
+  addresses, then `npm run import-buildings` (IMPORTING.md, "The BuildSD draft").
 - Where photos are hosted. Until then: share images that use a building's photo with its credit (the host must let the
   game read the pictures, which is a setting on the host).
 - A Spanish version of the game's text.
