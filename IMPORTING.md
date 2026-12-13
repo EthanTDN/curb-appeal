@@ -61,6 +61,9 @@ every `checked` cell is empty.
   still has to decide. 26 addresses were filled in from linked sources and three SDSU ones by locating the site on a map
   (the notes give the coordinates); 9 rows still have none. The
   AI pass is a lead, not a check: the `checked` column is still empty on every row.
+- **Owner's decisions (T105).** Where sources disagreed, the owner's decisions are in, and each changed row's
+  `review notes` end with `Owner's decision (Dec 2026):`. Le Parc got its address from its city permit, so 8 rows
+  still have no address.
 
 To check a row: open its `article url`, read the row against the page, fix what's wrong, and
 put your initials in `checked`. Then import as above.
