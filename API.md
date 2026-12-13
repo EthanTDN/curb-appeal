@@ -102,15 +102,18 @@ is last week's or last month's final result, for "winner of the week" posts. Def
   "to": "2026-12-13",
   "updated": "2026-12-12T20:00:00.000Z",
   "minSwipes": 20,
-  "buildings": [{ "building": "jacaranda-flats", "approvals": 32, "score": 0.74 }],
-  "neighborhoods": [{ "neighborhood": "North Park", "approvals": 32, "score": 0.74 }],
-  "landUses": [{ "landUse": "residential", "approvals": 77, "score": 0.5 }]
+  "buildings": [{ "building": "jacaranda-flats", "approvals": 32 }],
+  "neighborhoods": [{ "neighborhood": "North Park", "approvals": 32 }],
+  "landUses": [{ "landUse": "residential", "approvals": 77 }]
 }
 ```
 
 What is and isn't in it (see Decisions 1 and 4):
 
-- Approvals and a score. **No denial counts, swipe counts or match counts.**
+- Approvals, with each list in ranked order (best first). **No denial counts, swipe counts,
+  match counts or scores.** The score that orders a list stays on the server: with approvals and
+  a score for every building type, anyone could work out the site-wide average, then each listed
+  entry's swipe count, and from that its denials.
 - At most the top 10 buildings and the top 5 neighborhoods.
 - A building or neighborhood is listed only if it has at least 20 swipes in the period, at
   least one approval, and is approved **at least as often as the site-wide average**. So the
@@ -257,8 +260,8 @@ today", not dislike. Expect approval rates of about 25% or less, and read the te
 counts with that in mind (the team page says so too). The game shows each player the buildings
 they haven't seen first, which spreads swipes evenly across buildings.
 
-A building with 1 approval out of 1 swipe shouldn't outrank one with 400 out of 500. Scores use
-a smoothed approval rate, where every entry starts with 5 swipes at the site-wide average:
+A building with 1 approval out of 1 swipe shouldn't outrank one with 400 out of 500. The order
+of each board comes from a score that is never sent in a reply: a smoothed approval rate, where every entry starts with 5 swipes at the site-wide average:
 
 ```
 score = (approvals + 5 × site_average) / (swipes + 5)

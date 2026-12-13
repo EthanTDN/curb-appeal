@@ -2,8 +2,9 @@
 // Public boards never carry a denial count, and a building or neighborhood is listed only if
 // it is approved at least as often as the site-wide average. So however few buildings there
 // are, a board is never the whole ranking and can't be read from the bottom as a "most denied"
-// list (see Decisions in API.md). Building types are five broad categories, not anyone's
-// project, and are all listed.
+// list (see Decisions in API.md). Building types are six broad categories, not anyone's
+// project, and are all listed. The score that orders a board is never sent: with approvals and
+// a score, anyone could work out an entry's swipe count, and from that its denials.
 import type { BuildingInfo } from './api'
 import type { D1 } from './db'
 import { addDays, monthOf, weekOf } from './time'
@@ -92,10 +93,11 @@ export function boards(rows: readonly TotalsRow[], buildings: readonly BuildingI
     all.swipes += t.swipes
   }
   const average = all.swipes > 0 ? all.approvals / all.swipes : 0
+  // Best first, with approvals only. The scores stay here (see the note at the top).
   return {
-    buildings: rankTop(byBuilding, average, TOP_BUILDINGS, true).map(({ key, ...rest }) => ({ building: key, ...rest })),
-    neighborhoods: rankTop(byNeighborhood, average, TOP_NEIGHBORHOODS, true).map(({ key, ...rest }) => ({ neighborhood: key, ...rest })),
-    landUses: rankTop(byLandUse, average, Infinity).map(({ key, ...rest }) => ({ landUse: key, ...rest })),
+    buildings: rankTop(byBuilding, average, TOP_BUILDINGS, true).map(({ key, approvals }) => ({ building: key, approvals })),
+    neighborhoods: rankTop(byNeighborhood, average, TOP_NEIGHBORHOODS, true).map(({ key, approvals }) => ({ neighborhood: key, approvals })),
+    landUses: rankTop(byLandUse, average, Infinity).map(({ key, approvals }) => ({ landUse: key, approvals })),
   }
 }
 
