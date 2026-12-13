@@ -10,7 +10,7 @@ const ORDER: Rarity[] = ['landmark', 'rare', 'uncommon', 'common']
 
 const realNow = () => new Date()
 
-export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true, onProfile = () => {}, savedToAccount = false, onSignIn, unread, now = realNow }: {
+export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true, onProfile = () => {}, savedToAccount = false, onSignIn, unread, seen, now = realNow }: {
   state: GameState
   buildings: Building[]
   onOpen: (b: Building) => void
@@ -23,6 +23,8 @@ export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true,
   onSignIn?: () => void
   /** Matches whose first chat message hasn't been read. */
   unread?: Set<string>
+  /** Today's matches whose profile has been opened: no longer New. */
+  seen?: Set<string>
   onBack: () => void
   /** Injected in tests. */
   now?: () => Date
@@ -34,8 +36,8 @@ export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true,
   // Forget a filter whose neighborhood is no longer in the portfolio (e.g. after a reset).
   const hood = picked !== null && hoods.some((h) => h.name === picked) ? picked : null
   const shown = rarestFirst(inNeighborhood(matched, hood))
-  // Today's matches wear a "New" tag until the day rolls over.
-  const fresh = new Set(daySummary(state, now()).matched)
+  // Today's matches wear a "New" tag until their profile is opened, or the day rolls over.
+  const fresh = new Set(daySummary(state, now()).matched.filter((id) => !seen?.has(id)))
   // With many neighborhoods the row keeps the biggest, and "More" opens the full list.
   const chips = filterChips(hoods, hood)
   const choose = (name: string | null) => {

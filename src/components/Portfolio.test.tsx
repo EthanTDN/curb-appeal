@@ -91,9 +91,9 @@ describe('neighborhood filter', () => {
 
 describe("today's matches", () => {
   const at = (id: string, when: string) => ({ id, at: when })
-  function showAt(now: string, matches: { id: string; at: string }[]) {
+  function showAt(now: string, matches: { id: string; at: string }[], seen?: Set<string>) {
     const clock = new Date(now)
-    render(<Portfolio state={{ ...newState(clock), matches }} buildings={buildings} onOpen={() => {}} onBack={() => {}} now={() => clock} />)
+    render(<Portfolio state={{ ...newState(clock), matches }} buildings={buildings} onOpen={() => {}} onBack={() => {}} seen={seen} now={() => clock} />)
   }
   const tagged = () => [...document.querySelectorAll('.tile')].filter((t) => t.querySelector('.tile-new')).map((t) => t.querySelector('.tile-name')!.textContent)
 
@@ -102,6 +102,11 @@ describe("today's matches", () => {
     expect(tagged().sort()).toEqual(['Building c', 'Building d'])
     // The tag is part of what a screen reader hears for the tile.
     expect(screen.getByRole('button', { name: /New.*Building d/ })).toBeInTheDocument()
+  })
+
+  it('lose the tag once their profile has been opened', () => {
+    showAt('2026-12-12T21:00:00', [at('c', '2026-12-12T00:05:00'), at('d', '2026-12-12T20:59:00')], new Set(['d']))
+    expect(tagged()).toEqual(['Building c'])
   })
 
   it('lose the tag when the day rolls over', () => {

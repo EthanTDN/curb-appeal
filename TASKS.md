@@ -209,6 +209,11 @@
   that keep to CONTENT-GUIDE.md, a suggested rarity with the reason, and review notes on what to check; every
   `checked` cell is empty, so nothing goes into the game until a person checks it; the import tool's report accepts every
   row once checked; `content/buildsd-left-out.csv` lists the other pages and why; IMPORTING.md explains both.
+- [x] T101: The New tag goes once the match has been looked at
+  Done when: a building matched today stops wearing "New" in the portfolio once its full profile has been opened, from
+  anywhere, and stays that way after a reload; a profile opened before the match doesn't count; midnight still clears every
+  tag; the list of opened matches is kept on the device (curb-appeal:seen-today) and goes with Reset progress; unit tests
+  cover the rule, the portfolio and the app.
 
 ## Waiting on the owner (not for agents to start)
 
