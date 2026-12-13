@@ -255,6 +255,10 @@
   game's bayfront list uses), its review notes record the owner's decision, and a test shows that name counts as
   bayfront while plain "Chula Vista" doesn't. SDSU Mission Valley: Senior Living is already common (T105).
 
+- [x] T108: Browser checks on a port you choose
+  Done when: `E2E_PORT=4174 npm run e2e` builds, serves and checks the game on port 4174 while another worktree uses the
+  default 4173, and AGENTS.md says so.
+
 ## Waiting on the owner (not for agents to start)
 
 These need a decision or an account first. They have no checkbox so the runner skips them.

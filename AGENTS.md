@@ -13,7 +13,8 @@ These apply to Claude, Codex and Gemini alike. Read GOAL.md first.
 - `npm run check-data` (validates src/data/buildings.json; building ids are permanent, see IMPORTING.md)
 - `npm test`
 - `npm run build`
-- `npm run e2e` (real-browser checks of layout, accessibility and offline; run `npx playwright install chromium` once per machine)
+- `npm run e2e` (real-browser checks of layout, accessibility and offline; run `npx playwright install chromium` once per machine;
+  the checks serve the game on port 4173, so in a second worktree run `E2E_PORT=4174 npm run e2e`)
 
 GitHub runs all of these on every pull request (.github/workflows/checks.yml). A pull request
 with a red check doesn't get merged.
