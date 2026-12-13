@@ -3,6 +3,8 @@
 // - Lines are about the building's feelings. They never state a fact about a building, except the
 //   trait lines below, which are only used when the building's data really has that trait.
 // - Affectionate, never about real people or businesses. At most about 90 characters.
+// - A building never says one about an answer it winces at, and when it loves any of the player's
+//   answers it talks about one of those (src/data/tastes.ts, src/game/reaction.ts).
 import type { Height, Extra } from '../game/profile'
 import type { Status } from './schema'
 

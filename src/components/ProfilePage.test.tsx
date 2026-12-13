@@ -6,6 +6,9 @@ import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
 import { ProfilePage } from './ProfilePage'
 import { PROFILE_KEY, loadProfile, type PlayerProfile } from '../game/profile'
+import { PROFILE_PROMPTS, findAnswer } from '../data/profilePrompts'
+import { feelingAbout } from '../game/chemistry'
+import { deck, newState } from '../game/game'
 import { INTRO_KEY, memoryStorage, type KeyValue } from '../game/storage'
 
 // The Leaderboards and You pages load on demand; with their code in hand they render at once.
@@ -170,6 +173,29 @@ describe('your type', () => {
     const second = setup(noFit)
     await second.user.click(screen.getByRole('button', { name: 'Full profile' }))
     expect(screen.getByRole('dialog')).not.toHaveTextContent('their type')
+  })
+
+  it('the full profile says which of your answers the building loves, and what that does to your chances', async () => {
+    const top = deck(newState(now()), buildings, now())[0]
+    // One answer the day's first building loves, and the first answers of two other prompts.
+    const lovedPrompt = PROFILE_PROMPTS.find((p) => p.answers.some((a) => feelingAbout(top, a.id) === 'love'))!
+    const loved = lovedPrompt.answers.find((a) => feelingAbout(top, a.id) === 'love')!
+    const others = PROFILE_PROMPTS.filter((p) => p !== lovedPrompt).slice(0, 2).map((p) => ({ prompt: p.id, answer: p.answers[0].id }))
+    const answers = [{ prompt: lovedPrompt.id, answer: loved.id }, ...others]
+    const allTypes = { types: ['residential', 'mixed-use', 'commercial', 'civic', 'park'], heights: [], stages: [], extras: [] }
+    const { user } = setup(memoryStorage({ [INTRO_KEY]: '1', [PROFILE_KEY]: JSON.stringify({ ...saved, answers, lookingFor: allTypes }) }))
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    const dialog = screen.getByRole('dialog', { name: `${top.name} profile` })
+    expect(within(dialog).getByText('You’re their type.')).toBeInTheDocument()
+    expect(within(dialog).getAllByRole('listitem')[0]).toHaveTextContent(`Loves your answer about ${findAnswer(lovedPrompt.id, loved.id)!.topic}`)
+    // Their type, and an answer it loves: more likely, whatever the other two answers do.
+    expect(dialog).toHaveTextContent('Your profile makes them more likely to approve you back.')
+  })
+
+  it('the full profile says nothing about you without a profile of your own', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(/their type|your answer|Your profile/)
   })
 })
 

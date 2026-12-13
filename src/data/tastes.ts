@@ -22,25 +22,27 @@ export interface Taste {
 export const TASTES: Record<string, Taste> = {
   // My ideal neighborhood…
   'walk-everywhere': { loves: ['shops', 'low-parking'] },
-  'jacaranda-streets': { loves: ['low'], winces: ['high'] },
+  'jacaranda-streets': { loves: ['low'] },
   'trolley-line': { loves: ['low-parking', 'lots-of-homes'] },
   'where-the-cranes-are': { loves: ['under-construction'] },
-  'ocean-breeze': { loves: ['coastal'] },
+  // The breeze reaches the bay too.
+  'ocean-breeze': { loves: ['coastal', 'bayfront'] },
   'up-high': { loves: ['high'], winces: ['low'] },
 
   // Dealbreaker…
   'blank-walls': { loves: ['shops'], winces: ['lots-of-parking'] },
-  'parking-podium': { loves: ['low-parking'], winces: ['lots-of-parking'] },
+  // A low-rise has no room for five floors of podium.
+  'parking-podium': { loves: ['low-parking', 'low'], winces: ['lots-of-parking'] },
   'no-retail': { loves: ['shops'] },
   // A building that's still a picture can be any colour it likes.
   'all-beige': { loves: ['proposed', 'approved'] },
-  'slow-approvals': { loves: ['under-construction', 'complete'], winces: ['proposed'] },
-  'no-bike-parking': { loves: ['low-parking'] },
+  'slow-approvals': { loves: ['under-construction', 'complete'] },
+  'no-bike-parking': { loves: ['low-parking', 'lots-of-homes'] },
 
   // My love language…
   retail: { loves: ['shops'] },
-  'bike-lanes': { loves: ['low-parking'] },
-  'rooftop-decks': { loves: ['mid', 'high'] },
+  'bike-lanes': { loves: ['low-parking', 'mixed-use'] },
+  'rooftop-decks': { loves: ['mid'] },
   affordable: { loves: ['affordable-homes'] },
   'good-lobby': { loves: ['high'] },
   setbacks: { loves: ['high'] },
@@ -57,15 +59,15 @@ export const TASTES: Record<string, Taste> = {
   'farmers-market': { loves: ['shops', 'park'] },
   'crane-watching': { loves: ['under-construction'] },
   'council-minutes': { loves: ['proposed', 'civic'] },
-  'beach-burrito-nap': { loves: ['coastal'] },
+  'beach-burrito-nap': { loves: ['coastal', 'low'] },
   'open-houses': { loves: ['homes-ready'] },
   'bayfront-ride': { loves: ['bayfront'] },
 
   // The way to my heart…
-  'big-windows': { loves: ['mid', 'high'] },
+  'big-windows': { loves: ['high'] },
   murals: { loves: ['low', 'civic'] },
-  courtyard: { loves: ['mid', 'lots-of-homes'] },
-  'historic-details': { loves: ['historic'] },
+  courtyard: { loves: ['mid'] },
+  'historic-details': { loves: ['historic', 'complete'] },
   'solar-roof': { loves: ['proposed', 'approved', 'under-construction'] },
   'pet-friendly': { loves: ['residential', 'park'] },
 }

@@ -56,7 +56,7 @@ export function ProfilePage({ profile, onSave, onDelete, share = shareProfile, s
           </svg>
           <div>
             <h2 className="invite-title">Buildings want to know who’s swiping</h2>
-            <p>Make a dating profile. Buildings that are your type say yes more often.</p>
+            <p>Make a dating profile. Buildings that are your type or love your answers say yes more often.</p>
           </div>
           <button type="button" className="btn btn-primary" onClick={() => setEditing(true)}>Make your profile</button>
         </div>
@@ -220,6 +220,7 @@ function ProfileForm({ initial, onSave, onCancel }: {
       </fieldset>
 
       <h2 className="form-section">Your prompts</h2>
+      <p className="form-hint">Buildings love some answers and wince at a few. Their full profiles say which.</p>
       {draft.slots.map((slot, i) => {
         const takenElsewhere = draft.slots.filter((_, n) => n !== i).map((s) => s.prompt)
         const prompt = findPrompt(slot.prompt)!

@@ -20,7 +20,7 @@ export type Trait = (typeof TRAITS)[number]
 /** Neighborhoods on the ocean. Only these count as coastal. */
 export const COASTAL = ['Pacific Beach', 'Mission Beach', 'Ocean Beach', 'La Jolla', 'Imperial Beach', 'Mission Bay', 'Point Loma', 'Coronado', 'Del Mar', 'Solana Beach', 'Encinitas', 'Carlsbad', 'Oceanside']
 /** Neighborhoods on San Diego Bay. Only these count as bayfront. */
-export const BAYFRONT = ['Marina', 'Harbor Island', 'Shelter Island', 'Little Italy', 'Barrio Logan', 'Point Loma', 'Coronado', 'Embarcadero', 'Airport']
+export const BAYFRONT = ['Marina', 'Harbor Island', 'Shelter Island', 'Little Italy', 'Columbia', 'Columbia Core', 'Downtown-Columbia', 'Barrio Logan', 'Point Loma', 'Coronado', 'Embarcadero', 'Airport', 'Chula Vista Bayfront']
 /** Built before this year counts as historic. */
 export const HISTORIC_BEFORE = 1950
 

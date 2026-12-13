@@ -35,6 +35,24 @@ export const PROFILE = {
 }
 
 /**
+ * A sample building with mixed feelings about a profile (src/data/tastes.ts): The Stand-In (mixed-use,
+ * 12 stories, under construction, a parking space per home) loves the answers about bike lanes and
+ * crane watching, winces at the one about parking podiums, and is just what the profile is looking for.
+ */
+export const MIXED_FEELINGS = {
+  building: 'the-stand-in',
+  profile: {
+    ...PROFILE,
+    answers: [
+      { prompt: 'dealbreaker', answer: 'parking-podium' },
+      { prompt: 'love-language', answer: 'bike-lanes' },
+      { prompt: 'perfect-sunday', answer: 'crane-watching' },
+    ],
+    lookingFor: { types: ['mixed-use'], heights: ['high'], stages: [], extras: [] },
+  },
+}
+
+/**
  * A saved chat with `days` whole days answered, all with reply `choice` (2 gives the longest
  * replies), the last of them finished `lastDaysAgo` days before TODAY. Then `extra` more rounds of
  * the next day.
