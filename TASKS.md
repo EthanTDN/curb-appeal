@@ -223,6 +223,15 @@
   at least two versions that suit any building and the lines that mention a trait only go to buildings that have it;
   unit tests cover the rules, the lines and the screen, and the browser checks cover a later day and the whole week.
 
+- [ ] T103: Profile answers change the odds
+  Done when: each profile answer has a taste (src/data/tastes.ts) saying which data-backed traits make a building love
+  it or, rarely, wince at it; each loved answer makes a building 10% more likely to approve you back and each wince 10%
+  less, on top of the "your type" bonus, never above 95%; the building's full profile says which of your answers it
+  loves or winces at and whether you're more or less likely to match; a match reaction never praises an answer the
+  building winces at; the intro and profile pages explain it; every answer is loved by some buildings and at most a
+  quarter of answers can cause a wince; unit tests cover the traits, tastes, odds and screens, and a browser check
+  covers the profile sheet.
+
 ## Waiting on the owner (not for agents to start)
 
 These need a decision or an account first. They have no checkbox so the runner skips them.

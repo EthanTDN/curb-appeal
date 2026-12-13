@@ -24,7 +24,8 @@ so a link in Discord is all anyone needs.
 - Share cards: "I matched with [building]!" images for Discord and socials.
 - Your own dating profile: players make a profile (name, a drawn avatar, prompt answers and what
   they're looking for in a building) that the buildings react to. Buildings that are your type are a
-  bit more likely to approve you back. Kept on the device, with answers picked from lists, so there's
+  bit more likely to approve you back, and each answer a building loves makes it a little more likely
+  too (a few answers make some buildings wince). Kept on the device, with answers picked from lists, so there's
   nothing to moderate.
 
 ## Later / stretch

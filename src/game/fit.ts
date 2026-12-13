@@ -1,7 +1,11 @@
-// How well a building fits what the player is looking for, and what that does to match chances.
-// Pure, so every rule is tested. A profile can only help: a building that isn't your type is never
-// less likely to approve you back than with no profile at all.
+// How well a building fits the player's profile, and what that does to match chances. Pure, so
+// every rule is tested. Two parts:
+// - What you're looking for: a building that is your type is up to 25% more likely to approve you
+//   back. One that isn't is never less likely than with no profile.
+// - Your answers: each one the building loves adds 10%, each one it winces at takes 10% off
+//   (./chemistry.ts). Winces are rare, so a profile helps far more often than it hurts.
 import type { Building } from '../data/schema'
+import { chemistry } from './chemistry'
 import { MATCH_CHANCE } from './game'
 import { hasExtra, heightOf, type LookingFor, type PlayerProfile } from './profile'
 
@@ -9,6 +13,10 @@ import { hasExtra, heightOf, type LookingFor, type PlayerProfile } from './profi
 export const FIT_BONUS = 0.25
 /** A fit at least this good shows "You're their type". */
 export const THEIR_TYPE_FIT = 0.75
+/** Each answer a building loves adds this much to its chance of approving you back; each it winces at takes it off. */
+export const ANSWER_STEP = 0.1
+/** No building is ever more likely than this to approve you back. */
+export const MAX_CHANCE = 0.95
 
 /**
  * 0 to 1: the share of the player's preference groups the building meets. Groups left empty don't
@@ -23,10 +31,16 @@ export function fitScore(b: Building, lf: LookingFor): number {
   return parts.length ? parts.reduce((sum, x) => sum + x, 0) / parts.length : 0
 }
 
-/** The chance this building approves you back, with your profile's bonus if any. */
+/** How much more (or less) likely than usual this building is to approve you back: 0.35 is 35% more. */
+export function profileBoost(b: Building, profile: PlayerProfile | null): number {
+  if (!profile) return 0
+  return FIT_BONUS * fitScore(b, profile.lookingFor) + ANSWER_STEP * chemistry(b, profile)
+}
+
+/** The chance this building approves you back, with your profile's effect if any. */
 export function matchChance(b: Building, profile: PlayerProfile | null): number {
   const base = MATCH_CHANCE[b.rarity]
-  return profile ? base * (1 + FIT_BONUS * fitScore(b, profile.lookingFor)) : base
+  return Math.min(MAX_CHANCE, base * (1 + profileBoost(b, profile)))
 }
 
 export function isTheirType(b: Building, profile: PlayerProfile | null): boolean {
