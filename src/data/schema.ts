@@ -1,6 +1,6 @@
 // The shape of one building profile, and a validator for buildings.json.
 
-export const LAND_USES = ['residential', 'mixed-use', 'commercial', 'civic', 'park'] as const
+export const LAND_USES = ['residential', 'mixed-use', 'commercial', 'civic', 'healthcare', 'park'] as const
 export const STATUSES = ['proposed', 'approved', 'under-construction', 'complete'] as const
 export const RARITIES = ['common', 'uncommon', 'rare', 'landmark'] as const
 
@@ -63,6 +63,7 @@ export const LAND_USE_LABEL: Record<LandUse, string> = {
   'mixed-use': 'Mixed-use',
   commercial: 'Commercial',
   civic: 'Civic',
+  healthcare: 'Healthcare',
   park: 'Park',
 }
 

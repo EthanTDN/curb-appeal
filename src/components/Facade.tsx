@@ -21,6 +21,10 @@ export function Facade({ building, className }: { building: Building; className?
   const winW = (w - 16) / cols - 6
   const storefront = building.landUse === 'mixed-use' || building.landUse === 'commercial'
   const civic = building.landUse === 'civic'
+  const healthcare = building.landUse === 'healthcare'
+  const sign = Math.min(34, h - 14)
+  const signX = x + w / 2 - sign / 2
+  const signY = top + 8
   const neighborH = 40 + Math.round(rand() * 70)
 
   const windows = []
@@ -59,6 +63,14 @@ export function Facade({ building, className }: { building: Building; className?
       )}
       {windows}
       {storefront && <rect x={x + 6} y={groundY - floorH - 4} width={w - 12} height={floorH} fill={INK} opacity="0.9" />}
+      {healthcare && (
+        // A cross sign on the wall. Purple, not red: a red cross on white is a protected emblem.
+        <g data-sign="cross">
+          <rect x={signX} y={signY} width={sign} height={sign} rx="3" fill={WALL} stroke={INK} strokeWidth="3" />
+          <rect x={signX + sign * 0.4} y={signY + sign * 0.18} width={sign * 0.2} height={sign * 0.64} fill={LAND_USE_COLOR.healthcare} />
+          <rect x={signX + sign * 0.18} y={signY + sign * 0.4} width={sign * 0.64} height={sign * 0.2} fill={LAND_USE_COLOR.healthcare} />
+        </g>
+      )}
       <rect x="0" y={groundY} width="300" height="14" fill={INK} />
     </svg>
   )

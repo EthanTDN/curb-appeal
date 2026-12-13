@@ -38,6 +38,8 @@ export const LAND_USE_COLOR = {
   'mixed-use': '#F08B32',
   commercial: '#D9482E',
   civic: '#018C9B',
+  /** Not on BuildSD's map: our own purple, kept apart from the other five. */
+  healthcare: '#8E5CB5',
   park: '#7BC24D',
 } as const
 

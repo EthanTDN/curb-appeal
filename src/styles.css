@@ -22,6 +22,7 @@
   --mixed-use: #f08b32;
   --commercial: #d9482e;
   --civic: #018c9b;
+  --healthcare: #8e5cb5;
   --park: #7bc24d;
   --approve: var(--green-deep);
 
@@ -50,6 +51,7 @@ p, h1, h2, h3 { margin: 0; }
 [data-land-use='mixed-use'] { --use: var(--mixed-use); }
 [data-land-use='commercial'] { --use: var(--commercial); }
 [data-land-use='civic'] { --use: var(--civic); }
+[data-land-use='healthcare'] { --use: var(--healthcare); }
 [data-land-use='park'] { --use: var(--park); }
 
 /* Display type: Orelega One has a single weight. */

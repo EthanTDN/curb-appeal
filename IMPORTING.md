@@ -56,6 +56,14 @@ every `checked` cell is empty.
   something to double-check, usually a floor or home count that disagrees with the article, or a
   stage the article contradicts. The bios leave the disputed facts out, so fixing the number is
   enough.
+- **First AI pass (T104).** Those flagged rows have since been read against their pages and linked
+  sources by AI. Their `review notes` now start `AI pass:` and say what was changed and what a person
+  still has to decide. 26 addresses were filled in from linked sources and three SDSU ones by locating the site on a map
+  (the notes give the coordinates); 9 rows still have none. The
+  AI pass is a lead, not a check: the `checked` column is still empty on every row.
+- **Owner's decisions (T105).** Where sources disagreed, the owner's decisions are in, and each changed row's
+  `review notes` end with `Owner's decision (Dec 2026):`. Le Parc got its address from its city permit, so 8 rows
+  still have no address.
 
 To check a row: open its `article url`, read the row against the page, fix what's wrong, and
 put your initials in `checked`. Then import as above.
@@ -71,7 +79,7 @@ Add the floors to one of those and it can go in the spreadsheet like any other.
 | `checked` | Empty (or "no") until a person has checked the row against the article |
 | `id` | Usually empty: the id is made from the name. See "Renaming a building" below |
 | `name`, `neighborhood`, `address` | Required |
-| `land use` | `residential`, `mixed-use`, `commercial`, `civic` or `park` |
+| `land use` | `residential`, `mixed-use`, `commercial`, `civic`, `healthcare` or `park` |
 | `status` | `proposed`, `approved`, `under-construction` or `complete` |
 | `rarity` | `common`, `uncommon`, `rare` or `landmark`. Empty means common |
 | `stories` | Required. A whole number |
@@ -116,7 +124,7 @@ rather than guessing.
 | `name` | Headline or first paragraph | The project's public name; use the address if it has none |
 | `neighborhood` | First paragraph | Use the community planning area name BuildSD uses |
 | `address` | First paragraph | Street address |
-| `landUse` | Project description | `residential`, `mixed-use` (homes over shops), `commercial`, `civic`, or `park` |
+| `landUse` | Project description | `residential`, `mixed-use` (homes over shops), `commercial`, `civic`, `healthcare` (clinics and hospitals), or `park` |
 | `status` | Headline or latest update | `proposed`, `approved`, `under-construction`, or `complete` |
 | `stats.stories` | Project details | Required |
 | `stats.heightFt` | Project details | Optional |
