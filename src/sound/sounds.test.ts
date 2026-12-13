@@ -23,6 +23,14 @@ describe('the sounds', () => {
     }
   })
 
+  it('sends a chat reply going up, and announces a message with two rising notes', () => {
+    const [send] = tones('send')
+    expect(send.to).toBeGreaterThan(send.from)
+    const [first, second] = tones('message')
+    expect(second.from).toBeGreaterThan(first.from)
+    expect(soundLength(SOUNDS.message)).toBeLessThan(soundLength(SOUNDS.approve))
+  })
+
   it('keeps taps much shorter than the stamp', () => {
     expect(soundLength(SOUNDS.tap)).toBeLessThan(0.08)
     expect(soundLength(SOUNDS.flip)).toBeLessThan(0.08)

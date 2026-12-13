@@ -196,6 +196,13 @@
   Done when: Lighthouse (phone settings, a first visit) puts the largest paint back near where it was before T094 (2.3 s then; 2.6–2.8 s after T094 fetched the sheets' code the moment the deck appeared), by fetching that code a moment later and the intro's code at page start for a first visit; the main script stays at 90 kB gzipped or less, and a first match still never waits.
 - [x] T098: A second try at downloading the game's code works in every browser
   Done when: after a failed download, Try again (a page) or opening it again (a sheet) fetches the file under a fresh address, so it loads even in browsers that remember the failure; sign-in, share images and the API code retry the same way; the offline cache answers the fresh address.
+- [x] T099: Chat with your matches, in pre-written lines
+  Done when: a match offers "Say hi", and a matched building's profile offers its chat; the building writes first, the player
+  taps one of three replies each round, and the building types for a moment and answers (three rounds, then a sign-off);
+  the lines come from `src/data/chatLines.ts`, picked per building so each one's chat stays the same, and lines about a
+  trait show only when the building's data has it; replies picked are kept on the device and go with Reset progress;
+  portfolio tiles show a new message until its chat is opened; unit tests, the chat screens in e2e/screens.ts, and a
+  motion step pass.
 - [x] T100: A first draft of the real buildings, from BuildSD's project pages
   Done when: `content/buildsd-buildings.csv` holds every BuildSD project page that is one building with a floor count
   (136), in the import spreadsheet's format: facts copied from each page's facts list, AI-drafted bios and two prompts

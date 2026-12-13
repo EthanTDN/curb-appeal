@@ -13,7 +13,7 @@ export const BUILDING_IDS = (
   JSON.parse(readFileSync(new URL('../src/test/buildings.json', import.meta.url), 'utf8')) as { id: string }[]
 ).map((b) => b.id)
 
-const KEYS = { progress: 'curb-appeal:v1', profile: 'curb-appeal:profile', intro: 'curb-appeal:intro-seen' }
+const KEYS = { progress: 'curb-appeal:v1', profile: 'curb-appeal:profile', intro: 'curb-appeal:intro-seen', chats: 'curb-appeal:chats' }
 
 /** Saved progress for today, as the app stores it. */
 export function progress(extra: Record<string, unknown> = {}) {
@@ -38,6 +38,8 @@ export interface Start {
   /** Saved progress; none means a player who hasn't swiped yet. */
   progress?: object
   profile?: object
+  /** Chats with matches: the replies picked so far, per building id. */
+  chats?: Record<string, number[]>
   /** Show the first-visit intro. */
   firstVisit?: boolean
   /** Every approval matches. */
@@ -54,6 +56,7 @@ export async function open(page: Page, start: Start = {}, path = './') {
   if (!start.firstVisit) items[KEYS.intro] = '1'
   if (start.progress) items[KEYS.progress] = JSON.stringify(start.progress)
   if (start.profile) items[KEYS.profile] = JSON.stringify(start.profile)
+  if (start.chats) items[KEYS.chats] = JSON.stringify(start.chats)
   await page.clock.setFixedTime(NOW)
   await page.addInitScript(
     ({ items, alwaysMatch }) => {

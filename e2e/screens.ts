@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 import { BUILDING_IDS, PHOTOS, PROFILE, TODAY, asIphone, leaderboardReply, matchesWith, mockLeaderboards, mockSignIn, mockTeamStats, offerInstall, open, openWithPhotos, progress, signIn, tab, teamStatsReply } from './helpers'
 
@@ -8,6 +9,9 @@ export interface Screen {
 }
 
 const approve = (page: Page) => page.getByRole('button', { name: /^Approve / })
+const SAMPLES = JSON.parse(readFileSync(new URL('../src/test/buildings.json', import.meta.url), 'utf8')) as { name: string }[]
+/** The name of the n-th sample building, matched in the saved progress below. */
+const matchedName = (n: number) => SAMPLES[n].name
 const fortyShown = Array.from({ length: 40 }, (_, i) => `shown-${i}`)
 /** The first `n` buildings denied today, the last of them a moment ago: Undo is on offer. */
 const afterDenial = (n: number) =>
@@ -125,6 +129,45 @@ export const SCREENS: Screen[] = [
       const match = page.getByRole('dialog', { name: "It's a match" })
       await expect(match).toBeVisible()
       await expect(match.getByText('Building of the day')).toHaveCount(0)
+    },
+  },
+  {
+    name: 'chat, just opened',
+    go: async (page) => {
+      await open(page, { alwaysMatch: true })
+      await approve(page).click()
+      await page.getByRole('dialog', { name: "It's a match" }).getByRole('button', { name: 'Say hi' }).click()
+      await expect(page.getByRole('dialog', { name: /^Chat with/ }).locator('.reply')).toHaveCount(3)
+    },
+  },
+  {
+    name: 'chat, part-way through',
+    go: async (page) => {
+      await open(page, { progress: threeMatches, chats: { [BUILDING_IDS[0]]: [1, 0] } })
+      await tab(page, 'Portfolio').click()
+      await page.locator('.tile', { hasText: matchedName(0) }).click()
+      await page.getByRole('button', { name: 'Continue your chat' }).click()
+      await expect(page.getByRole('dialog', { name: /^Chat with/ }).locator('.bubble')).toHaveCount(7)
+    },
+  },
+  {
+    name: 'chat, finished',
+    go: async (page) => {
+      // The longest chat there is: every round answered, with the longest replies.
+      await open(page, { progress: threeMatches, chats: { [BUILDING_IDS[0]]: [2, 2, 2] } })
+      await tab(page, 'Portfolio').click()
+      await page.locator('.tile', { hasText: matchedName(0) }).click()
+      await page.getByRole('button', { name: 'See your chat' }).click()
+      await expect(page.getByText(/has to say for now/)).toBeVisible()
+    },
+  },
+  {
+    name: 'building profile, a match with a message waiting',
+    go: async (page) => {
+      await open(page, { progress: threeMatches })
+      await tab(page, 'Portfolio').click()
+      await page.locator('.tile', { hasText: matchedName(0) }).click()
+      await expect(page.getByRole('button', { name: /Read their message/ })).toBeVisible()
     },
   },
   {
@@ -468,7 +511,7 @@ export const SCREENS: Screen[] = [
       await openWithPhotos(page, { progress: progress({ matches: matchesWith([...PHOTOS.loads, PHOTOS.missing]) }) })
       await tab(page, 'Portfolio').click()
       await expect(page.locator('.tile img')).toHaveCount(2)
-      await expect(page.locator('.tile svg')).toHaveCount(1)
+      await expect(page.locator('.tile svg.tile-art')).toHaveCount(1)
     },
   },
   {
