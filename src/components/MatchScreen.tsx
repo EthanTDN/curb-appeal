@@ -38,7 +38,7 @@ function Confetti({ pieces }: { pieces: number }) {
   )
 }
 
-export function MatchScreen({ building, player = null, link, ofTheDay = false, onKeepSwiping, onPortfolio, share = shareMatch }: {
+export function MatchScreen({ building, player = null, link, ofTheDay = false, onKeepSwiping, onPortfolio, onChat, share = shareMatch }: {
   building: Building
   /** The player's dating profile, if they have one: the building has something to say about it. */
   player?: PlayerProfile | null
@@ -48,6 +48,8 @@ export function MatchScreen({ building, player = null, link, ofTheDay = false, o
   ofTheDay?: boolean
   onKeepSwiping: () => void
   onPortfolio: () => void
+  /** Opens the chat: the building has already sent its first message. */
+  onChat?: () => void
   /** Injected in tests. */
   share?: typeof shareMatch
 }) {
@@ -84,12 +86,19 @@ export function MatchScreen({ building, player = null, link, ofTheDay = false, o
       <div className="match-actions">
         <button type="button" className="btn btn-primary" onClick={onKeepSwiping}>Keep swiping</button>
         <div className="match-row">
+          {onChat && (
+            <button type="button" className="btn chat-open" onClick={onChat}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4Z" /></svg>
+              Say hi
+            </button>
+          )}
           <button type="button" className="btn" onClick={onShare} disabled={busy}>
             {busy ? 'Making image…' : 'Share'}
           </button>
-          <button type="button" className="btn" onClick={onPortfolio}>See portfolio</button>
+          {!onChat && <button type="button" className="btn" onClick={onPortfolio}>See portfolio</button>}
         </div>
         <p className="share-status" role="status">{outcome ? OUTCOME_MESSAGE[outcome] : ''}</p>
+        {onChat && <button type="button" className="link-btn match-portfolio" onClick={onPortfolio}>See portfolio</button>}
       </div>
     </Dialog>
   )

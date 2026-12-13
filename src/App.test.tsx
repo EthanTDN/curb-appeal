@@ -466,6 +466,71 @@ describe('matches', () => {
   })
 })
 
+describe('chatting with a match', () => {
+  it('opens from the match screen, keeps the replies picked, and picks up again from the profile', async () => {
+    const { user, storage } = setup({ rand: always })
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    await user.click(within(screen.getByRole('dialog', { name: "It's a match" })).getByRole('button', { name: 'Say hi' }))
+    const chat = screen.getByRole('dialog', { name: `Chat with ${order[0].name}` })
+    expect(screen.queryByRole('dialog', { name: "It's a match" })).not.toBeInTheDocument()
+    const first = within(chat).getAllByRole('button').filter((b) => b.classList.contains('reply'))
+    expect(first).toHaveLength(3)
+    await user.click(first[0])
+    expect(JSON.parse(storage.get('curb-appeal:chats')!)).toEqual({ [order[0].id]: [0] })
+    await user.click(within(chat).getByRole('button', { name: 'Close chat' }))
+    expect(screen.queryByRole('dialog', { name: /^Chat with/ })).not.toBeInTheDocument()
+
+    // From the portfolio, the building's profile leads back into the same chat.
+    await user.click(screen.getByRole('button', { name: 'Portfolio 1' }))
+    await user.click(screen.getByRole('button', { name: new RegExp(order[0].name) }))
+    await user.click(screen.getByRole('button', { name: 'Continue your chat' }))
+    const again = screen.getByRole('dialog', { name: `Chat with ${order[0].name}` })
+    expect(within(again).getByRole('log')).toHaveTextContent(`You: ${first[0].textContent}`)
+  })
+
+  it('shows a new message on the portfolio tile until the chat is opened', async () => {
+    const { user } = setup({ rand: always })
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    await user.click(within(screen.getByRole('dialog', { name: "It's a match" })).getByRole('button', { name: 'See portfolio' }))
+    const tile = screen.getByRole('button', { name: new RegExp(order[0].name) })
+    expect(tile).toHaveTextContent('New message')
+    await user.click(tile)
+    await user.click(screen.getByRole('button', { name: /Read their message/ }))
+    await user.click(screen.getByRole('button', { name: 'Close chat' }))
+    expect(screen.getByRole('button', { name: new RegExp(order[0].name) })).not.toHaveTextContent('New message')
+  })
+
+  it('offers no chat on a building that isn’t a match', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    expect(screen.getByRole('dialog', { name: `${order[0].name} profile` })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Read their message|Continue your chat|See your chat/ })).not.toBeInTheDocument()
+  })
+
+  it('turns off the swipe keys while the chat is open', async () => {
+    const { user } = setup({ rand: always })
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    await user.click(within(screen.getByRole('dialog', { name: "It's a match" })).getByRole('button', { name: 'Say hi' }))
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    await user.click(screen.getByRole('button', { name: 'Close chat' }))
+    // Still on the second building: the arrow key didn't approve it behind the chat.
+    expect(screen.getByRole('article', { name: order[1].name })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Portfolio 1' })).toBeInTheDocument()
+  })
+
+  it('goes away with the matches when progress is reset', async () => {
+    const { user, storage } = setup({ rand: always })
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    await user.click(within(screen.getByRole('dialog', { name: "It's a match" })).getByRole('button', { name: 'Say hi' }))
+    await user.click(screen.getByRole('button', { name: 'Close chat' }))
+    expect(storage.get('curb-appeal:chats')).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    await user.click(screen.getByRole('button', { name: 'Reset progress' }))
+    await user.click(screen.getByRole('button', { name: 'Tap again to remove all matches' }))
+    expect(storage.get('curb-appeal:chats')).toBeNull()
+  })
+})
+
 describe('retired buildings', () => {
   it('ignores a saved match with a building that is no longer in the game', async () => {
     const saved = { ...newState(fixed), matches: [{ id: 'a-building-that-was-removed', at: fixed.toISOString() }, { id: order[0].id, at: fixed.toISOString() }] }

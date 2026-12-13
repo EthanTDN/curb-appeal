@@ -31,7 +31,7 @@ export interface Noise {
 
 export type Voice = Tone | Noise
 
-export type SoundName = 'tap' | 'flip' | 'approve' | 'deny' | 'match' | 'dayOver' | 'success' | 'error' | 'undo'
+export type SoundName = 'tap' | 'flip' | 'approve' | 'deny' | 'match' | 'dayOver' | 'success' | 'error' | 'undo' | 'send' | 'message'
 
 const tone = (wave: Tone['wave'], from: number, at: number, length: number, gain: number, to?: number): Tone => ({ kind: 'tone', wave, from, to, at, for: length, gain })
 const thump = (gain: number, lowpass: number): Voice[] => [
@@ -65,6 +65,10 @@ export const SOUNDS: Record<SoundName, Voice[]> = {
   error: [tone('triangle', 196, 0, 0.12, 0.16), tone('triangle', 185, 0.1, 0.2, 0.16)],
   // A denied card coming back.
   undo: [tone('sine', 400, 0, 0.12, 0.12, 700)],
+  // A reply sent in a chat: a quick blip going up.
+  send: [tone('sine', 660, 0, 0.07, 0.11, 990)],
+  // A chat message arriving: two soft notes, A5 then D6.
+  message: [tone('sine', 880, 0, 0.08, 0.1), tone('sine', 1174.66, 0.07, 0.14, 0.1)],
 }
 
 /** How long a sound lasts, in seconds. */

@@ -176,3 +176,12 @@ describe('finding a neighborhood among many', () => {
     expect(screen.queryByRole('button', { name: /^More/ })).not.toBeInTheDocument()
   })
 })
+
+describe('new messages', () => {
+  it('marks the tiles of matches whose first message is waiting', () => {
+    const state = { ...newState(new Date('2026-12-12T09:00:00')), matches: [{ id: 'a', at: '2026-12-01T00:00:00Z' }, { id: 'c', at: '2026-12-02T00:00:00Z' }] }
+    render(<Portfolio state={state} buildings={buildings} onOpen={() => {}} onBack={() => {}} unread={new Set(['c'])} />)
+    expect(screen.getByRole('button', { name: /Building c/ })).toHaveTextContent('New message')
+    expect(screen.getByRole('button', { name: /Building a/ })).not.toHaveTextContent('New message')
+  })
+})

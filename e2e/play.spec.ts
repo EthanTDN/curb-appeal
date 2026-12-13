@@ -581,7 +581,7 @@ test("a photo that can't be loaded gives way to the next photo, or to the illust
   // In the portfolio, the building whose only photo is missing shows its illustration.
   await tab(page, 'Portfolio').click()
   await expect(page.locator('.tile img')).toHaveCount(1)
-  await expect(page.getByRole('button', { name: /Lorem Lofts/ }).locator('svg')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Lorem Lofts/ }).locator('svg.tile-art')).toBeVisible()
   expect(await brokenPictures()).toEqual([])
 })
 

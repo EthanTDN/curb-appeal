@@ -10,7 +10,7 @@ const ORDER: Rarity[] = ['landmark', 'rare', 'uncommon', 'common']
 
 const realNow = () => new Date()
 
-export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true, onProfile = () => {}, savedToAccount = false, onSignIn, now = realNow }: {
+export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true, onProfile = () => {}, savedToAccount = false, onSignIn, unread, now = realNow }: {
   state: GameState
   buildings: Building[]
   onOpen: (b: Building) => void
@@ -21,6 +21,8 @@ export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true,
   savedToAccount?: boolean
   /** Opens sign-in; given only when this build has sign-in and nobody is signed in. */
   onSignIn?: () => void
+  /** Matches whose first chat message hasn't been read. */
+  unread?: Set<string>
   onBack: () => void
   /** Injected in tests. */
   now?: () => Date
@@ -138,6 +140,12 @@ export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true,
                     <BuildingArt building={b} className="tile-art" lazy />
                     {fresh.has(b.id) && <span className="tile-new">New</span>}
                     <span className={`rarity rarity-${b.rarity}`}>{RARITY_LABEL[b.rarity]}</span>
+                    {unread?.has(b.id) && (
+                      <span className="tile-chat">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4Z" /></svg>
+                        <span className="visually-hidden">New message</span>
+                      </span>
+                    )}
                   </span>
                   <span className="tile-name">{b.name}</span>
                   <span className="tile-meta">{b.neighborhood}</span>

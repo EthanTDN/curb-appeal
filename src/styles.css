@@ -498,6 +498,87 @@ p, h1, h2, h3 { margin: 0; }
 .sheet-share { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; text-align: center; }
 .article-link.is-disabled { background: var(--tan); color: var(--ink-soft); font-weight: 600; border-style: dashed; }
 
+/* Chat with a match */
+.sheet.chat { height: min(92dvh, 760px); display: flex; flex-direction: column; overflow: hidden; }
+.chat-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; border-bottom: 3px solid var(--ink); }
+.chat-face { flex: none; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; border: 2px solid var(--ink); background: var(--use); }
+.chat-face svg, .chat-face img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.chat-who { flex: 1; min-width: 0; }
+.chat-name { font-size: min(1.4rem, 7vw); line-height: 1.1; overflow-wrap: anywhere; }
+.chat-meta { font-size: 0.9rem; color: var(--ink-soft); }
+.chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 14px;
+  background: var(--paper);
+  outline-offset: -3px;
+}
+.chat-log ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.bubble {
+  max-width: 82%;
+  padding: 9px 13px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  font-size: 1.04rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  animation: bubble-in 180ms ease-out;
+}
+.bubble.from-them { align-self: flex-start; background: var(--card); border-bottom-left-radius: 4px; }
+.bubble.from-you { align-self: flex-end; background: var(--green-deep); color: var(--card); border-bottom-right-radius: 4px; }
+@keyframes bubble-in { from { transform: translateY(6px); opacity: 0; } }
+.bubble.is-typing { display: flex; gap: 5px; padding: 14px 15px; }
+.is-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-soft); animation: typing 1s ease-in-out infinite; }
+.is-typing i:nth-child(2) { animation-delay: 150ms; }
+.is-typing i:nth-child(3) { animation-delay: 300ms; }
+@keyframes typing { 0%, 60%, 100% { transform: none; opacity: 0.45; } 30% { transform: translateY(-4px); opacity: 1; } }
+/* Room for three replies, so the log doesn't jump while the building is typing. */
+.chat-replies {
+  flex: none;
+  min-height: calc(3 * 50px + 2 * 8px + 26px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+  border-top: 3px solid var(--ink);
+  outline: none;
+}
+.reply {
+  min-height: 50px;
+  padding: 10px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 25px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  box-shadow: 0 3px 0 var(--ink);
+  animation: bubble-in 180ms ease-out;
+}
+.reply:active { transform: translateY(3px); box-shadow: none; }
+.chat-end { text-align: center; color: var(--ink-soft); }
+/* Opens a match's chat from its profile; a dot says its first message is unread. */
+.chat-open { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.chat-open svg { width: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
+.chat-open .unread-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--flame); border: 2px solid var(--ink); flex: none; }
+/* A matched building's tile in the portfolio: its first message is waiting. */
+.tile-chat {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--flame);
+  border: 2px solid var(--ink);
+}
+.tile-chat svg { width: 16px; fill: var(--card); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+
 /* Match */
 .match { padding-bottom: calc(24px + env(safe-area-inset-bottom)); text-align: center; }
 .match-art { position: relative; height: 220px; background: var(--use); border-bottom: 3px solid var(--ink); }
@@ -520,6 +601,8 @@ p, h1, h2, h3 { margin: 0; }
 .match-actions { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 0; }
 .match-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .share-status { min-height: 1.3em; font-size: 0.95rem; color: var(--ink-soft); }
+/* Under the replies' row when chat is offered: the way to the portfolio, as a text link with a full-height touch strip. */
+.match-portfolio { align-self: center; min-height: 44px; padding: 0 12px; margin-top: -8px; }
 .btn:disabled { opacity: 0.6; cursor: progress; }
 
 .btn {

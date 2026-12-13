@@ -5,6 +5,13 @@ import { Dialog } from './Dialog'
 import { PhotoCarousel } from './PhotoCarousel'
 import { DayTag } from './ProfileCard'
 import { LINK_MESSAGE, shareLink, type LinkOutcome } from '../share/share'
+import type { ChatStatus } from '../game/chatLog'
+
+const CHAT_LABEL: Record<ChatStatus, string> = {
+  new: 'Read their message',
+  open: 'Continue your chat',
+  over: 'See your chat',
+}
 
 function statRows(b: Building): [string, string][] {
   const s = b.stats
@@ -25,7 +32,7 @@ function statRows(b: Building): [string, string][] {
   return rows.filter((r): r is [string, string] => r[1] !== undefined)
 }
 
-export function ProfileSheet({ building, matched, when = null, theirType = false, featured = false, link, share = shareLink, onClose }: {
+export function ProfileSheet({ building, matched, when = null, theirType = false, featured = false, link, chat, share = shareLink, onClose }: {
   building: Building
   matched: boolean
   /** When they matched, in words ("today", "Dec 3"), if that is known. */
@@ -36,6 +43,8 @@ export function ProfileSheet({ building, matched, when = null, theirType = false
   featured?: boolean
   /** The web address that opens this profile; with one, the sheet offers to share it. */
   link?: string
+  /** A matched building's chat: where it stands, and how to open it. */
+  chat?: { status: ChatStatus; onOpen: () => void }
   share?: typeof shareLink
   onClose: () => void
 }) {
@@ -57,6 +66,13 @@ export function ProfileSheet({ building, matched, when = null, theirType = false
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 5a3 3 0 0 1 5.5 1.8C13.5 10.6 8 14 8 14Z" /></svg>
             You’re their type, so they’re a little more likely to approve you back.
           </p>
+        )}
+        {matched && chat && (
+          <button type="button" className="btn chat-open" onClick={chat.onOpen}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4Z" /></svg>
+            {CHAT_LABEL[chat.status]}
+            {chat.status === 'new' && <span className="unread-dot"><span className="visually-hidden">, unread</span></span>}
+          </button>
         )}
         {building.placeholder && (
           <p className="sample-note">This is a made-up sample building. Real BuildSD projects are coming soon.</p>

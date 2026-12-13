@@ -16,6 +16,7 @@ import { buildingOfTheDay } from './game/featured'
 import { isTheirType, matchChance } from './game/fit'
 import { mergeProgress } from './game/merge'
 import { matchedBuildings, matchedWhen } from './game/portfolio'
+import { chatStatus, clearChats, loadChats, openChat, saveChats, unreadChats, type ChatLog } from './game/chatLog'
 import { hideTip, tipHidden, type Installer } from './install/install'
 import { useInstallWay } from './install/useInstall'
 import { browserAddress, buildingLink, gameLink, linkedBuildingId, sharePageLink, withBuilding, type Address } from './share/link'
@@ -45,12 +46,13 @@ const MatchScreen = lazyOverlay(onDemand(() => import('./components/MatchScreen'
 const ProfileSheet = lazyOverlay(onDemand(() => import('./components/ProfileSheet'), (m) => m.ProfileSheet))
 const AccountSheet = lazyOverlay(onDemand(() => import('./components/AccountSheet'), (m) => m.AccountSheet))
 const Intro = lazyOverlay(onDemand(() => import('./components/Intro'), (m) => m.Intro))
+const ChatSheet = lazyOverlay(onDemand(() => import('./components/ChatSheet'), (m) => m.ChatSheet))
 
 /** A first visit opens on the intro, so main.tsx fetches its code at page start, alongside the building list. */
 export const preloadIntro = () => Intro.preload()
 
 /** Fetches what opens over the deck or in its place. */
-const preloadOverlays = () => Promise.all([DayOver.preload(), AllCaughtUp.preload(), MatchScreen.preload(), ProfileSheet.preload(), AccountSheet.preload(), Intro.preload()])
+const preloadOverlays = () => Promise.all([DayOver.preload(), AllCaughtUp.preload(), MatchScreen.preload(), ProfileSheet.preload(), AccountSheet.preload(), Intro.preload(), ChatSheet.preload()])
 
 /** Fetches everything on demand that every player can reach. Tests await it so all of it renders at once. */
 export const preloadPages = (leaderboards = true) =>
@@ -138,6 +140,13 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   }, [profile, address])
   const linkTo = (b: Building) => (sharePages ? sharePageLink(address.href(), b.id) : buildingLink(address.href(), b.id))
   const [match, setMatch] = useState<Building | null>(null)
+  // Chats with matches: the replies picked so far, per building. Kept on this device only.
+  const [chats, setChats] = useState<ChatLog>(() => loadChats(kv))
+  const [chat, setChat] = useState<Building | null>(null)
+  const keepChats = (next: ChatLog) => {
+    saveChats(kv, next)
+    setChats(next)
+  }
   const [accountOpen, setAccountOpen] = useState(false)
   const [intro, setIntro] = useState(() => shouldShowIntro(kv))
   const account = useAccount(auth, kv)
@@ -212,7 +221,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   useEffect(() => {
     document.title = pageTitle(view, profileName)
   }, [view, profileName])
-  const keys = !profile && !match && !accountOpen && !intro
+  const keys = !profile && !match && !accountOpen && !intro && !chat
   const second = undoBuilding ? { name: undoBuilding.name, onUndo: takeBack, keys } : undefined
 
   const decide = (b: Building, direction: Direction) => {
@@ -272,6 +281,17 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     setView('swipe')
   }, [kv])
   const keepSwiping = useCallback(() => setMatch(null), [])
+  // Opening a chat closes whatever it was opened from, so Back and Close lead to the game.
+  const openChatWith = (b: Building) => {
+    setProfile(null)
+    setMatch(null)
+    keepChats(openChat(chats, b.id))
+    setChat(b)
+  }
+  const pickReply = (picks: number[]) => {
+    if (chat) keepChats({ ...chats, [chat.id]: picks })
+  }
+  const closeChat = useCallback(() => setChat(null), [])
   const skipIntro = useCallback(() => setIntro(false), [])
   const updateProfile = (p: PlayerProfile | null) => {
     if (p) {
@@ -345,6 +365,9 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             onReset={() => {
               clearState(kv)
               commit(newState(now()))
+              // The chats belong to the matches, which are gone.
+              clearChats(kv)
+              setChats({})
               // Signed in: the account's saved game goes too, or it would come straight back.
               saved.reset()
               go('swipe')
@@ -367,6 +390,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             onBack={() => go('swipe')}
             savedToAccount={uid !== null && saved.status !== 'off'}
             onSignIn={signedOut ? openAccount : undefined}
+            unread={unreadChats(chats, state.matches.map((m) => m.id))}
           />
         ) : end ? (
           <DayOver reason={end} approvalsLeft={left} now={now} onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} undo={second} install={installTip} {...today} />
@@ -394,12 +418,13 @@ export default function App({ buildings, storage, rand = Math.random, now = real
           the card fly, the stamp and the counter instead. */}
       <p className="visually-hidden announcer" aria-live="polite" aria-atomic="true">{said}</p>
 
-      {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} when={matchedWhen(state, profile.id, now())} theirType={isTheirType(profile, player)} featured={profile.id === featured} link={linkTo(profile)} onClose={closeProfile} onUnavailable={closeProfile} />}
+      {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} when={matchedWhen(state, profile.id, now())} theirType={isTheirType(profile, player)} featured={profile.id === featured} link={linkTo(profile)} chat={isMatched(state, profile.id) ? { status: chatStatus(chats, profile.id), onOpen: () => openChatWith(profile) } : undefined} onClose={closeProfile} onUnavailable={closeProfile} />}
       {accountOpen && auth && <AccountSheet state={account.state} service={auth} saving={saved.status} onClose={closeAccount} onUnavailable={closeAccount} />}
       {/* Someone who followed a link to a building sees it first; the intro waits until it closes. */}
       {/* An intro that couldn't be fetched isn't marked as seen: it shows on the next visit. */}
       {intro && !profile && <Intro onDone={finishIntro} onUnavailable={skipIntro} />}
-      {match && <MatchScreen building={match} player={player} link={linkTo(match)} ofTheDay={match.id === featured} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} onUnavailable={keepSwiping} />}
+      {match && <MatchScreen building={match} player={player} link={linkTo(match)} ofTheDay={match.id === featured} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} onChat={() => openChatWith(match)} onUnavailable={keepSwiping} />}
+      {chat && <ChatSheet building={chat} picks={chats[chat.id] ?? []} when={matchedWhen(state, chat.id, now())} onPick={pickReply} onClose={closeChat} onUnavailable={closeChat} />}
     </div>
     </SoundProvider>
     </BackProvider>
