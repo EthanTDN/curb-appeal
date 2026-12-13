@@ -65,3 +65,21 @@ from `src/data/reactions.ts`.
   downstairs"). The only lines that mention a trait (under construction, lots of homes, affordable
   homes, little parking, its height or type) are used only when the building's data really has it.
 - Same humor rules as building bios: affectionate, nothing about real people or businesses.
+
+## Chat lines
+
+After a match the building can chat, from the lines in `src/data/chatLines.ts`. It writes first,
+the player taps one of three replies, and it answers and asks the next thing: an opener, a
+getting-to-know-you round, a closer, then a sign-off. Each building gets its own pick of rounds,
+which stays the same every time.
+
+- **Questions and answers** are at most 120 characters; **replies** at most 40, so three fit on a
+  phone without scrolling. The tests check both.
+- **No made-up facts, again.** A round that mentions a trait (its stage, lots of homes, affordable
+  homes, its height) has a `need`, so it's only used for buildings whose data has that trait.
+  `{neighborhood}` is filled in from the data. Never write a line that claims a feature ("my rooftop
+  pool").
+- **Replies are the player's voice:** friendly, a little flirty, never mean. One of the three can be
+  shy or awkward; none should insult the building or its neighbours.
+- Add a round by adding a version to `OPENERS`, `GETTING_TO_KNOW` or `CLOSERS`. Changing or
+  reordering existing versions changes the chats players already had, so add new ones at the end.

@@ -28,3 +28,23 @@ describe('matching with the building of the day', () => {
     expect(share).toHaveBeenCalledWith(building, expect.any(Function), 'https://curb-appeal.test/?b=x', false)
   })
 })
+
+describe('saying hi', () => {
+  it('offers to open the chat, with the portfolio as a link under it', async () => {
+    const onChat = vi.fn()
+    const onPortfolio = vi.fn()
+    render(<MatchScreen building={building} link="https://curb-appeal.test/?b=x" onKeepSwiping={() => {}} onPortfolio={onPortfolio} onChat={onChat} share={vi.fn(async () => 'shared' as const)} />)
+    const user = userEvent.setup()
+    const dialog = screen.getByRole('dialog', { name: "It's a match" })
+    await user.click(within(dialog).getByRole('button', { name: 'Say hi' }))
+    expect(onChat).toHaveBeenCalled()
+    await user.click(within(dialog).getByRole('button', { name: 'See portfolio' }))
+    expect(onPortfolio).toHaveBeenCalled()
+  })
+
+  it('keeps See portfolio as a button beside Share when there is no chat', () => {
+    show(false)
+    expect(screen.queryByRole('button', { name: 'Say hi' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'See portfolio' })).toHaveClass('btn')
+  })
+})

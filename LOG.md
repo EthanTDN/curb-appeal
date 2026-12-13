@@ -716,3 +716,15 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Used for every page and sheet that loads on demand (App.tsx), the four share images, the leaderboard and team-stats code (main.tsx), and Firebase sign-in (auth.ts, which also forgets a failed download now instead of keeping it until a reload).
 - public/sw.js looks a retry's fresh address up, and keeps it, under the file's plain address, so the offline cache still answers it.
 - Browser checks: the two retry checks now act like a browser that remembers failures (the plain address never loads). The offline check also asks for a stored script under ?retry=1 with the network off; it fails without the service-worker change.
+
+## 2026-12-13: T099 Chat with your matches, in pre-written lines
+- A match offers Say hi, and a matched building's profile offers its chat (Read their message / Continue your chat / See your chat). The portfolio marks matches whose first message is waiting.
+- The building writes first; the player taps one of three replies; it types for a moment (none with reduced motion) and answers. An opener, a getting-to-know-you round and a closer, then a sign-off.
+- Lines in src/data/chatLines.ts, picked per building from its id so each chat stays the same. Rounds that mention a trait (stage, lots of homes, affordable homes, height) are only used when the data has it. Content rules in CONTENT-GUIDE.md.
+- Only the replies picked are saved (curb-appeal:chats), on the device; Reset progress clears them. Not synced to the account yet.
+- src/game/chatLog.ts holds what's saved and where each chat stands, apart from the lines, so the main script grows by about 0.4 kB; the lines (4.3 kB) load with the chat sheet.
+- New sounds: send (a reply) and message (the building's answer).
+- Browser checks: four new screens (chat opened, part-way, finished, a profile with a message waiting) and a chat step in the motion check. Two checks that counted every svg in a portfolio tile as its illustration now look for the illustration itself, since tiles can also carry the new-message badge.
+
+## 2026-12-13: T099 A finished chat gives its reply area to the messages
+- Once a chat is over, the reply area drops the height it keeps for three replies, so the messages get the room and the closing note doesn't sit in an empty band.

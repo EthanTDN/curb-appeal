@@ -45,7 +45,16 @@ test('nothing can be dragged sideways while the game animates', async ({ page })
   await match.waitFor()
   await page.waitForTimeout(1500)
   expect(await sideways(page), 'during a match').toEqual([])
-  await match.getByRole('button', { name: 'Keep swiping' }).click()
+
+  // Saying hi: the chat slides up, the building types, and each message pops in.
+  await match.getByRole('button', { name: 'Say hi' }).click()
+  const chat = page.getByRole('dialog', { name: /^Chat with/ })
+  await chat.locator('.reply').first().click()
+  await expect(chat.locator('.is-typing')).toBeVisible()
+  await expect(chat.locator('.reply')).toHaveCount(3)
+  expect(await sideways(page), 'chatting').toEqual([])
+  await chat.getByRole('button', { name: 'Close chat' }).click()
+  await expect(chat).toBeHidden()
 
   // A profile slides up; a denied card flies off and the next one steps forward.
   await page.getByRole('button', { name: 'Full profile' }).click()

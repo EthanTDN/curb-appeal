@@ -27,5 +27,5 @@
 - [x] Share your profile as an image (T034)
 
 ## M5: Stretch
-- [ ] Pre-written in-character chat with matches
+- [x] Pre-written in-character chat with matches (T099)
 - [ ] Reader-suggested buildings
