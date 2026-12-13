@@ -60,8 +60,20 @@ export function json(body: unknown, status = 200, headers: Record<string, string
   })
 }
 
+/**
+ * True when the request says its body is JSON. Browsers send a cross-site POST without asking
+ * first only for text/plain, form and multipart bodies; application/json makes them ask, and
+ * this API never says yes. So requiring it stops another site from posting through its
+ * visitors' browsers (the app always sends application/json).
+ */
+export function isJsonRequest(request: Request): boolean {
+  const type = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+  return type === 'application/json'
+}
+
 /** Reads a JSON body without ever holding more than `limit` bytes. */
 export async function readJson(request: Request, limit: number): Promise<{ ok: true; value: unknown } | { ok: false; status: 400 | 413 }> {
+  if (!isJsonRequest(request)) return { ok: false, status: 400 }
   if (Number(request.headers.get('content-length') ?? 0) > limit) return { ok: false, status: 413 }
   const reader = request.body?.getReader()
   if (!reader) return { ok: false, status: 400 }

@@ -101,23 +101,47 @@ export async function verifyIdToken(token: string, opts: VerifyOptions): Promise
   return { ok: true, user }
 }
 
+/** After a failed request for Google's keys, how long before asking again. */
+export const KEYS_RETRY_MS = 60_000
+/** How long past their max-age the last good keys are still used while Google can't be reached. */
+export const KEYS_STALE_MS = 3_600_000
+
 /**
  * Fetches Google's public keys and keeps them for as long as the response's
  * Cache-Control max-age allows (Google rotates them every few hours). Pass `refresh` when a
  * token names a key that isn't in the kept set, in case Google has just rotated; refreshes
  * are at most a minute apart, so made-up key ids can't cause a request each.
+ *
+ * If Google can't be reached, the last good keys are used for up to KEYS_STALE_MS past their
+ * max-age, so one failed request doesn't sign everyone out, and Google is asked again at most
+ * once every KEYS_RETRY_MS, so an outage doesn't add a slow outbound request to every call.
  */
 export function googleKeys(fetchFn: typeof fetch = (...args) => fetch(...args), clock: () => number = Date.now) {
   let cached: { keys: Jwk[]; until: number; fetchedAt: number } | null = null
+  let failed: { at: number; error: unknown } | null = null
+  const stale = () => (cached && clock() < cached.until + KEYS_STALE_MS ? cached.keys : null)
   return async function getKeys(refresh = false): Promise<Jwk[]> {
-    if (cached && clock() < cached.until && !(refresh && clock() - cached.fetchedAt >= 60_000)) return cached.keys
-    const res = await fetchFn(GOOGLE_KEYS_URL)
-    if (!res.ok) throw new Error(`Google keys request failed: ${res.status}`)
-    const body = (await res.json()) as { keys?: Jwk[] }
-    const keys = Array.isArray(body.keys) ? body.keys : []
-    const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get('cache-control') ?? '')?.[1] ?? 0)
-    cached = { keys, until: clock() + maxAge * 1000, fetchedAt: clock() }
-    return keys
+    if (cached && clock() < cached.until && !(refresh && clock() - cached.fetchedAt >= KEYS_RETRY_MS)) return cached.keys
+    if (failed && clock() - failed.at < KEYS_RETRY_MS) {
+      const kept = stale()
+      if (kept) return kept
+      throw failed.error
+    }
+    try {
+      const res = await fetchFn(GOOGLE_KEYS_URL)
+      if (!res.ok) throw new Error(`Google keys request failed: ${res.status}`)
+      const body = (await res.json()) as { keys?: Jwk[] }
+      const keys = Array.isArray(body.keys) ? body.keys : []
+      const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get('cache-control') ?? '')?.[1] ?? 0)
+      cached = { keys, until: clock() + maxAge * 1000, fetchedAt: clock() }
+      failed = null
+      return keys
+    } catch (error) {
+      failed = { at: clock(), error }
+      const kept = stale()
+      if (kept) return kept
+      throw error
+    }
   }
 }
 
