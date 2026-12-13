@@ -531,6 +531,51 @@ describe('chatting with a match', () => {
   })
 })
 
+describe('the New tag on today\'s matches', () => {
+  async function matchAndOpenPortfolio() {
+    const opened = setup({ rand: always })
+    await opened.user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    await opened.user.click(within(screen.getByRole('dialog', { name: "It's a match" })).getByRole('button', { name: 'See portfolio' }))
+    return opened
+  }
+  const tile = () => screen.getByRole('button', { name: new RegExp(order[0].name) })
+  const isNew = () => !!tile().querySelector('.tile-new')
+
+  it('goes once the building\'s profile has been opened, and stays gone after a reload', async () => {
+    const { user, storage, unmount } = await matchAndOpenPortfolio()
+    expect(isNew()).toBe(true)
+    await user.click(tile())
+    await user.click(screen.getByRole('button', { name: 'Close profile' }))
+    expect(isNew()).toBe(false)
+    expect(JSON.parse(storage.get('curb-appeal:seen-today')!).ids).toEqual([order[0].id])
+
+    unmount()
+    const again = setup({ storage })
+    await again.user.click(screen.getByRole('button', { name: 'Portfolio 1' }))
+    expect(isNew()).toBe(false)
+  })
+
+  it('stays on a building whose profile was opened before the match', async () => {
+    const { user } = setup({ rand: always })
+    await user.click(screen.getByRole('button', { name: 'Full profile' }))
+    await user.click(screen.getByRole('button', { name: 'Close profile' }))
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    await user.click(within(screen.getByRole('dialog', { name: "It's a match" })).getByRole('button', { name: 'See portfolio' }))
+    expect(isNew()).toBe(true)
+  })
+
+  it('is forgotten when progress is reset', async () => {
+    const { user, storage } = await matchAndOpenPortfolio()
+    await user.click(tile())
+    await user.click(screen.getByRole('button', { name: 'Close profile' }))
+    expect(storage.get('curb-appeal:seen-today')).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    await user.click(screen.getByRole('button', { name: 'Reset progress' }))
+    await user.click(screen.getByRole('button', { name: 'Tap again to remove all matches' }))
+    expect(storage.get('curb-appeal:seen-today')).toBeNull()
+  })
+})
+
 describe('retired buildings', () => {
   it('ignores a saved match with a building that is no longer in the game', async () => {
     const saved = { ...newState(fixed), matches: [{ id: 'a-building-that-was-removed', at: fixed.toISOString() }, { id: order[0].id, at: fixed.toISOString() }] }

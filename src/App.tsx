@@ -17,6 +17,7 @@ import { isTheirType, matchChance } from './game/fit'
 import { mergeProgress } from './game/merge'
 import { matchedBuildings, matchedWhen } from './game/portfolio'
 import { chatStatus, clearChats, loadChats, openChat, saveChats, unreadChats, type ChatLog } from './game/chatLog'
+import { clearSeen, loadSeen, markSeen, saveSeen, seenOn, type SeenToday } from './game/seenToday'
 import { hideTip, tipHidden, type Installer } from './install/install'
 import { useInstallWay } from './install/useInstall'
 import { browserAddress, buildingLink, gameLink, linkedBuildingId, sharePageLink, withBuilding, type Address } from './share/link'
@@ -147,6 +148,17 @@ export default function App({ buildings, storage, rand = Math.random, now = real
     saveChats(kv, next)
     setChats(next)
   }
+  // Today's matches whose profile has been opened: the portfolio stops calling them New.
+  const [seen, setSeen] = useState<SeenToday | null>(() => loadSeen(kv))
+  useEffect(() => {
+    if (!profile) return
+    const at = now()
+    if (!daySummary(latest.current, at).matched.includes(profile.id)) return
+    const next = markSeen(seen, profile.id, dayKey(at))
+    if (next === seen) return
+    saveSeen(kv, next)
+    setSeen(next)
+  }, [profile, seen, kv, now])
   const [accountOpen, setAccountOpen] = useState(false)
   const [intro, setIntro] = useState(() => shouldShowIntro(kv))
   const account = useAccount(auth, kv)
@@ -367,6 +379,8 @@ export default function App({ buildings, storage, rand = Math.random, now = real
               commit(newState(now()))
               // The chats belong to the matches, which are gone.
               clearChats(kv)
+              clearSeen(kv)
+              setSeen(null)
               setChats({})
               // Signed in: the account's saved game goes too, or it would come straight back.
               saved.reset()
@@ -391,6 +405,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             savedToAccount={uid !== null && saved.status !== 'off'}
             onSignIn={signedOut ? openAccount : undefined}
             unread={unreadChats(chats, state.matches.map((m) => m.id))}
+            seen={seenOn(seen, dayKey(now()))}
           />
         ) : end ? (
           <DayOver reason={end} approvalsLeft={left} now={now} onPortfolio={goPortfolio} onLeaderboards={goLeaderboards} undo={second} install={installTip} {...today} />

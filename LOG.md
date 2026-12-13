@@ -737,3 +737,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - content/buildsd-left-out.csv: the 38 other project pages (10 transportation, 8 parks, 7 multi-building plans, 13 buildings with no floor count).
 - The import tool's report accepts all 136 once checked (tried on a copy with every row marked and addresses filled in).
 - IMPORTING.md has a section on the draft and how to check it.
+
+## 2026-12-13: T101 The New tag goes once the match has been looked at
+- A building matched today wears New in the portfolio until its full profile is opened (from the portfolio, a link, the leaderboards or the day's summary), not just until midnight. Midnight still clears every tag.
+- A profile opened before the match doesn't count: the tag is about seeing the match.
+- src/game/seenToday.ts keeps which of today's matches were opened (curb-appeal:seen-today), on this device only; a list from an earlier day counts for nothing. Reset progress clears it.
+- Unit tests for the rule, the portfolio's tag and the app flow (open, close, reload, reset).
