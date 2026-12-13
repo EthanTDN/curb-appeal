@@ -128,4 +128,42 @@ describe('googleKeys', () => {
     const failing = googleKeys((async () => new Response('nope', { status: 503 })) as unknown as typeof fetch)
     await expect(failing()).rejects.toThrow('503')
   })
+
+  it('keeps using the last good keys for a while when Google can\'t be reached, and retries at most once a minute', async () => {
+    let t = 0
+    let up = true
+    const fetchFn = vi.fn(async () => (up ? response(600) : new Response('down', { status: 503 })))
+    const getKeys = googleKeys(fetchFn as unknown as typeof fetch, () => t)
+    const first = await getKeys()
+    up = false
+    t = 600_000 // expired: asks again, fails, and carries on with what it had
+    expect(await getKeys()).toEqual(first)
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+    t = 630_000 // a burst of signed-in requests doesn't send one to Google each
+    expect(await getKeys()).toEqual(first)
+    expect(await getKeys(true)).toEqual(first)
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+    t = 660_000
+    expect(await getKeys()).toEqual(first)
+    expect(fetchFn).toHaveBeenCalledTimes(3)
+    // Not for ever: an hour after the keys ran out, they are no longer trusted.
+    t = 600_000 + 3_600_000
+    await expect(getKeys()).rejects.toThrow('503')
+    up = true
+    t += 60_000
+    expect(await getKeys()).toEqual(first)
+  })
+
+  it('does not ask Google on every request while it is down and nothing is kept', async () => {
+    let t = 0
+    const fetchFn = vi.fn(async () => new Response('down', { status: 503 }))
+    const getKeys = googleKeys(fetchFn as unknown as typeof fetch, () => t)
+    await expect(getKeys()).rejects.toThrow('503')
+    await expect(getKeys()).rejects.toThrow()
+    await expect(getKeys(true)).rejects.toThrow()
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+    t = 60_000
+    await expect(getKeys()).rejects.toThrow('503')
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
 })
