@@ -4,9 +4,9 @@ export const PERIODS = ['week', 'month', 'all'] as const
 export type Period = (typeof PERIODS)[number]
 export type Which = 'current' | 'previous'
 
+/** One entry of a board. Boards arrive best first; the reply carries no score (API.md). */
 export interface Ranked {
   approvals: number
-  score: number
 }
 
 export interface Leaderboard {
@@ -30,8 +30,8 @@ function list<K extends string>(value: unknown, key: K): (Ranked & Record<K, str
   if (!Array.isArray(value)) return null
   const out: (Ranked & Record<K, string>)[] = []
   for (const item of value as Record<string, unknown>[]) {
-    if (!item || typeof item[key] !== 'string' || typeof item.approvals !== 'number' || typeof item.score !== 'number') return null
-    out.push({ [key]: item[key], approvals: item.approvals, score: item.score } as Ranked & Record<K, string>)
+    if (!item || typeof item[key] !== 'string' || typeof item.approvals !== 'number') return null
+    out.push({ [key]: item[key], approvals: item.approvals } as Ranked & Record<K, string>)
   }
   return out
 }

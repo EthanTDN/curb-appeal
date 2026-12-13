@@ -26,12 +26,12 @@ function board(period: Period = 'week', which: Which = 'current', extra: Partial
     to: range[1],
     minSwipes: 20,
     buildings: [
-      { building: first.id, approvals: 1412, score: 0.5 },
-      { building: second.id, approvals: 388, score: 0.4 },
-      { building: third.id, approvals: 1, score: 0.3 },
+      { building: first.id, approvals: 1412 },
+      { building: second.id, approvals: 388 },
+      { building: third.id, approvals: 1 },
     ],
-    neighborhoods: [{ neighborhood: 'North Park', approvals: 1201, score: 0.5 }],
-    landUses: [{ landUse: 'mixed-use', approvals: 2300, score: 0.5 }, { landUse: 'park', approvals: 12, score: 0.2 }],
+    neighborhoods: [{ neighborhood: 'North Park', approvals: 1201 }],
+    landUses: [{ landUse: 'mixed-use', approvals: 2300 }, { landUse: 'park', approvals: 12 }],
     ...extra,
   }
 }
@@ -161,7 +161,7 @@ describe('Leaderboards', () => {
   })
 
   it("skips a building this copy of the app doesn't know, keeping the others' ranks", async () => {
-    setup(async (p, w) => board(p, w, { buildings: [{ building: 'added-since', approvals: 900, score: 0.9 }, { building: first.id, approvals: 30, score: 0.5 }] }))
+    setup(async (p, w) => board(p, w, { buildings: [{ building: 'added-since', approvals: 900 }, { building: first.id, approvals: 30 }] }))
     await screen.findByRole('heading', { name: 'Buildings' })
     expect(rows('Buildings')).toEqual([`2${first.name}${first.neighborhood}30 approvals`])
   })
@@ -197,7 +197,7 @@ describe('Leaderboards', () => {
 
     // The real number one was added since this copy of the app was built: the runner-up must
     // not be passed off as the top building.
-    setup(async (p, w) => board(p, w, { buildings: [{ building: 'added-since', approvals: 900, score: 0.9 }, { building: first.id, approvals: 30, score: 0.5 }] }))
+    setup(async (p, w) => board(p, w, { buildings: [{ building: 'added-since', approvals: 900 }, { building: first.id, approvals: 30 }] }))
     await screen.findByRole('heading', { name: 'Buildings' })
     expect(screen.queryByRole('button', { name: 'Share the top building' })).not.toBeInTheDocument()
     expect(document.querySelector('.board svg')).toBeNull()

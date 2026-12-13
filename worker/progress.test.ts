@@ -169,6 +169,21 @@ describe('/api/progress', () => {
     expect((await rows()).results).toEqual([])
   })
 
+  it('refuses a save that is not sent as JSON', async () => {
+    const handler = createApi({ buildings: TEST_BUILDINGS, now: () => clock, keys: tokens.keys })
+    const res = await handler(
+      new Request('https://curb-appeal.test/api/progress', {
+        method: 'PUT',
+        body: JSON.stringify({ progress: progress(), epoch: null }),
+        headers: { 'Content-Type': 'text/plain', ...(await as(sam)) },
+      }),
+      { DB: t.db, HASH_SECRET: TEST_SECRET, ...settings },
+      { waitUntil: () => {} },
+    )
+    expect(res.status).toBe(400)
+    expect((await rows()).results).toEqual([])
+  })
+
   it('has nothing for an account that has never saved', async () => {
     expect(await get(api(), sam)).toEqual({ progress: null, epoch: 0 })
   })

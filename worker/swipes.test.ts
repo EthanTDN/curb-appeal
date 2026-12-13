@@ -259,6 +259,25 @@ describe('POST /api/swipes', () => {
     expect((await api.request('POST', '/api/swipes', big, { 'Content-Length': '10' })).status).toBe(413)
   })
 
+  it('refuses a body that is not sent as JSON, so another site can\'t post swipes through its visitors', async () => {
+    // A page on any other site can send a "simple" cross-site POST (text/plain, a form, or
+    // fetch with mode: 'no-cors') without the browser asking this server first. Each visitor
+    // would add swipes under a made-up device from their own address, which no rate limit by
+    // address could stop. application/json makes the browser ask first, and the answer is no.
+    const api = createApi({ buildings: TEST_BUILDINGS, now: () => NOW })
+    const env = { DB: t.db, HASH_SECRET: TEST_SECRET }
+    const ctx = { waitUntil: () => {} }
+    const body = JSON.stringify({ device: DEVICE_A, events: [event('b01', 'approve')] })
+    for (const type of ['text/plain', 'text/plain;charset=UTF-8', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=x', null]) {
+      const headers: Record<string, string> = type ? { 'Content-Type': type } : {}
+      const res = await api(new Request('https://curb-appeal.test/api/swipes', { method: 'POST', body, headers }), env, ctx)
+      expect(res.status, String(type)).toBe(400)
+    }
+    expect(await count('SELECT COUNT(*) n FROM swipes')).toBe(0)
+    const json = await api(new Request('https://curb-appeal.test/api/swipes', { method: 'POST', body, headers: { 'Content-Type': 'application/json; charset=utf-8' } }), env, ctx)
+    expect(await json.json()).toEqual({ accepted: 1 })
+  })
+
   it('answers 404 and 405 for anything else', async () => {
     const api = start()
     expect((await api.request('GET', '/api/nope')).status).toBe(404)

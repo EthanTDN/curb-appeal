@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
 import { DAILY_APPROVALS, DAILY_SEEN, approvalsLeft, deck, newState, reopened, seenLeft, swipe, undo, undoable, type GameState } from './game'
+import { seededRandom } from './random'
 import { laterStreak, laterSwipe, mergeLastSeen, mergeMatches, mergeProgress, mergeUndo } from './merge'
 
 const buildings = raw as Building[]
@@ -216,5 +217,47 @@ describe('second thoughts across two devices', () => {
     expect(laterSwipe(tie[0], tie[1], d)).toEqual(laterSwipe(tie[1], tie[0], d))
     expect(mergeUndo({ day: '2026-12-11', id: 'a' }, undefined, d)).toBeUndefined()
     expect(mergeUndo({ day: d, id: 'a' }, { day: d, id: 'a', redone: true }, d)).toEqual({ day: d, id: 'a', redone: true })
+  })
+})
+
+describe('mergeProgress, with many random pairs and triples of devices', () => {
+  const ids = Array.from({ length: 60 }, (_, i) => `b-${String(i).padStart(2, '0')}`)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  // Each device saw up to 20 buildings today, so three of them stay within the daily limit on
+  // buildings seen. (Past that limit the cap keeps the lowest ids, and the result can depend on
+  // the order three devices are merged in.)
+  function device(r: () => number): GameState {
+    const pick = (p: number) => ids.filter(() => r() < p)
+    const seen = pick(r() * 0.3).slice(0, 20)
+    const approved = seen.filter(() => r() < 0.3).slice(0, DAILY_APPROVALS)
+    const s: GameState = {
+      ...newState(today), seenToday: seen, swipesToday: seen.length, approvedToday: approved,
+      matches: pick(0.1).map((id) => ({ id, at: new Date(Date.UTC(2026, 11, 1 + Math.floor(r() * 12), Math.floor(r() * 24))).toISOString() })),
+      totals: { approved: Math.floor(r() * 100), denied: Math.floor(r() * 100) },
+    }
+    if (r() < 0.7) s.lastSeen = Object.fromEntries(pick(0.3).map((id) => [id, `2026-12-${pad(1 + Math.floor(r() * 12))}`]))
+    if (r() < 0.7) s.streak = { count: 1 + Math.floor(r() * 5), lastDay: r() < 0.5 ? '2026-12-12' : '2026-12-11' }
+    const any = () => seen[Math.floor(r() * seen.length)]
+    if (seen.length && r() < 0.7) {
+      const id = any()
+      s.last = { day: s.day, id, direction: approved.includes(id) ? 'approve' : 'deny', at: new Date(Date.UTC(2026, 11, 12, Math.floor(r() * 20))).toISOString() }
+    }
+    if (seen.length && r() < 0.4) s.undo = r() < 0.5 ? { day: s.day, id: any() } : { day: s.day, id: any(), redone: true }
+    return s
+  }
+
+  it('is the same in either order, changes nothing when repeated, groups either way, and loses no match', () => {
+    const r = seededRandom(20261212)
+    for (let i = 0; i < 500; i++) {
+      const [a, b, c] = [device(r), device(r), device(r)]
+      const ab = mergeProgress(a, b, today)
+      expect(mergeProgress(b, a, today)).toEqual(ab)
+      expect(mergeProgress(ab, a, today)).toEqual(ab)
+      expect(mergeProgress(ab, ab, today)).toEqual(ab)
+      expect(mergeProgress(ab, c, today)).toEqual(mergeProgress(a, mergeProgress(b, c, today), today))
+      expect(ab.approvedToday!.length).toBeLessThanOrEqual(DAILY_APPROVALS)
+      expect(ab.seenToday.length).toBeLessThanOrEqual(DAILY_SEEN)
+      for (const m of [...a.matches, ...b.matches]) expect(ab.matches.map((x) => x.id)).toContain(m.id)
+    }
   })
 })

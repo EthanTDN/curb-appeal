@@ -108,14 +108,32 @@ describe('boards', () => {
     // The site average is 55 approvals in 120 swipes. Building y (5 in 40) and North Park
     // (35 in 80) are below it, so neither is listed.
     expect(result.buildings.map((b) => b.building)).toEqual(['x', 'z'])
-    expect(result.neighborhoods).toEqual([{ neighborhood: 'Hillcrest', approvals: 20, score: expect.any(Number) }])
+    expect(result.neighborhoods).toEqual([{ neighborhood: 'Hillcrest', approvals: 20 }])
     expect(result.landUses.map((l) => [l.landUse, l.approvals])).toEqual([['residential', 50], ['civic', 5]])
   })
 
   it('ignores buildings that are no longer in the game', () => {
     // 'gone' doesn't count toward the average either, so x (the only building left) is at it.
     const result = boards([{ building_id: 'gone', approvals: 500, denials: 0 }, { building_id: 'x', approvals: 10, denials: 30 }], buildings)
-    expect(result.buildings).toEqual([{ building: 'x', approvals: 10, score: 0.25 }])
+    expect(result.buildings).toEqual([{ building: 'x', approvals: 10 }])
+  })
+
+  it('sends approvals in ranked order and never the score, so swipe counts cannot be worked out', () => {
+    // With approvals and a score for every building type, the site average can be solved for,
+    // and then each listed entry's swipes (and so its denials) from its own score.
+    const result = boards(
+      [
+        { building_id: 'x', approvals: 30, denials: 10 },
+        { building_id: 'y', approvals: 5, denials: 35 },
+        { building_id: 'z', approvals: 20, denials: 20 },
+      ],
+      buildings,
+    )
+    for (const entry of [...result.buildings, ...result.neighborhoods, ...result.landUses]) {
+      expect(Object.keys(entry).filter((k) => k !== 'building' && k !== 'neighborhood' && k !== 'landUse')).toEqual(['approvals'])
+    }
+    // x (30 of 40) still ranks above z (20 of 40): the order is all the score is used for.
+    expect(result.buildings.map((b) => b.building)).toEqual(['x', 'z'])
   })
 
   it('is empty when nobody has swiped', () => {
@@ -158,11 +176,11 @@ describe('GET /api/leaderboard', () => {
       to: '2026-12-13',
       updated: NOON.replace('Z', '.000Z'),
       minSwipes: MIN_SWIPES,
-      buildings: [{ building: 'b01', approvals: 30, score: 0.488 }],
-      neighborhoods: [{ neighborhood: 'North Park', approvals: 30, score: 0.488 }],
+      buildings: [{ building: 'b01', approvals: 30 }],
+      neighborhoods: [{ neighborhood: 'North Park', approvals: 30 }],
       landUses: [
-        { landUse: 'residential', approvals: 30, score: 0.488 },
-        { landUse: 'mixed-use', approvals: 5, score: 0.15 },
+        { landUse: 'residential', approvals: 30 },
+        { landUse: 'mixed-use', approvals: 5 },
       ],
     })
   })
@@ -277,6 +295,6 @@ describe('GET /api/leaderboard', () => {
     }
     const res = await a.request('GET', '/api/leaderboard')
     // b02 (5 approvals in 25 swipes) is below the site average of 30 in 50, so it isn't listed.
-    expect(res.data.buildings).toEqual([{ building: 'b01', approvals: 25, score: 0.933 }])
+    expect(res.data.buildings).toEqual([{ building: 'b01', approvals: 25 }])
   })
 })

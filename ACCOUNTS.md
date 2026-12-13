@@ -5,7 +5,8 @@ password). Signing in is optional: the game works the same without it.
 
 ## What it does today
 
-- **Sign in, sign out, reset password.** The sheet opens from the Portfolio page.
+- **Sign in, sign out, reset password.** The sheet opens from the You page, and signed-out
+  players also get a link to it on the Portfolio page.
 - **No sign-up in Curb Appeal.** New players get a link to create an account on buildsd.org.
   buildsd.org may set up profile data when an account is created, and creating accounts from a
   second site could skip that, so Curb Appeal only signs in to accounts that already exist.
@@ -53,7 +54,7 @@ You need access to BuildSD's Firebase project in the Firebase console.
 4. **API key restrictions.** If the project's browser API key is restricted to certain websites
    in Google Cloud Console (APIs & Services → Credentials), add the Curb Appeal domains to it, or
    sign-in requests from Curb Appeal will be refused.
-5. **Check it:** open the site, go to Portfolio → Sign in, and sign in with a test account.
+5. **Check it:** open the site, go to the You page → Sign in, and sign in with a test account.
    Then try "Forgot password?" with that email and confirm the reset email arrives.
 6. **Turn on saved progress and team stats:** add `FIREBASE_PROJECT_ID` and `TEAM_EMAILS` to the
    Pages project (DEPLOY.md, "Saved progress and team stats"). Until then signing in works but

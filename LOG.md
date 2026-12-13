@@ -810,3 +810,38 @@ Agents append an entry after each session: date, task, what was done, notes for 
 ## 2026-12-13: T108 Browser checks on a port you choose
 - playwright.config.ts reads E2E_PORT (default 4173), so agents in separate worktrees can run `npm run e2e` at the same time.
 - AGENTS.md mentions it next to the e2e check.
+
+## 2026-12-13: T109–T115 A parallel pass by seven helper agents, each in its own worktree
+- T109 docs: the nine user-facing docs checked against the code. Fixed in API.md (six building types; the "later" chat
+  section is about live AI chat), DEPLOY.md (Leaderboards is a tab; what loads on demand; shared links use the site's
+  own address, so there is nothing to paste into the share code) and ACCOUNTS.md (sign-in opens from the You page).
+  Older entries in this log that are now out of date are left as history: the "put the URL in shareText()" reminder,
+  retention and leaderboard periods described as open, "five broad categories", "T040 is still open".
+- T110 API: POST /api/swipes and PUT /api/progress now require application/json, which stops another site posting
+  swipes through its visitors' browsers. Google key outages fall back to the last good keys for 1 hour, with retries a
+  minute apart. Limits, replays, token checks, the team list, SQL and the secret check held up under review.
+- T111 leaderboards: the score no longer leaves the server. With approvals and a score for every building type, the
+  site average could be solved for, then each listed entry's swipes and denials. Boards arrive in ranked order.
+- T112 rules: a streak whose last day is "tomorrow" (flew west, clock set back) counts as today instead of restarting;
+  saves like `totals: null` or `matches: [null]` start fresh instead of crashing; an undone building that was retired the
+  same day no longer leaves a card that refuses every swipe; a seeded test covers merging.
+- T113 reactions: 34 of 36 profile answers have their own match-screen line (was 13); templates go from 3 to 7.
+- T114 chat: 59 new rounds (42 generic, 17 for a trait), added at the end of their lists so chats under way don't change.
+- T115 parking: all 136 BuildSD pages read. 17 rows have a count with the quoted phrase in review notes; 39 were skipped
+  as vague or the wrong scope, with the reason noted. None of the 8 rows without an address has one on its page; 6 got an
+  owner-to-confirm suggestion from an official source, 2 (Beyer Boulevard TOD, K-Elevate Hotel) got none.
+- Not fixed, for whoever picks these up:
+  - Merging three devices is not associative once together they have seen more than 40 buildings (the cap keeps approved
+    buildings, then the lowest ids). Limits hold and no match is lost; the undo offer can differ by sync order.
+  - Changing the phone's clock back a day gives a fresh day of approvals. Fine for a local game; the server's own limits
+    don't depend on it.
+  - `matched` is reported by the player's device, so a script can inflate match counts in the team view. Made-up device
+    ids are unlimited until a Cloudflare rate-limit rule or Turnstile is set up (API.md, "Limits and abuse").
+  - Raw swipes dated exactly 30 days ago are kept one more day; a failed cleanup isn't retried until the next day.
+  - Page text that disagrees with a row, left for the owner: Alante's page says 15 affordable homes (cell empty);
+    Columbia & A's 15 affordable homes are off-site; Poway Paseo's "335-stall" lot may be all of its parking.
+  - Chat rounds can't yet ask for coastal, bayfront or historic buildings: `ChatNeed` has no field for them.
+- T116–T130 are queued from a fresh-eyes review of every screen at phone sizes. Its three main findings: an approval
+  that doesn't match shows nothing to a sighted player; real bios (185–245 characters) and names (up to 50) are much
+  longer than the samples the checks use, so the card cuts them; and a shared building link doesn't lead to that
+  building in the deck. Its questions for the owner are under "Waiting on the owner" in TASKS.md.

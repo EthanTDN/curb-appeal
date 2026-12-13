@@ -8,9 +8,9 @@ const reply = {
   to: '2026-12-13',
   updated: '2026-12-12T20:00:00.000Z',
   minSwipes: 20,
-  buildings: [{ building: 'a', approvals: 30, score: 0.5 }],
-  neighborhoods: [{ neighborhood: 'North Park', approvals: 30, score: 0.5 }],
-  landUses: [{ landUse: 'civic', approvals: 30, score: 0.5 }],
+  buildings: [{ building: 'a', approvals: 30 }],
+  neighborhoods: [{ neighborhood: 'North Park', approvals: 30 }],
+  landUses: [{ landUse: 'civic', approvals: 30 }],
 }
 const { updated: _updated, ...board } = reply
 
@@ -31,8 +31,8 @@ describe('parseLeaderboard', () => {
       { ...reply, from: 7 },
       { ...reply, minSwipes: '20' },
       { ...reply, buildings: undefined },
-      { ...reply, buildings: [{ building: 'a', approvals: '30', score: 0.5 }] },
-      { ...reply, neighborhoods: [{ name: 'North Park', approvals: 30, score: 0.5 }] },
+      { ...reply, buildings: [{ building: 'a', approvals: '30' }] },
+      { ...reply, neighborhoods: [{ name: 'North Park', approvals: 30 }] },
       { ...reply, landUses: [null] },
     ]) {
       expect(parseLeaderboard(bad)).toBeNull()
@@ -41,7 +41,7 @@ describe('parseLeaderboard', () => {
 
   it('keeps only the fields the page uses', () => {
     const parsed = parseLeaderboard({ ...reply, buildings: [{ building: 'a', approvals: 30, score: 0.5, denials: 99 }] })
-    expect(parsed!.buildings[0]).toEqual({ building: 'a', approvals: 30, score: 0.5 })
+    expect(parsed!.buildings[0]).toEqual({ building: 'a', approvals: 30 })
   })
 })
 

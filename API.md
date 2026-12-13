@@ -102,20 +102,23 @@ is last week's or last month's final result, for "winner of the week" posts. Def
   "to": "2026-12-13",
   "updated": "2026-12-12T20:00:00.000Z",
   "minSwipes": 20,
-  "buildings": [{ "building": "jacaranda-flats", "approvals": 32, "score": 0.74 }],
-  "neighborhoods": [{ "neighborhood": "North Park", "approvals": 32, "score": 0.74 }],
-  "landUses": [{ "landUse": "residential", "approvals": 77, "score": 0.5 }]
+  "buildings": [{ "building": "jacaranda-flats", "approvals": 32 }],
+  "neighborhoods": [{ "neighborhood": "North Park", "approvals": 32 }],
+  "landUses": [{ "landUse": "residential", "approvals": 77 }]
 }
 ```
 
 What is and isn't in it (see Decisions 1 and 4):
 
-- Approvals and a score. **No denial counts, swipe counts or match counts.**
+- Approvals, with each list in ranked order (best first). **No denial counts, swipe counts,
+  match counts or scores.** The score that orders a list stays on the server: with approvals and
+  a score for every building type, anyone could work out the site-wide average, then each listed
+  entry's swipe count, and from that its denials.
 - At most the top 10 buildings and the top 5 neighborhoods.
 - A building or neighborhood is listed only if it has at least 20 swipes in the period, at
   least one approval, and is approved **at least as often as the site-wide average**. So the
   board is never the whole ranking, however few buildings there are.
-- Building types are all listed. They are five broad categories, not anyone's project.
+- Building types are all listed. They are six broad categories, not anyone's project.
 
 Computed boards are kept in the database: 10 minutes for a period in progress and for all time,
 1 hour for a finished period. However many people look, the totals are recounted at most once per
@@ -257,8 +260,8 @@ today", not dislike. Expect approval rates of about 25% or less, and read the te
 counts with that in mind (the team page says so too). The game shows each player the buildings
 they haven't seen first, which spreads swipes evenly across buildings.
 
-A building with 1 approval out of 1 swipe shouldn't outrank one with 400 out of 500. Scores use
-a smoothed approval rate, where every entry starts with 5 swipes at the site-wide average:
+A building with 1 approval out of 1 swipe shouldn't outrank one with 400 out of 500. The order
+of each board comes from a score that is never sent in a reply: a smoothed approval rate, where every entry starts with 5 swipes at the site-wide average:
 
 ```
 score = (approvals + 5 × site_average) / (swipes + 5)
@@ -349,8 +352,9 @@ Local development: `npm run build && npm run api` serves the built site and the 
 `http://localhost:8788` with a local database (in `.wrangler/`, ignored by git). With that
 running, `npm run dev` forwards `/api` to it.
 
-## Later: chatting with matches
+## Later: live AI chat with matches
 
-Not designed yet. It would be one more route here: `/api/chat` calling the Claude API with the
+Not designed yet. The chat in the game today is pre-written lines kept on the device
+(`src/data/chatLines.ts`) and uses no API. A live AI chat would be one more route here: `/api/chat` calling the Claude API with the
 key kept as a secret, a monthly spend cap set in the Claude Console, and a per-player daily
 message limit stored in D1 alongside the swipes.
