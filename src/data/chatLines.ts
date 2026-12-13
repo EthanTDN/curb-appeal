@@ -107,6 +107,22 @@ export const OPENERS: ChatRound[] = [
       { text: 'I walked past you twice first.', answer: 'Third time’s the charm. I’m glad you stopped.' },
     ],
   },
+  {
+    ask: 'Hi. I’ve never matched with anyone before. What do people usually say?',
+    replies: [
+      { text: 'Usually just “hi.”', answer: 'Hi. Wow. That was easy. Why was I so nervous?' },
+      { text: 'They ask about your parking.', answer: 'Already? We just met. Ask me on date three.' },
+      { text: 'No idea. I’m new too.', answer: 'Two beginners. Let’s pretend we know what we’re doing.' },
+    ],
+  },
+  {
+    ask: 'Hey you. I promise I look even better in person. Most of the time.',
+    replies: [
+      { text: 'Prove it.', answer: 'Bold. I like bold. Come by in good light.' },
+      { text: 'Most of the time?', answer: 'Okay, maybe I’m a little shy in the rain.' },
+      { text: 'You look great right now.', answer: 'I’m just standing here. But thank you.' },
+    ],
+  },
 ]
 
 /** Round 2: getting to know you. */
@@ -161,6 +177,14 @@ export const GETTING_TO_KNOW: ChatRound[] = [
       { text: 'Tell me more.', answer: 'It’s simple: homes people can actually afford. I’ll never get tired of saying that.' },
     ],
   },
+  {
+    ask: 'Dealbreakers. Go. I’ll tell you mine after.',
+    replies: [
+      { text: 'People who don’t use turn signals.', answer: 'Strong start. Mine is people who call every building “a box.”' },
+      { text: 'Beige.', answer: 'I’m going to pretend I’m not checking my paint right now.' },
+      { text: 'I don’t really have any.', answer: 'Easygoing. I can’t relate. I have a whole code of them.' },
+    ],
+  },
 ]
 
 /** Round 3: where is this going? */
@@ -196,6 +220,31 @@ export const CLOSERS: ChatRound[] = [
       { text: 'There’s no such thing.', answer: 'Good answer. I was getting nervous.' },
       { text: 'I like looking up to someone.', answer: 'And I like being looked up to. This works.' },
       { text: 'Do you have an elevator?', answer: 'I’m not answering that on a first date.' },
+    ],
+  },
+  {
+    ask: 'I have to go soon. Can I say you were a really good first chat?',
+    replies: [
+      { text: 'You were too.', answer: 'Okay. I’m going to replay this all night.' },
+      { text: 'Only a good one?', answer: 'Fine. A great one. I’m trying to play it cool.' },
+      { text: 'I’ve had better.', answer: 'Ouch. I’ll study up for tomorrow.' },
+    ],
+  },
+  {
+    ask: 'Last question before bed: would you rather I text first, or wait for you?',
+    replies: [
+      { text: 'Text first. Always.', answer: 'Noted. I’ll be up early. I never really sleep.' },
+      { text: 'I’ll come find you.', answer: 'I’ll leave the porch light on. Metaphorically.' },
+      { text: 'Surprise me.', answer: 'A bold request for someone dating a structure.' },
+    ],
+  },
+  {
+    ask: 'Is medium height your type? I’m not a tower, but I’m not shy either.',
+    need: { height: 'mid' },
+    replies: [
+      { text: 'Medium is perfect.', answer: 'Not too tall, not too short. Goldilocks would approve.' },
+      { text: 'I usually date towers.', answer: 'Towers are overrated. I’m told I have excellent proportions.' },
+      { text: 'Height doesn’t matter.', answer: 'That’s what I keep telling the towers.' },
     ],
   },
 ]
@@ -247,6 +296,22 @@ const DAY_TWO: ChatRound[][] = [
         { text: 'Can people still fall for you?', answer: 'Apparently. You did.' },
       ],
     },
+    {
+      ask: 'Morning. I re-read our whole chat three times. Is that normal?',
+      replies: [
+        { text: 'I did it four times.', answer: 'Four? Okay, you win. I feel much less embarrassed.' },
+        { text: 'Totally normal.', answer: 'Thank goodness. I was drafting an apology.' },
+        { text: 'A little intense, but cute.', answer: 'I’ll take cute. Intense is just how I’m built.' },
+      ],
+    },
+    {
+      ask: 'Hi. I woke up with the sun on my face and thought of you. Is that too much?',
+      replies: [
+        { text: 'Not too much at all.', answer: 'Phew. I almost deleted it. Twice.' },
+        { text: 'A tiny bit much.', answer: 'Fair. I’ll dial it back to one sunrise a day.' },
+        { text: 'Was I the sun in this?', answer: 'You were the whole sky. Okay, now that was too much.' },
+      ],
+    },
   ],
   [
     {
@@ -282,6 +347,31 @@ const DAY_TWO: ChatRound[][] = [
         { text: 'Where am I supposed to park?', answer: 'We’ll figure it out. Bikes are very in right now.' },
       ],
     },
+    {
+      ask: 'So what’s your type? Be honest, I can take it.',
+      replies: [
+        { text: 'Tall, with good bones.', answer: 'Good bones I can do. Tall depends on the zoning.' },
+        { text: 'Someone with a good heart.', answer: 'Mine’s load-bearing. Does that count?' },
+        { text: 'You. Obviously.', answer: 'Smooth. Did you rehearse that on another building?' },
+      ],
+    },
+    {
+      ask: 'What’s the most San Diego thing about you?',
+      replies: [
+        { text: 'I own four hoodies for 65 degrees.', answer: 'Same energy. I get nervous when it drops below seventy.' },
+        { text: 'I know which beach is best.', answer: 'Don’t tell me. I want to stay neutral. I have neighbors.' },
+        { text: 'I got here and never left.', answer: 'Same. Well, I physically can’t. But I wouldn’t anyway.' },
+      ],
+    },
+    {
+      ask: 'Being commercial, I’m used to people coming by on business. Is this business or pleasure?',
+      need: { landUses: ['commercial'] },
+      replies: [
+        { text: 'Pure pleasure.', answer: 'Then I’ll stop pretending to check my calendar.' },
+        { text: 'A little of both.', answer: 'Efficient. I respect someone who combines errands.' },
+        { text: 'Do you take walk-ins?', answer: 'For you, always. No appointment needed.' },
+      ],
+    },
   ],
   [
     {
@@ -315,6 +405,31 @@ const DAY_TWO: ChatRound[][] = [
         { text: 'Then look at me instead.', answer: 'That helps. Everything feels steadier when you’re around.' },
         { text: 'Not weird. It’s a long way down.', answer: 'Thank you for not making fun of me.' },
         { text: 'Isn’t being tall your whole job?', answer: 'Even towers have feelings. Mine are very tall.' },
+      ],
+    },
+    {
+      ask: 'Can I admit something? I got a little nervous when you didn’t reply right away.',
+      replies: [
+        { text: 'Sorry, I was at work.', answer: 'That’s fine. I was at work too. My work is standing.' },
+        { text: 'I like to make an entrance.', answer: 'So do I. Mine took a lot of paperwork.' },
+        { text: 'Were you refreshing your phone?', answer: 'I don’t have a phone. I just stared at the street very hard.' },
+      ],
+    },
+    {
+      ask: 'Weird question. Do you ever feel misunderstood?',
+      replies: [
+        { text: 'All the time.', answer: 'Same. People see a building and assume there’s nothing going on inside.' },
+        { text: 'Not by you.', answer: 'Okay, that one’s going in the scrapbook.' },
+        { text: 'Only by my group chat.', answer: 'Group chats are hard. Nobody reads the whole thread.' },
+      ],
+    },
+    {
+      ask: 'Is it weird that I’ve never actually seen {neighborhood}? I’m still on paper.',
+      need: { statuses: ['proposed'] },
+      replies: [
+        { text: 'I’ll describe it to you.', answer: 'Please. Slowly. Leave nothing out.' },
+        { text: 'You’ll love it.', answer: 'Everyone says that. I just hope it loves me back.' },
+        { text: 'Paper is very in right now.', answer: 'Thank you. I’ve been told I’m very well drafted.' },
       ],
     },
   ],
@@ -366,6 +481,31 @@ const DAY_THREE: ChatRound[][] = [
         { text: 'I already do.', answer: 'One fan down. The whole neighborhood to go.' },
       ],
     },
+    {
+      ask: 'Okay, sell me on your neighborhood. I’ll tell you if {neighborhood} can compete.',
+      replies: [
+        { text: 'Mine has the best coffee.', answer: 'Bold claim. {neighborhood} would like a word.' },
+        { text: 'Mine is a little quiet.', answer: 'Quiet is underrated. You can actually hear the birds.' },
+        { text: 'I’d rather move to yours.', answer: 'Already? Okay, I’ll start telling people about you.' },
+      ],
+    },
+    {
+      ask: 'What do you notice first when you walk into a new neighborhood?',
+      replies: [
+        { text: 'The trees.', answer: 'Same. A street with trees is a street someone loved.' },
+        { text: 'Whether people say hi.', answer: 'That’s the real test. I say hi to everyone. Silently.' },
+        { text: 'Where the snacks are.', answer: 'Honest. A neighborhood runs on its snacks.' },
+      ],
+    },
+    {
+      ask: 'I’m mixed-use, so I like to think I’m a little bit of everything for {neighborhood}.',
+      need: { landUses: ['mixed-use'] },
+      replies: [
+        { text: 'That’s very generous.', answer: 'I contain multitudes. The zoning says so.' },
+        { text: 'Jack of all trades.', answer: 'And master of a few, I hope.' },
+        { text: 'Pick a lane.', answer: 'I tried. I picked several. That’s the whole point of me.' },
+      ],
+    },
   ],
   [
     {
@@ -401,6 +541,31 @@ const DAY_THREE: ChatRound[][] = [
         { text: 'Too much paperwork.', answer: 'Fair. I know all about paperwork.' },
       ],
     },
+    {
+      ask: 'Who’s your favorite kind of neighbor?',
+      replies: [
+        { text: 'The one who waves.', answer: 'Waving is my love language. Theoretically.' },
+        { text: 'The one who lends ladders.', answer: 'A ladder lender. That’s community right there.' },
+        { text: 'The one who keeps to themselves.', answer: 'Noted. I’ll admire you from a respectful setback.' },
+      ],
+    },
+    {
+      ask: 'If you could add one thing to every street in town, what would it be?',
+      replies: [
+        { text: 'Wider sidewalks.', answer: 'You just said the two sexiest words in urban planning.' },
+        { text: 'Crosswalks that last longer.', answer: 'Yes. Nobody should have to sprint across a street.' },
+        { text: 'A little free library.', answer: 'Books on every corner. A romantic and a reader.' },
+      ],
+    },
+    {
+      ask: 'I’m a civic building, so I sort of belong to everyone. Is that hard for you?',
+      need: { landUses: ['civic'] },
+      replies: [
+        { text: 'I’m good at sharing.', answer: 'That’s a relief. Some of my dates get very possessive.' },
+        { text: 'I want you to myself.', answer: 'That’s sweet. Also, legally complicated.' },
+        { text: 'Do I need to fill out a form?', answer: 'There’s always a form. But for you, I’ll skip the line.' },
+      ],
+    },
   ],
   [
     {
@@ -425,6 +590,31 @@ const DAY_THREE: ChatRound[][] = [
         { text: 'More places to sit.', answer: 'Benches. Simple, beautiful benches. You get it.' },
         { text: 'More trees.', answer: 'Same. Shade is the ultimate love language.' },
         { text: 'More of you, honestly.', answer: 'Oh no. I’m blushing again. This keeps happening.' },
+      ],
+    },
+    {
+      ask: 'Be honest: are you a beach person or a canyon person?',
+      replies: [
+        { text: 'Beach, obviously.', answer: 'Sand everywhere. You’re brave. I love that for you.' },
+        { text: 'Canyon, all the way.', answer: 'Shady, quiet, a little mysterious. Like me.' },
+        { text: 'Whichever has parking.', answer: 'Practical. I’m trying not to judge. I’m judging a little.' },
+      ],
+    },
+    {
+      ask: 'If you were a building, what kind would you be?',
+      replies: [
+        { text: 'A cozy little bungalow.', answer: 'Adorable. I’d walk past you twice. Wait, I can’t walk.' },
+        { text: 'Something tall and dramatic.', answer: 'I can see it. You’d need a lot of approvals.' },
+        { text: 'A corner store.', answer: 'Essential, beloved, always there. That tracks.' },
+      ],
+    },
+    {
+      ask: 'Being low-rise, I’ll always be at eye level with the street. Is that romantic or nosy?',
+      need: { height: 'low' },
+      replies: [
+        { text: 'Romantic.', answer: 'I knew you’d get it. Close to the ground, close to the people.' },
+        { text: 'A little nosy.', answer: 'Fair. I prefer “engaged with the public realm.”' },
+        { text: 'I like a down-to-earth type.', answer: 'Down to earth is the only way I know how to be.' },
       ],
     },
   ],
@@ -476,6 +666,22 @@ const DAY_FOUR: ChatRound[][] = [
         { text: 'Get those permits!', answer: 'I’m trying! Have you seen the forms?' },
       ],
     },
+    {
+      ask: 'Can I ask you something deep? What will people say about you in fifty years?',
+      replies: [
+        { text: 'That I was kind.', answer: 'That’s the best thing anyone can leave behind. Buildings included.' },
+        { text: 'That I had great taste.', answer: 'In buildings? Agreed. History will back you up.' },
+        { text: 'I try not to think about it.', answer: 'Lucky. I think about my legacy every time someone takes my picture.' },
+      ],
+    },
+    {
+      ask: 'Do you ever lie awake wondering if you made the right choices?',
+      replies: [
+        { text: 'Every night.', answer: 'Same. Mostly about my color palette.' },
+        { text: 'No regrets.', answer: 'I envy that. I’m still not sure about my first draft.' },
+        { text: 'Is this about me?', answer: 'No! Well. Partly. You were a very good choice.' },
+      ],
+    },
   ],
   [
     {
@@ -500,6 +706,40 @@ const DAY_FOUR: ChatRound[][] = [
         { text: 'I do now.', answer: 'That’s the most romantic thing anyone’s said to me.' },
         { text: 'I believe in second looks.', answer: 'Fair. Everyone has a better side.' },
         { text: 'I believe in zoning.', answer: 'Romance and zoning. You’re exactly my type.' },
+      ],
+    },
+    {
+      ask: 'What’s something small that makes you feel loved?',
+      replies: [
+        { text: 'When someone remembers my order.', answer: 'Noted. What is your order? I’m writing it down.' },
+        { text: 'A good-morning text.', answer: 'Then you’re getting one tomorrow. Brace yourself.' },
+        { text: 'Being noticed.', answer: 'I know that feeling. Thank you for noticing me.' },
+      ],
+    },
+    {
+      ask: 'Have you ever had your heart broken?',
+      replies: [
+        { text: 'Once or twice.', answer: 'I’m sorry. I’ll be careful with yours. I’m very sturdy.' },
+        { text: 'By a building that got demolished.', answer: 'That’s the worst kind. I’m so sorry for your loss.' },
+        { text: 'Not yet.', answer: 'Let’s keep it that way. I’m built to last. I hope.' },
+      ],
+    },
+    {
+      ask: 'Being a park, I don’t have walls. So I’m always this open with people. Is that okay?',
+      need: { landUses: ['park'] },
+      replies: [
+        { text: 'I love that about you.', answer: 'Good. I have nothing to hide. There’s nowhere to hide it.' },
+        { text: 'Maybe a little privacy?', answer: 'I’ll try. I can be very quiet early in the morning.' },
+        { text: 'Do you get lonely at night?', answer: 'A little. That’s when I miss people the most.' },
+      ],
+    },
+    {
+      ask: 'I’m around people asking “how are you feeling?” all day. So: how are you really feeling?',
+      need: { landUses: ['healthcare'] },
+      replies: [
+        { text: 'Honestly? Pretty good.', answer: 'Good. That’s my favorite answer. I don’t hear it enough.' },
+        { text: 'Better since we matched.', answer: 'Okay, that’s going in your chart.' },
+        { text: 'Is this an appointment?', answer: 'No copay. Just feelings.' },
       ],
     },
   ],
@@ -535,6 +775,22 @@ const DAY_FOUR: ChatRound[][] = [
         { text: 'Please do.', answer: 'Because everyone deserves a place in this city. That’s it. That’s the reason.' },
         { text: 'I think I already know.', answer: 'You get me. That means a lot.' },
         { text: 'It’s one of your best features.', answer: 'Thank you. It’s the part of me I’m proudest of.' },
+      ],
+    },
+    {
+      ask: 'What’s something you believe that most people would argue with?',
+      replies: [
+        { text: 'Fog is romantic.', answer: 'Finally. A gray morning is just the city being moody. I relate.' },
+        { text: 'Seagulls deserve respect.', answer: 'Brave. You’ve never had your lunch stolen, have you?' },
+        { text: 'That I’d rather not argue.', answer: 'A peacemaker. You’d last ten seconds at a hearing. I love that.' },
+      ],
+    },
+    {
+      ask: 'If you could keep one thing the same forever, what would it be?',
+      replies: [
+        { text: 'This conversation.', answer: 'Okay, stop. I’m very weak to that kind of thing.' },
+        { text: 'The view from my window.', answer: 'I hope there’s a building in it. A nice one.' },
+        { text: 'Old buildings.', answer: 'I hope you mean that kindly. One day I’ll be old too.' },
       ],
     },
   ],
@@ -587,6 +843,30 @@ const DAY_FIVE: ChatRound[][] = [
         { text: 'One permit at a time.', answer: 'One permit at a time. I’m writing that on my wall. When I have walls.' },
       ],
     },
+    {
+      ask: 'If you could wake up anywhere tomorrow, where would it be?',
+      replies: [
+        { text: 'Somewhere with a view.', answer: 'Of me, I hope. Kidding. Unless?' },
+        { text: 'Back in bed.', answer: 'Sleeping in is a valid dream. I support you.' },
+        { text: 'Next to the ocean.', answer: 'Waves and salt air. I’d rust, but you’d love it.' },
+      ],
+    },
+    {
+      ask: 'What did you want to be when you grew up?',
+      replies: [
+        { text: 'An architect.', answer: 'Really? Then you know exactly what I went through.' },
+        { text: 'An astronaut.', answer: 'Space! Very open floor plan. Terrible parking.' },
+        { text: 'Still figuring it out.', answer: 'Me too. I’m still deciding what kind of building I am inside.' },
+      ],
+    },
+    {
+      ask: 'Tell me your dream weekend. I want to picture it.',
+      replies: [
+        { text: 'A tiny road trip.', answer: 'Send pictures. I’ve never seen anywhere but here.' },
+        { text: 'A long breakfast.', answer: 'The longest. With refills. Now I’m hungry and I can’t eat.' },
+        { text: 'Doing absolutely nothing.', answer: 'That’s my every weekend. It’s nicer than it sounds.' },
+      ],
+    },
   ],
   [
     {
@@ -613,6 +893,31 @@ const DAY_FIVE: ChatRound[][] = [
         { text: 'Ask me in a year.', answer: 'Okay. I’m setting a reminder. I don’t have a phone, but still.' },
       ],
     },
+    {
+      ask: 'If the city gave you one wish, what would you ask for?',
+      replies: [
+        { text: 'Faster permits.', answer: 'Careful. Every building in town is going to fall for you.' },
+        { text: 'Shade at every bus stop.', answer: 'Good wish. Nobody should wait for a bus in full sun.' },
+        { text: 'Another week with you.', answer: 'Okay, that one’s not fair. I don’t know what to say.' },
+      ],
+    },
+    {
+      ask: 'What would your dream city have that this one doesn’t yet?',
+      replies: [
+        { text: 'Night markets.', answer: 'Lanterns, food, crowds. I’d stay up for that.' },
+        { text: 'A festival every weekend.', answer: 'Exhausting. Wonderful. I’m in.' },
+        { text: 'Honestly, it’s pretty close.', answer: 'Content. I like that. It means you’ll stick around.' },
+      ],
+    },
+    {
+      ask: 'My dream? That nobody who loves this city has to leave it. Is that too big?',
+      need: { extra: 'affordable-homes' },
+      replies: [
+        { text: 'It’s the right size.', answer: 'Thank you. I’m trying to do my part.' },
+        { text: 'Dream bigger.', answer: 'Bigger than everyone having a home? Okay, everyone having a nice one.' },
+        { text: 'How do you even start?', answer: 'With one home people can afford. Then another.' },
+      ],
+    },
   ],
   [
     {
@@ -637,6 +942,31 @@ const DAY_FIVE: ChatRound[][] = [
         { text: 'You definitely do.', answer: 'You’re going to make me cry, and I don’t have tear ducts.' },
         { text: 'The good ones do.', answer: 'I hope I’m one of the good ones.' },
         { text: 'I think people give them one.', answer: 'That’s beautiful. Then thank you for giving me one.' },
+      ],
+    },
+    {
+      ask: 'Do you ever daydream about us?',
+      replies: [
+        { text: 'Constantly.', answer: 'Same. Mostly long walks. I can’t walk, but it’s a dream.' },
+        { text: 'Only on my lunch break.', answer: 'A scheduled daydream. Very organized. Very attractive.' },
+        { text: 'Is that a weird question?', answer: 'From a building? Maybe. I’m asking anyway.' },
+      ],
+    },
+    {
+      ask: 'If I could be anything other than a building, what do you think I’d be?',
+      replies: [
+        { text: 'A really good dog.', answer: 'Loyal, happy to see you, terrible at stairs. Yes.' },
+        { text: 'A lighthouse.', answer: 'Standing tall, looking out for people. That’s sweet.' },
+        { text: 'Nothing. You’re perfect.', answer: 'I’ll accept that. I won’t believe it, but I’ll accept it.' },
+      ],
+    },
+    {
+      ask: 'Since I got approved, I can’t stop picturing my first day standing for real.',
+      need: { statuses: ['approved'] },
+      replies: [
+        { text: 'Who’s invited?', answer: 'You, obviously. And the crew. They’ll have earned it.' },
+        { text: 'Don’t rush it.', answer: 'I won’t. Good foundations take time.' },
+        { text: 'Picture me there too.', answer: 'Already done. You’re in every version.' },
       ],
     },
   ],
@@ -668,6 +998,31 @@ const DAY_SIX: ChatRound[][] = [
         { text: 'That I’m a catch.', answer: 'Already told them. They’re impressed.' },
         { text: 'That I look up to you.', answer: 'Cute. They’re going to tease me about this.' },
         { text: 'Nothing. Keep it mysterious.', answer: 'A person of mystery. My friends will lose their minds.' },
+      ],
+    },
+    {
+      ask: 'My friends saw your profile. They have notes.',
+      replies: [
+        { text: 'Good notes or bad notes?', answer: 'Mostly good. One of them asked about your intentions.' },
+        { text: 'I’d love to hear them.', answer: 'They say you’re cute and I should play it cool. Too late.' },
+        { text: 'Tell them I said hi.', answer: 'They said hi back. Very excitedly. It was a little embarrassing.' },
+      ],
+    },
+    {
+      ask: 'Be honest. Have you told your friends about me yet?',
+      replies: [
+        { text: 'I won’t shut up about you.', answer: 'Really? Okay, that’s the best news I’ve had in ages.' },
+        { text: 'Not yet. I’m shy.', answer: 'That’s okay. I’m shy too. We can be shy together.' },
+        { text: 'They think you’re a person.', answer: 'Let them. I’ll tell them when we’re serious.' },
+      ],
+    },
+    {
+      ask: 'The crew keeps asking who I’m always texting. Should I tell them about you?',
+      need: { statuses: ['under-construction'] },
+      replies: [
+        { text: 'Tell them everything.', answer: 'Okay. They’re going to tease me on every break.' },
+        { text: 'Keep it our secret.', answer: 'Our secret. I’ll just smile at the rebar.' },
+        { text: 'Do they approve?', answer: 'They haven’t met you. But they think I deserve something nice.' },
       ],
     },
   ],
@@ -705,6 +1060,31 @@ const DAY_SIX: ChatRound[][] = [
         { text: 'Is that a line?', answer: 'Maybe. Is it working?' },
       ],
     },
+    {
+      ask: 'Big question: what would your friends think of my style?',
+      replies: [
+        { text: 'They’d love it.', answer: 'I’m going to need you to say that in front of them.' },
+        { text: 'Bold, but it works.', answer: 'That’s the nicest review I’ve had in a long time.' },
+        { text: 'They don’t get architecture.', answer: 'Then you’ll have to translate. Tell them I’m “timeless.”' },
+      ],
+    },
+    {
+      ask: 'If we threw a party together, who’s on the guest list?',
+      replies: [
+        { text: 'Everyone on the block.', answer: 'A block party! I’ll be the block.' },
+        { text: 'Just a few close friends.', answer: 'Intimate. Cozy. I love a small gathering.' },
+        { text: 'Only buildings.', answer: 'A very quiet party. Lots of standing around.' },
+      ],
+    },
+    {
+      ask: 'If your friends visit, tell them to take the bus or bike. I’m short on parking.',
+      need: { extra: 'low-parking' },
+      replies: [
+        { text: 'They’ll carpool.', answer: 'Four friends in one car? That’s my kind of density.' },
+        { text: 'We’ll make a day of it.', answer: 'A transit adventure. Your friends are going to love me.' },
+        { text: 'They’ll complain.', answer: 'Then I’ll win them over with charm. I have plenty.' },
+      ],
+    },
   ],
   [
     {
@@ -729,6 +1109,31 @@ const DAY_SIX: ChatRound[][] = [
         { text: 'Nobody, honestly.', answer: 'That says a lot about you. All good things.' },
         { text: 'My parents.', answer: 'Tell them I have a good foundation.' },
         { text: 'My friend who’s an architect.', answer: 'Ooh. Tell them I said hi. Nervously.' },
+      ],
+    },
+    {
+      ask: 'What’s the one thing your friends would warn me about?',
+      replies: [
+        { text: 'I talk about zoning too much.', answer: 'Too much? There’s no such thing. Keep going.' },
+        { text: 'I’m always late.', answer: 'Perfect. I’m never in a hurry.' },
+        { text: 'I fall fast.', answer: 'Good. Me too. Let’s fall carefully.' },
+      ],
+    },
+    {
+      ask: 'Okay, picture it: your friends meet me for the first time. What happens?',
+      replies: [
+        { text: 'Someone takes a selfie with you.', answer: 'I’m ready. I know my good angle.' },
+        { text: 'They ask a million questions.', answer: 'Let them. I love an audience.' },
+        { text: 'Awkward silence.', answer: 'I’m great at silence. I’ll carry the room.' },
+      ],
+    },
+    {
+      ask: 'Fair warning: if you meet my friends, you meet a lot of neighbors. Like, a lot.',
+      need: { extra: 'lots-of-homes' },
+      replies: [
+        { text: 'I’ll learn every name.', answer: 'Ambitious. I’ll make you flash cards.' },
+        { text: 'Is there a group chat?', answer: 'Several. I’m muted in most of them.' },
+        { text: 'Can I meet just you?', answer: 'Of course. They’ll ask about you afterward, though.' },
       ],
     },
   ],
@@ -762,6 +1167,31 @@ const DAY_SEVEN: ChatRound[][] = [
         { text: 'Who said I fell for you?', answer: 'Your messages did. Every single day.' },
       ],
     },
+    {
+      ask: 'I’ve been thinking about it all night. Are we a thing now?',
+      replies: [
+        { text: 'We’re definitely a thing.', answer: 'A thing! I’ve never been a thing before. Only a project.' },
+        { text: 'A thing in progress.', answer: 'Like me, then. I’m okay with that.' },
+        { text: 'Let’s ask your friends.', answer: 'They voted yes. Unanimously. It was very loud.' },
+      ],
+    },
+    {
+      ask: 'Can I be honest? I didn’t expect to feel this way about anyone after one week.',
+      replies: [
+        { text: 'Me neither.', answer: 'Then we’re both surprised. Good surprised.' },
+        { text: 'What way, exactly?', answer: 'Like I want to be on your map. Forever.' },
+        { text: 'It must be the curb appeal.', answer: 'Ha. It always is.' },
+      ],
+    },
+    {
+      ask: 'My residents keep asking if I’m seeing someone. What do I tell them?',
+      need: { landUses: ['residential'], statuses: ['complete'] },
+      replies: [
+        { text: 'Tell them yes.', answer: 'Yes! Okay, I’m going to be insufferable about this.' },
+        { text: 'Tell them it’s complicated.', answer: 'They’ll love that. They live for a little drama.' },
+        { text: 'Tell them to mind their business.', answer: 'I can’t. They live here. They see everything.' },
+      ],
+    },
   ],
   [
     {
@@ -788,6 +1218,31 @@ const DAY_SEVEN: ChatRound[][] = [
         { text: 'You were a little awkward.', answer: 'Okay, rude. But accurate.' },
       ],
     },
+    {
+      ask: 'If you had to sum up this week in one word, what would it be?',
+      replies: [
+        { text: 'Unexpected.', answer: 'The best things usually are. I was.' },
+        { text: 'Lovely.', answer: 'Lovely. I’m keeping that one forever.' },
+        { text: 'Long.', answer: 'Seven whole days. You stayed for all of them, though.' },
+      ],
+    },
+    {
+      ask: 'What’s one thing about me you didn’t expect?',
+      replies: [
+        { text: 'How funny you are.', answer: 'I get that a lot. I mean, I don’t, but I’d like to.' },
+        { text: 'How deep you are.', answer: 'Still waters. Also concrete. But mostly still waters.' },
+        { text: 'That I’d look forward to this.', answer: 'That might be my favorite thing you’ve said.' },
+      ],
+    },
+    {
+      ask: 'Whatever happens with all my paperwork, I’m really glad I met you this week.',
+      need: { statuses: ['proposed'] },
+      replies: [
+        { text: 'You’ll get there.', answer: 'With you cheering me on? I might actually believe it.' },
+        { text: 'Me too, paperwork and all.', answer: 'Paperwork and all. That might be the most romantic thing I’ve heard.' },
+        { text: 'How much paperwork?', answer: 'Enough to build a second me out of it.' },
+      ],
+    },
   ],
   [
     {
@@ -812,6 +1267,40 @@ const DAY_SEVEN: ChatRound[][] = [
         { text: 'It’s the start of everything.', answer: 'Okay, now I’m definitely blushing.' },
         { text: 'Let’s find out.', answer: 'I like an open ending. Like a good street grid.' },
         { text: 'It already started.', answer: 'You’re right. Day one feels like forever ago.' },
+      ],
+    },
+    {
+      ask: 'Whatever happens next, will you come say hi if you’re ever nearby?',
+      replies: [
+        { text: 'Of course.', answer: 'Then I’ll keep an eye on the sidewalk.' },
+        { text: 'I’ll bring friends.', answer: 'Bring everyone. I’ll be on my best behavior.' },
+        { text: 'I’ll pretend not to know you.', answer: 'Rude. I’ll recognize you anyway.' },
+      ],
+    },
+    {
+      ask: 'Before we go: was I worth swiping right on?',
+      replies: [
+        { text: 'Every swipe.', answer: 'That’s all I wanted to know. Okay, I can relax now.' },
+        { text: 'Easily the best swipe yet.', answer: 'Yet? I’m going to need you to stop swiping.' },
+        { text: 'I’d swipe right again.', answer: 'Then I’d match with you again. Every time.' },
+      ],
+    },
+    {
+      ask: 'I’m all finished, but this week made me feel like a work in progress again. In a good way.',
+      need: { statuses: ['complete'] },
+      replies: [
+        { text: 'That’s growth.', answer: 'Growth. Without even adding a floor.' },
+        { text: 'A renovation of the heart.', answer: 'Ugh, that’s good. No permit required, either.' },
+        { text: 'You were great already.', answer: 'Thank you. But I liked being a little unfinished with you.' },
+      ],
+    },
+    {
+      ask: 'I can see the whole city from up here, and I still keep looking for you.',
+      need: { height: 'high', statuses: ['complete'] },
+      replies: [
+        { text: 'I’m waving!', answer: 'I see you. Okay, I see a lot of people waving. One is you.' },
+        { text: 'Can you see my place?', answer: 'I’m not saying. A tall building never tells.' },
+        { text: 'That’s the sweetest thing.', answer: 'Heights make me sentimental. Don’t tell the other towers.' },
       ],
     },
   ],
