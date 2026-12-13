@@ -5,16 +5,23 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/check-size.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "check-data": "node --experimental-strip-types --no-warnings scripts/check-data.ts"
+    "check-data": "node --experimental-strip-types --no-warnings scripts/check-data.ts",
+    "import-buildings": "node --experimental-strip-types --no-warnings scripts/import-buildings.ts",
+    "api": "wrangler pages dev dist --d1 DB=curb-appeal-local --binding HASH_SECRET=local-dev-secret-not-for-production --port 8788",
+    "shots": "SHOTS=${SHOTS:-390} playwright test e2e/shots.spec.ts --trace off",
+    "icons": "node scripts/make-icons.mjs",
+    "og": "node scripts/make-og.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/la-belle-aurore": "^5.3.1",
+    "@fontsource/orelega-one": "^5.3.1",
     "firebase": "^13.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -29,8 +36,10 @@
     "@vitejs/plugin-react": "^6.3.1",
     "axe-core": "^4.14.1",
     "jsdom": "^31.2.0",
+    "miniflare": "5.20261208.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "4.173.1"
   }
 }

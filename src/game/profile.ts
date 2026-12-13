@@ -6,6 +6,8 @@ import { LAND_USES, STATUSES, type Building, type LandUse, type Status } from '.
 import type { KeyValue } from './storage'
 
 export const PROFILE_KEY = 'curb-appeal:profile'
+/** When the profile was deleted on this device (an ISO time), so the account can be told. */
+export const PROFILE_GONE_KEY = 'curb-appeal:profile-gone'
 export const NAME_MAX = 24
 
 export const HEIGHTS = ['low', 'mid', 'high'] as const
@@ -70,6 +72,8 @@ export interface PlayerProfile {
   answers: ProfileAnswerChoice[]
   /** Empty lists mean no preference. */
   lookingFor: LookingFor
+  /** When it was last changed (an ISO time). When two devices disagree, the newer edit wins. */
+  updatedAt?: string
 }
 
 export const NO_PREFERENCES: LookingFor = { types: [], heights: [], stages: [], extras: [] }
@@ -95,6 +99,8 @@ export function hasExtra(b: Building, extra: Extra): boolean {
   }
 }
 
+const isTime = (v: unknown): v is string => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v))
+
 const isSubset = <T extends string>(v: unknown, allowed: readonly T[]) =>
   Array.isArray(v) && v.every((x) => allowed.includes(x)) && new Set(v).size === v.length
 
@@ -117,6 +123,7 @@ export function profileProblems(x: unknown): string[] {
       else if (!findAnswer(a.prompt, a.answer)) problems.push(`unknown answer ${a.answer} for ${a.prompt}`)
     }
   }
+  if (p.updatedAt !== undefined && !isTime(p.updatedAt)) problems.push('updatedAt must be a time')
   const lf = p.lookingFor as Partial<LookingFor> | undefined
   if (!lf || typeof lf !== 'object') problems.push('lookingFor is required')
   else {
@@ -139,12 +146,88 @@ export function loadProfile(kv: KeyValue): PlayerProfile | null {
   return null
 }
 
-export function saveProfile(kv: KeyValue, profile: PlayerProfile): void {
+/** Saves the profile and returns it as saved. `at` is when the player made the change. */
+export function saveProfile(kv: KeyValue, profile: PlayerProfile, at?: Date): PlayerProfile {
   const problems = profileProblems(profile)
   if (problems.length) throw new Error(`Invalid profile: ${problems.join('; ')}`)
-  kv.set(PROFILE_KEY, JSON.stringify({ ...profile, name: profile.name.trim() }))
+  const saved: PlayerProfile = { ...profile, name: profile.name.trim(), ...(at ? { updatedAt: at.toISOString() } : {}) }
+  kv.set(PROFILE_KEY, JSON.stringify(saved))
+  kv.remove(PROFILE_GONE_KEY)
+  return saved
 }
 
-export function clearProfile(kv: KeyValue): void {
+/** Deletes the profile. With `at`, the device remembers when, so a signed-in player's account hears about it. */
+export function clearProfile(kv: KeyValue, at?: Date): void {
+  const had = kv.get(PROFILE_KEY) !== null
   kv.remove(PROFILE_KEY)
+  if (at && had) kv.set(PROFILE_GONE_KEY, at.toISOString())
+}
+
+// ---------- Saving the profile to a signed-in player's account ----------
+
+/**
+ * What an account keeps of a profile: only what was picked from lists. The name is typed by
+ * the player, so it never leaves the device (API.md: nothing typed by players is stored).
+ */
+export type SyncedProfile = Omit<PlayerProfile, 'name' | 'updatedAt'> & { updatedAt: string }
+/** The account's record: a profile, or a note that it was deleted and when. */
+export type ProfileRecord = SyncedProfile | { deleted: true; updatedAt: string }
+
+/** A profile saved before profiles had times counts as the oldest edit there is. */
+const NEVER = new Date(0).toISOString()
+
+/**
+ * Checks a record and rebuilds it from the fields a profile has, so nothing else is kept: not
+ * a name, not anything extra. The API passes `now`, and a time later than that is pulled back
+ * to it, so a device whose clock is wrong can't win every disagreement from then on.
+ */
+export function parseProfileRecord(value: unknown, now?: Date): ProfileRecord | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const v = value as Record<string, unknown>
+  if (!isTime(v.updatedAt)) return null
+  const time = Date.parse(v.updatedAt)
+  const updatedAt = new Date(now ? Math.min(time, now.getTime()) : time).toISOString()
+  if (v.deleted === true) return { deleted: true, updatedAt }
+  if (profileProblems({ ...v, name: '', updatedAt }).length) return null
+  const p = v as unknown as PlayerProfile
+  return {
+    version: 1,
+    avatar: p.avatar,
+    answers: p.answers.map(({ prompt, answer }) => ({ prompt, answer })),
+    lookingFor: { types: [...p.lookingFor.types], heights: [...p.lookingFor.heights], stages: [...p.lookingFor.stages], extras: [...p.lookingFor.extras] },
+    updatedAt,
+  }
+}
+
+/** The newer edit wins. A tie keeps `mine`. */
+export function newerRecord(mine: ProfileRecord | null, theirs: ProfileRecord | null): ProfileRecord | null {
+  if (!theirs) return mine
+  if (!mine) return theirs
+  return Date.parse(theirs.updatedAt) > Date.parse(mine.updatedAt) ? theirs : mine
+}
+
+/** What this device has to say about the profile: the profile without its name, a deletion, or nothing. */
+export function localRecord(kv: KeyValue): ProfileRecord | null {
+  const p = loadProfile(kv)
+  if (p) return parseProfileRecord({ ...p, updatedAt: p.updatedAt ?? NEVER })
+  const gone = kv.get(PROFILE_GONE_KEY)
+  return isTime(gone) ? { deleted: true, updatedAt: gone } : null
+}
+
+/**
+ * Takes in the account's record when it is newer than what's on this device. The name isn't
+ * part of the record, so the one on this device stays. Says whether the profile to show changed.
+ */
+export function applyRecord(kv: KeyValue, theirs: ProfileRecord | null): { changed: false } | { changed: true; profile: PlayerProfile | null } {
+  if (!theirs || newerRecord(localRecord(kv), theirs) !== theirs) return { changed: false }
+  const mine = loadProfile(kv)
+  if ('deleted' in theirs) {
+    kv.remove(PROFILE_KEY)
+    kv.set(PROFILE_GONE_KEY, theirs.updatedAt)
+    return mine ? { changed: true, profile: null } : { changed: false }
+  }
+  const profile: PlayerProfile = { ...theirs, name: mine?.name ?? '' }
+  kv.set(PROFILE_KEY, JSON.stringify(profile))
+  kv.remove(PROFILE_GONE_KEY)
+  return { changed: true, profile }
 }

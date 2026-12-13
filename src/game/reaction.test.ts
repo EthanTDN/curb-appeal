@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import raw from '../data/buildings.json'
+import raw from '../test/buildings.json'
 import { PROFILE_PROMPTS } from '../data/profilePrompts'
 import { ANSWER_LINES, ANSWER_TEMPLATES, EXTRA_LINES, HEIGHT_LINES, STAGE_LINES, TYPE_LINE } from '../data/reactions'
 import type { Building } from '../data/schema'

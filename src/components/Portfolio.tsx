@@ -1,32 +1,45 @@
 import { useState } from 'react'
 import type { Building, Rarity } from '../data/schema'
 import { LAND_USE_LABEL, RARITY_LABEL } from '../data/schema'
-import type { AccountState } from '../auth/useAccount'
-import type { GameState } from '../game/game'
-import { inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats } from '../game/portfolio'
-import { Facade } from './Facade'
+import { daySummary, type GameState } from '../game/game'
+import { filterChips, inNeighborhood, matchedBuildings, neighborhoodCounts, portfolioStats, rarestFirst } from '../game/portfolio'
+import { BuildingArt } from './BuildingArt'
+import { Dialog } from './Dialog'
 
 const ORDER: Rarity[] = ['landmark', 'rare', 'uncommon', 'common']
 
-export function Portfolio({ state, buildings, onOpen, onBack, onReset, account = { status: 'off' }, onAccount = () => {}, hasProfile = true, onProfile = () => {} }: {
+const realNow = () => new Date()
+
+export function Portfolio({ state, buildings, onOpen, onBack, hasProfile = true, onProfile = () => {}, savedToAccount = false, onSignIn, now = realNow }: {
   state: GameState
   buildings: Building[]
   onOpen: (b: Building) => void
-  account?: AccountState
-  onAccount?: () => void
   /** Without a profile, the page invites the player to make one. */
   hasProfile?: boolean
   onProfile?: () => void
+  /** The portfolio is being saved to the signed-in BuildSD account. */
+  savedToAccount?: boolean
+  /** Opens sign-in; given only when this build has sign-in and nobody is signed in. */
+  onSignIn?: () => void
   onBack: () => void
-  onReset: () => void
+  /** Injected in tests. */
+  now?: () => Date
 }) {
-  const [confirming, setConfirming] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
+  const [choosing, setChoosing] = useState(false)
   const matched = matchedBuildings(state, buildings)
   const hoods = neighborhoodCounts(matched)
   // Forget a filter whose neighborhood is no longer in the portfolio (e.g. after a reset).
   const hood = picked !== null && hoods.some((h) => h.name === picked) ? picked : null
-  const shown = inNeighborhood(matched, hood)
+  const shown = rarestFirst(inNeighborhood(matched, hood))
+  // Today's matches wear a "New" tag until the day rolls over.
+  const fresh = new Set(daySummary(state, now()).matched)
+  // With many neighborhoods the row keeps the biggest, and "More" opens the full list.
+  const chips = filterChips(hoods, hood)
+  const choose = (name: string | null) => {
+    setPicked(name)
+    setChoosing(false)
+  }
   const stats = portfolioStats(shown, inNeighborhood(buildings, hood))
 
   return (
@@ -43,22 +56,6 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
         </div>
       )}
 
-      {account.status !== 'off' && (
-        <div className="account-row">
-          {account.status === 'signed-in' ? (
-            <>
-              <p>Signed in as <strong>{account.user.displayName || account.user.email}</strong></p>
-              <button type="button" className="btn btn-small" onClick={onAccount}>Account</button>
-            </>
-          ) : (
-            <>
-              <p>Have a BuildSD account? Sign in to save your portfolio.</p>
-              <button type="button" className="btn btn-small btn-primary" onClick={onAccount}>Sign in</button>
-            </>
-          )}
-        </div>
-      )}
-
       {matched.length === 0 ? (
         <div className="empty">
           <p className="empty-big">No matches yet</p>
@@ -72,12 +69,44 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
               <button type="button" className="chip" aria-pressed={hood === null} onClick={() => setPicked(null)}>
                 All <span>{matched.length}</span>
               </button>
-              {hoods.map((h) => (
+              {chips.row.map((h) => (
                 <button key={h.name} type="button" className="chip" aria-pressed={hood === h.name} onClick={() => setPicked(h.name)}>
                   {h.name} <span>{h.count}</span>
                 </button>
               ))}
+              {chips.more > 0 && (
+                <button type="button" className="chip chip-more" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+                  More <span>{chips.more}</span>
+                </button>
+              )}
             </div>
+          )}
+
+          {choosing && (
+            <Dialog label="Choose a neighborhood" onClose={() => setChoosing(false)} className="sheet">
+              <div className="sheet-body">
+                <div className="account-head">
+                  <h2 className="sheet-title">Neighborhoods</h2>
+                  <button type="button" className="close close-inline" onClick={() => setChoosing(false)} aria-label="Close">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </div>
+                <ul className="hood-list">
+                  <li>
+                    <button type="button" className="hood-pick" aria-pressed={hood === null} onClick={() => choose(null)}>
+                      All neighborhoods <span>{matched.length}</span>
+                    </button>
+                  </li>
+                  {[...hoods].sort((a, b) => a.name.localeCompare(b.name)).map((h) => (
+                    <li key={h.name}>
+                      <button type="button" className="hood-pick" aria-pressed={hood === h.name} onClick={() => choose(h.name)}>
+                        {h.name} <span>{h.count}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Dialog>
           )}
 
           <section className="stats" aria-label={hood ? `Stats for ${hood}` : 'Portfolio stats'}>
@@ -99,40 +128,33 @@ export function Portfolio({ state, buildings, onOpen, onBack, onReset, account =
             </ul>
           </section>
 
-          {ORDER.map((rarity) => {
-          const group = shown.filter((b) => b.rarity === rarity)
-          if (!group.length) return null
-          return (
-            <div key={rarity} className="rarity-group">
-              <h2 className={`group-title rarity-text-${rarity}`}>{RARITY_LABEL[rarity]} <span>{group.length}</span></h2>
-              <ul className="tiles">
-                {group.map((b) => (
-                  <li key={b.id}>
-                    <button type="button" className="tile" onClick={() => onOpen(b)} data-land-use={b.landUse}>
-                      <Facade building={b} className="tile-art" />
-                      <span className="tile-name">{b.name}</span>
-                      <span className="tile-meta">{b.neighborhood}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )
-          })}
+          {/* One grid, rarest first: a group per rarity left half-empty rows while a portfolio is small. */}
+          <h2 className="visually-hidden">{hood ? `Your matches in ${hood}` : 'Your matches'}</h2>
+          <ul className="tiles">
+            {shown.map((b) => (
+              <li key={b.id}>
+                <button type="button" className="tile" onClick={() => onOpen(b)} data-land-use={b.landUse}>
+                  <span className="tile-top">
+                    <BuildingArt building={b} className="tile-art" lazy />
+                    {fresh.has(b.id) && <span className="tile-new">New</span>}
+                    <span className={`rarity rarity-${b.rarity}`}>{RARITY_LABEL[b.rarity]}</span>
+                  </span>
+                  <span className="tile-name">{b.name}</span>
+                  <span className="tile-meta">{b.neighborhood}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </>
       )}
 
       <p className="totals">
-        All time: {state.totals.approved} approved, {state.totals.denied} denied.
+        All time: {state.totals.approved.toLocaleString('en-US')} approved, {state.totals.denied.toLocaleString('en-US')} denied.
+        {savedToAccount ? ' Saved to your BuildSD account.' : onSignIn ? ' Saved on this device only.' : ''}
       </p>
-      <button
-        type="button"
-        className={`reset${confirming ? ' is-confirming' : ''}`}
-        onClick={() => (confirming ? onReset() : setConfirming(true))}
-        onBlur={() => setConfirming(false)}
-      >
-        {confirming ? 'Tap again to remove all matches' : 'Reset progress'}
-      </button>
+      {onSignIn && !savedToAccount && (
+        <button type="button" className="text-button" onClick={onSignIn}>Save it to a BuildSD account</button>
+      )}
     </section>
   )
 }

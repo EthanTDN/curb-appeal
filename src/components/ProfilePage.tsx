@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { AVATARS, type AvatarId } from '../data/avatars'
 import { PROFILE_PROMPTS, PROFILE_PROMPT_COUNT, findAnswer, findPrompt } from '../data/profilePrompts'
 import { LAND_USES, LAND_USE_LABEL, STATUSES } from '../data/schema'
@@ -7,18 +7,32 @@ import {
   type LookingFor, type PlayerProfile,
 } from '../game/profile'
 import { OUTCOME_MESSAGE, shareProfile, type ShareOutcome } from '../share/share'
-import { makeProfileImage } from '../share/profileCard'
+import { useBackCloses, useBackStack } from '../back/BackContext'
+import { useSound } from '../sound/SoundContext'
 import { AVATAR_BG, Avatar } from './Avatar'
+import { retryImport } from '../retryImport'
 
-export function ProfilePage({ profile, onSave, onDelete, share = shareProfile }: {
+/**
+ * The player's own dating profile: an invitation to make one, the profile, or the editor.
+ * `children` (the rest of the You page) show under the first two and step aside for the editor.
+ */
+/** The code that draws the share image, fetched when someone first shares (afresh after a failure: retryImport.ts). */
+const profileCard = retryImport(() => import('../share/profileCard'))
+
+export function ProfilePage({ profile, onSave, onDelete, share = shareProfile, startInEditor = false, children }: {
   profile: PlayerProfile | null
   onSave: (p: PlayerProfile) => void
   onDelete: () => void
   /** Injected in tests. */
   share?: typeof shareProfile
+  /** Open on the editor instead of the invitation or the profile. */
+  startInEditor?: boolean
+  children?: ReactNode
 }) {
-  const [editing, setEditing] = useState(profile === null)
-  if (editing || !profile) {
+  const [editing, setEditing] = useState(startInEditor)
+  // The phone's Back button leaves the editor the way Cancel does.
+  useBackCloses(useBackStack(), () => setEditing(false), editing)
+  if (editing) {
     return (
       <ProfileForm
         initial={profile}
@@ -26,37 +40,58 @@ export function ProfilePage({ profile, onSave, onDelete, share = shareProfile }:
           onSave(p)
           setEditing(false)
         }}
-        onCancel={profile ? () => setEditing(false) : undefined}
+        onCancel={() => setEditing(false)}
       />
     )
   }
+  if (!profile) {
+    return (
+      <section className="profile-page" aria-labelledby="you-title">
+        <h1 id="you-title" className="page-title">You</h1>
+        <div className="profile-invite">
+          <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+            <circle cx="32" cy="32" r="30" fill="var(--tan)" stroke="var(--ink)" strokeWidth="3" />
+            <circle cx="32" cy="25" r="9" fill="var(--card)" stroke="var(--ink)" strokeWidth="3" />
+            <path d="M14 52c2.5-9 9.5-14 18-14s15.5 5 18 14" fill="var(--card)" stroke="var(--ink)" strokeWidth="3" strokeLinecap="round" />
+          </svg>
+          <div>
+            <h2 className="invite-title">Buildings want to know who’s swiping</h2>
+            <p>Make a dating profile. Buildings that are your type say yes more often.</p>
+          </div>
+          <button type="button" className="btn btn-primary" onClick={() => setEditing(true)}>Make your profile</button>
+        </div>
+        {children}
+      </section>
+    )
+  }
   return (
-    <ProfileView
-      profile={profile}
-      share={share}
-      onEdit={() => setEditing(true)}
-      onDelete={() => {
-        onDelete()
-        setEditing(true)
-      }}
-    />
+    <ProfileView profile={profile} share={share} onEdit={() => setEditing(true)} onDelete={onDelete}>
+      {children}
+    </ProfileView>
   )
 }
 
-function ProfileView({ profile, share, onEdit, onDelete }: {
+function ProfileView({ profile, share, onEdit, onDelete, children }: {
   profile: PlayerProfile
   share: typeof shareProfile
   onEdit: () => void
   onDelete: () => void
+  children?: ReactNode
 }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<ShareOutcome | null>(null)
   const band = useRef<HTMLDivElement>(null)
+  const sound = useSound()
   const onShare = async () => {
     setBusy(true)
-    setOutcome(await share(() => makeProfileImage(profile, band.current?.querySelector('svg') ?? null)))
+    // The code that draws the image loads when someone first shares, not with the game.
+    const avatar = band.current?.querySelector('svg') ?? null
+    const result = await share(() => profileCard().then((m) => m.makeProfileImage(profile, avatar)))
+    setOutcome(result)
     setBusy(false)
+    if (result === 'failed') sound.play('error')
+    else if (result !== 'cancelled') sound.play('success')
   }
   const tags = lookingForTags(profile.lookingFor, LAND_USE_LABEL)
   return (
@@ -95,6 +130,7 @@ function ProfileView({ profile, share, onEdit, onDelete }: {
       >
         {confirming ? 'Tap again to delete your profile' : 'Delete profile'}
       </button>
+      {children}
     </section>
   )
 }
@@ -119,10 +155,11 @@ function draftFrom(p: PlayerProfile | null): Draft {
 function ProfileForm({ initial, onSave, onCancel }: {
   initial: PlayerProfile | null
   onSave: (p: PlayerProfile) => void
-  onCancel?: () => void
+  onCancel: () => void
 }) {
   const [draft, setDraft] = useState(() => draftFrom(initial))
   const [error, setError] = useState('')
+  const sound = useSound()
 
   const setSlot = (i: number, slot: Draft['slots'][number]) =>
     setDraft((d) => ({ ...d, slots: d.slots.map((s, n) => (n === i ? slot : s)) }))
@@ -138,6 +175,7 @@ function ProfileForm({ initial, onSave, onCancel }: {
     const missing = draft.slots.findIndex((s) => !s.answer)
     if (missing >= 0) {
       setError('Pick an answer for each of your three prompts.')
+      sound.play('error')
       document.querySelector<HTMLInputElement>(`input[name="slot-${missing}"]`)?.focus()
       return
     }
@@ -224,8 +262,8 @@ function ProfileForm({ initial, onSave, onCancel }: {
 
       <p className="form-error" role="alert">{error}</p>
       <div className="profile-actions">
-        <button type="submit" className="btn btn-primary">Save profile</button>
-        {onCancel && <button type="button" className="btn" onClick={onCancel}>Cancel</button>}
+        <button type="submit" className="btn btn-primary" data-sound="none">Save profile</button>
+        <button type="button" className="btn" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   )

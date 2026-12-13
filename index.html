@@ -3,17 +3,50 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#16233B" />
+    <meta name="theme-color" content="#F2E4CB" />
     <meta name="description" content="Swipe on San Diego buildings. Approve the ones you love and collect your matches." />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Curb Appeal</title>
-    <meta name="claude:search" content="A mobile swiping game where San Diego buildings have dating profiles. Swipe right to approve a building or left to deny it; matches are collected in a portfolio. Players get 10 approvals a day and denying is free. Cards look like posted development notices in land-use map colors. A parody of dating apps for urbanism fans." />
+    <!-- Without scripts nothing will ever load, so the first screen's "Loading" line gives way to the note below it. -->
+    <noscript><style>#root .boot { display: none; }</style></noscript>
+    <meta name="claude:search" content="A mobile swiping game where San Diego buildings have dating profiles. Swipe right to approve a building or left to deny it; matches are collected in a portfolio. Players get 10 approvals a day and denying is free. Cards look like posted development notices in land-use map colors, in the cream, green and typefaces of buildsd.org. A parody of dating apps for urbanism fans." />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- The first screen, drawn before the game's code arrives. The game draws the same
+           screen when it takes over (src/components/BuildingsLoader.tsx), so nothing jumps. -->
+      <div class="app">
+        <header class="topbar">
+          <h1 class="wordmark">Curb Appeal</h1>
+        </header>
+        <main class="main">
+          <section class="empty loading boot">
+            <p class="empty-text" role="status">Loading buildings…</p>
+          </section>
+          <noscript>
+            <section class="empty">
+              <h2 class="empty-big">Curb Appeal needs JavaScript</h2>
+              <p class="empty-text">Turn it on in your browser’s settings, then reload this page.</p>
+            </section>
+          </noscript>
+        </main>
+      </div>
+    </div>
+    <!-- Takes the game's place on a phone held sideways ("Sideways phone" in src/styles.css). -->
+    <div class="sideways">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="21" y="8" width="26" height="46" rx="5" />
+        <path d="M30 47h8" />
+        <path d="M11 40a22 22 0 0 1 4-22" />
+        <path d="M9.5 21.5 15 18l3.5 5.5" />
+      </svg>
+      <h1>Turn your phone upright</h1>
+      <p>The cards need the height. Your place is kept.</p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

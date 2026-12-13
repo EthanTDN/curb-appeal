@@ -64,4 +64,7 @@ console.log(`  status:   ${count('status')}`)
 const retired = Object.values(registry).filter((s) => s === 'retired').length
 console.log(`  ids:      ${ids.length} active, ${retired} retired`)
 const noPhotos = buildings.filter((b) => !b.photos.length && !b.placeholder)
-if (noPhotos.length) console.log(`  real buildings without photos: ${noPhotos.map((b) => b.id).join(', ')}`)
+if (noPhotos.length) {
+  const shown = noPhotos.slice(0, 8).map((b) => b.id).join(', ')
+  console.log(`  no photo yet: ${noPhotos.length} real building${noPhotos.length === 1 ? '' : 's'} (${shown}${noPhotos.length > 8 ? ', …' : ''})`)
+}

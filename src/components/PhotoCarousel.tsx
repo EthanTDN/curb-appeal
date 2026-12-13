@@ -7,7 +7,9 @@ import { Facade } from './Facade'
  * previous one, like dating apps. Falls back to the drawn facade when there are no photos.
  */
 export function PhotoCarousel({ building }: { building: Building }) {
-  const photos = building.photos
+  // A photo that can't be loaded is dropped; with none left, the illustration stands in.
+  const [failed, setFailed] = useState<string[]>([])
+  const photos = building.photos.filter((p) => !failed.includes(p.src))
   const [i, setI] = useState(0)
   if (!photos.length) return <Facade building={building} />
 
@@ -15,12 +17,12 @@ export function PhotoCarousel({ building }: { building: Building }) {
   const many = photos.length > 1
   return (
     <div className="carousel">
-      <img src={photo.src} alt={photo.alt} />
+      <img src={photo.src} alt={photo.alt} decoding="async" onError={() => setFailed((list) => [...list, photo.src])} />
       {many && (
         <>
-          <button type="button" className="carousel-half carousel-prev" aria-label="Previous photo"
+          <button type="button" className="carousel-half carousel-prev" data-sound="flip" aria-label="Previous photo"
             disabled={i === 0} onClick={() => setI((n) => Math.max(0, n - 1))} />
-          <button type="button" className="carousel-half carousel-next" aria-label="Next photo"
+          <button type="button" className="carousel-half carousel-next" data-sound="flip" aria-label="Next photo"
             disabled={i === photos.length - 1} onClick={() => setI((n) => Math.min(photos.length - 1, n + 1))} />
           <div className="dots" aria-hidden="true">
             {photos.map((p, n) => <span key={p.src} className={n === i ? 'dot is-on' : 'dot'} />)}

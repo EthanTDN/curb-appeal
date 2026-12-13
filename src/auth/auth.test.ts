@@ -9,6 +9,7 @@ vi.mock('./firebase', () => {
     signIn: vi.fn(async () => {}),
     resetPassword: vi.fn(async () => {}),
     signOut: vi.fn(async () => {}),
+    token: vi.fn(async () => 'a-token'),
   }
 })
 
@@ -60,5 +61,9 @@ describe('firebaseAuthService', () => {
     const seen: unknown[] = []
     service.onChange((u) => seen.push(u))
     await vi.waitFor(() => expect(seen).toEqual([null]))
+  })
+
+  it('hands out the sign-in token for API calls', async () => {
+    expect(await firebaseAuthService(firebaseSettings(env)!).getToken()).toBe('a-token')
   })
 })

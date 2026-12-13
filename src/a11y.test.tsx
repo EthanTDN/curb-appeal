@@ -1,15 +1,20 @@
 // Automated accessibility checks (axe) for the main screens.
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import raw from './data/buildings.json'
+import raw from './test/buildings.json'
 import type { Building } from './data/schema'
-import App from './App'
+import App, { preloadPages } from './App'
 import type { AccountUser, AuthService } from './auth/auth'
 import { deck, newState } from './game/game'
 import { PROFILE_KEY } from './game/profile'
 import { INTRO_KEY, STORAGE_KEY, memoryStorage } from './game/storage'
 import { axeProblems } from './test/axe'
+
+// The Leaderboards and You pages load on demand; with their code in hand they render at once.
+beforeAll(async () => {
+  await preloadPages()
+})
 
 const buildings = raw as Building[]
 const fixed = new Date('2026-12-12T09:00:00')
@@ -21,6 +26,7 @@ const signedOut: AuthService = {
   signIn: async () => {},
   resetPassword: async () => {},
   signOut: async () => {},
+  getToken: async () => null,
 }
 
 function setup(storage = memoryStorage({ [INTRO_KEY]: '1' }), rand = () => 0.999) {
@@ -74,7 +80,7 @@ describe('accessibility (axe)', () => {
     expect(await axeProblems()).toEqual([])
   })
 
-  it('portfolio with stats, filter and sign-in row', async () => {
+  it('portfolio with stats and filter', async () => {
     const user = setup(withMatches())
     await user.click(screen.getByRole('button', { name: 'Portfolio 3' }))
     await user.click(within(screen.getByRole('group', { name: 'Filter by neighborhood' })).getAllByRole('button')[1])
@@ -83,20 +89,27 @@ describe('accessibility (axe)', () => {
 
   it('empty portfolio', async () => {
     const user = setup()
-    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    await user.click(screen.getByRole('button', { name: 'Portfolio' }))
     expect(await axeProblems()).toEqual([])
   })
 
   it('sign-in sheet, including an error', async () => {
     const user = setup()
-    await user.click(screen.getByRole('button', { name: 'Portfolio 0' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     await user.click(screen.getByRole('button', { name: 'Forgot password?' }))
     expect(await axeProblems()).toEqual([])
   })
 
+  it('You page before a profile is made', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: 'You' }))
+    expect(await axeProblems()).toEqual([])
+  })
+
   it('profile editor', async () => {
     const user = setup()
+    await user.click(screen.getByRole('button', { name: 'You' }))
     await user.click(screen.getByRole('button', { name: 'Make your profile' }))
     await user.click(screen.getByRole('button', { name: 'Save profile' }))
     expect(await axeProblems()).toEqual([])
@@ -109,7 +122,7 @@ describe('accessibility (axe)', () => {
       lookingFor: { types: ['residential'], heights: [], stages: ['proposed'], extras: [] },
     }
     const user = setup(memoryStorage({ [INTRO_KEY]: '1', [PROFILE_KEY]: JSON.stringify(profile) }))
-    await user.click(screen.getByRole('button', { name: 'Your profile' }))
+    await user.click(screen.getByRole('button', { name: 'You' }))
     expect(await axeProblems()).toEqual([])
   })
 

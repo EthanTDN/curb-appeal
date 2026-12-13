@@ -1,36 +1,80 @@
-import { useRef, useState } from 'react'
-import type { Building } from '../data/schema'
+import { useRef, useState, type CSSProperties } from 'react'
+import type { Building, Rarity } from '../data/schema'
 import { RARITY_LABEL } from '../data/schema'
+import type { PlayerProfile } from '../game/profile'
+import { reactionLine } from '../game/reaction'
 import { OUTCOME_MESSAGE, shareMatch, type ShareOutcome } from '../share/share'
-import { makeShareImage } from '../share/shareCard'
+import { useSound } from '../sound/SoundContext'
 import { Dialog } from './Dialog'
-import { Facade } from './Facade'
+import { BuildingArt } from './BuildingArt'
+import { DayTag } from './ProfileCard'
+import { retryImport } from '../retryImport'
 
-export function MatchScreen({ building, reaction, onKeepSwiping, onPortfolio, share = shareMatch }: {
+/** The code that draws the share image, fetched when someone first shares. */
+const shareCard = retryImport(() => import('../share/shareCard'))
+
+/** Rarer finds get a bigger shower of confetti. */
+const CONFETTI: Record<Rarity, number> = { common: 12, uncommon: 16, rare: 22, landmark: 30 }
+const PAPER = ['residential', 'mixed-use', 'commercial', 'civic', 'park']
+
+/** Paper scraps in the land-use colours. Decoration only: hidden from screen readers and still under reduced motion. */
+function Confetti({ pieces }: { pieces: number }) {
+  return (
+    <div className="confetti" aria-hidden="true">
+      {Array.from({ length: pieces }, (_, i) => (
+        <i
+          key={i}
+          style={{
+            left: `${(i * 61 + 7) % 100}%`,
+            '--c': `var(--${PAPER[i % PAPER.length]})`,
+            '--delay': `${140 + ((i * 53) % 9) * 40}ms`,
+            '--time': `${950 + (i % 4) * 160}ms`,
+            '--turn': `${(i % 2 ? 1 : -1) * (280 + ((i * 37) % 300))}deg`,
+            '--drift': `${((i * 29) % 60) - 30}px`,
+          } as CSSProperties}
+        />
+      ))}
+    </div>
+  )
+}
+
+export function MatchScreen({ building, player = null, link, ofTheDay = false, onKeepSwiping, onPortfolio, share = shareMatch }: {
   building: Building
-  /** What the building says about the player's profile, if they have one. */
-  reaction?: string | null
+  /** The player's dating profile, if they have one: the building has something to say about it. */
+  player?: PlayerProfile | null
+  /** The web address that opens this building's profile; it goes out with the shared image. */
+  link?: string
+  /** This is today's building of the day: the screen, the shared image and its text say so. */
+  ofTheDay?: boolean
   onKeepSwiping: () => void
   onPortfolio: () => void
   /** Injected in tests. */
   share?: typeof shareMatch
 }) {
+  const reaction = reactionLine(building, player)
   const art = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<ShareOutcome | null>(null)
+  const sound = useSound()
 
   const onShare = async () => {
     setBusy(true)
-    const result = await share(building, () => makeShareImage(building, art.current?.querySelector('svg') ?? null))
+    // The code that draws the image loads when someone first shares, not with the game.
+    const facade = art.current?.querySelector('svg') ?? null
+    const result = await share(building, () => shareCard().then((m) => m.makeShareImage(building, facade, ofTheDay)), link, ofTheDay)
     setOutcome(result)
     setBusy(false)
+    if (result === 'failed') sound.play('error')
+    else if (result !== 'cancelled') sound.play('success')
   }
 
   return (
     <Dialog label="It's a match" onClose={onKeepSwiping} className="match">
+      <Confetti pieces={CONFETTI[building.rarity]} />
       <div className="match-art" data-land-use={building.landUse} ref={art}>
-        <Facade building={building} />
+        <BuildingArt building={building} keepDrawing />
         <span className="stamp stamp-approve stamp-static" aria-hidden="true">Approved</span>
+        {ofTheDay && <DayTag />}
       </div>
       <h2 className="match-title">It's a match</h2>
       <p className="match-text">

@@ -34,8 +34,9 @@ const STEPS: Step[] = [
     ),
   },
   {
-    title: `${DAILY_APPROVALS} approvals a day`,
-    body: `Denying is free, so save your approvals for the buildings you really want. You’ll see up to ${DAILY_SEEN} buildings a day, and approvals refill at midnight. Swipe every day to build a streak.`,
+    // The big number says how many approvals; the heading says what that means for swiping.
+    title: 'Denying is free',
+    body: `You get ${DAILY_APPROVALS} approvals a day, so save them for the buildings you really want. You can undo one denial a day. You’ll see up to ${DAILY_SEEN} buildings a day, and approvals refill at midnight. Swipe every day to build a streak.`,
     art: (
       <div className="intro-big" aria-hidden="true">
         <strong>{DAILY_APPROVALS}</strong>
@@ -52,7 +53,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const last = i === STEPS.length - 1
   return (
     <Dialog label="How to play" onClose={onDone} className="sheet intro">
-      <div className="intro-art">{step.art}</div>
+      <div className="intro-art" key={i}>{step.art}</div>
       <div className="intro-body">
         <p className="intro-count">Step {i + 1} of {STEPS.length}</p>
         <h2 className="intro-title">{step.title}</h2>

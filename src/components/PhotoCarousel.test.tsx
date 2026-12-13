@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import raw from '../data/buildings.json'
+import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
 import { PhotoCarousel } from './PhotoCarousel'
 
@@ -38,5 +38,19 @@ describe('PhotoCarousel', () => {
     await user.click(prev)
     expect(screen.getByRole('img', { name: 'Photo number 2' })).toBeInTheDocument()
     expect(document.querySelectorAll('.dot.is-on')).toHaveLength(1)
+  })
+
+  it('drops a photo that cannot be loaded and shows the next one', () => {
+    render(<PhotoCarousel building={{ ...base, photos: [photo(1), photo(2)] }} />)
+    fireEvent.error(screen.getByRole('img', { name: 'Photo number 1' }))
+    expect(screen.getByRole('img', { name: 'Photo number 2' })).toBeInTheDocument()
+    // One photo left: no controls.
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('draws the facade when no photo can be loaded', () => {
+    render(<PhotoCarousel building={{ ...base, photos: [photo(1)] }} />)
+    fireEvent.error(screen.getByRole('img', { name: 'Photo number 1' }))
+    expect(screen.getByRole('img', { name: /Illustration of/ })).toBeInTheDocument()
   })
 })

@@ -32,7 +32,7 @@ export function memoryStorage(initial: Record<string, string> = {}): KeyValue {
   }
 }
 
-function looksValid(x: unknown): x is GameState {
+export function looksValid(x: unknown): x is GameState {
   const s = x as GameState
   return (
     !!s && s.version === 1 && typeof s.day === 'string' && typeof s.swipesToday === 'number' &&

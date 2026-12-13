@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import raw from '../data/buildings.json'
+import raw from '../test/buildings.json'
 import { AVATARS } from '../data/avatars'
 import { PROFILE_PROMPTS } from '../data/profilePrompts'
 import type { Building } from '../data/schema'
 import { memoryStorage } from './storage'
 import {
-  NO_PREFERENCES, PROFILE_KEY, clearProfile, displayName, hasExtra, heightOf, loadProfile, profileProblems, saveProfile,
-  type PlayerProfile,
+  NO_PREFERENCES, PROFILE_GONE_KEY, PROFILE_KEY, applyRecord, clearProfile, displayName, hasExtra, heightOf, loadProfile, localRecord, newerRecord,
+  parseProfileRecord, profileProblems, saveProfile,
+  type PlayerProfile, type ProfileRecord,
 } from './profile'
 
 const all = raw as Building[]
@@ -103,3 +104,134 @@ describe('saving', () => {
     expect(displayName({ name: 'Sam' })).toBe('Sam')
   })
 })
+
+describe("saving the profile to a signed-in player's account", () => {
+  const EARLY = '2026-12-10T08:00:00.000Z'
+  const LATE = '2026-12-12T08:00:00.000Z'
+  const { name: _name, ...picks } = valid()
+  const record = (updatedAt: string, extra: Partial<PlayerProfile> = {}): ProfileRecord => ({ ...picks, ...extra, updatedAt })
+  const gone = (updatedAt: string): ProfileRecord => ({ deleted: true, updatedAt })
+
+  it('stamps each save with its time, and remembers when a profile was deleted', () => {
+    const kv = memoryStorage()
+    expect(saveProfile(kv, valid(), new Date(EARLY))).toEqual({ ...valid(), updatedAt: EARLY })
+    expect(loadProfile(kv)?.updatedAt).toBe(EARLY)
+    clearProfile(kv, new Date(LATE))
+    expect(loadProfile(kv)).toBeNull()
+    expect(kv.get(PROFILE_GONE_KEY)).toBe(LATE)
+    // Making a new one forgets the deletion.
+    saveProfile(kv, valid(), new Date(LATE))
+    expect(kv.get(PROFILE_GONE_KEY)).toBeNull()
+    // Deleting nothing leaves no note.
+    const empty = memoryStorage()
+    clearProfile(empty, new Date(LATE))
+    expect(empty.get(PROFILE_GONE_KEY)).toBeNull()
+  })
+
+  it('refuses a time that is not a time', () => {
+    expect(profileProblems({ ...valid(), updatedAt: 'yesterday-ish' })).toEqual(['updatedAt must be a time'])
+    expect(profileProblems({ ...valid(), updatedAt: 5 })).toEqual(['updatedAt must be a time'])
+    expect(profileProblems({ ...valid(), updatedAt: EARLY })).toEqual([])
+  })
+
+  describe('parseProfileRecord', () => {
+    it('keeps only what was picked from lists: no name, nothing extra', () => {
+      const sent = { ...valid(), updatedAt: EARLY, name: 'Swipe Fan', email: 'sam@example.com', lookingFor: { ...valid().lookingFor, note: 'call me' }, answers: valid().answers.map((a) => ({ ...a, comment: 'hi' })) }
+      const kept = parseProfileRecord(sent)
+      expect(kept).toEqual(record(EARLY))
+      expect(JSON.stringify(kept)).not.toMatch(/Swipe Fan|sam@example|call me|comment/)
+    })
+
+    it('reads a deletion', () => {
+      expect(parseProfileRecord({ deleted: true, updatedAt: EARLY, name: 'x' })).toEqual(gone(EARLY))
+    })
+
+    it('refuses what is not a profile', () => {
+      for (const bad of [null, 'profile', [], {}, { ...picks }, { ...picks, updatedAt: 'soon' }, { ...picks, updatedAt: EARLY, avatar: 'dragon' }, { ...picks, updatedAt: EARLY, answers: [] }, { deleted: 'yes', updatedAt: EARLY }]) {
+        expect(parseProfileRecord(bad)).toBeNull()
+      }
+    })
+
+    it('pulls a time in the future back to now when told what now is', () => {
+      const now = new Date('2026-12-11T00:00:00.000Z')
+      expect(parseProfileRecord(record(LATE), now)?.updatedAt).toBe(now.toISOString())
+      expect(parseProfileRecord(record(EARLY), now)?.updatedAt).toBe(EARLY)
+      expect(parseProfileRecord(gone('2030-01-01T00:00:00Z'), now)).toEqual(gone(now.toISOString()))
+      // The app trusts the account's time as it is.
+      expect(parseProfileRecord(record(LATE))?.updatedAt).toBe(LATE)
+    })
+
+    it('writes every time the same way, so times compare as text too', () => {
+      expect(parseProfileRecord(record('2026-12-10T00:00:00-08:00'))?.updatedAt).toBe('2026-12-10T08:00:00.000Z')
+    })
+  })
+
+  it('the newer edit wins, and a tie keeps mine', () => {
+    const mine = record(EARLY)
+    const theirs = record(LATE, { avatar: 'sun' })
+    expect(newerRecord(mine, theirs)).toBe(theirs)
+    expect(newerRecord(theirs, mine)).toBe(theirs)
+    expect(newerRecord(mine, record(EARLY, { avatar: 'sun' }))).toBe(mine)
+    expect(newerRecord(mine, gone(LATE))).toEqual(gone(LATE))
+    expect(newerRecord(gone(LATE), mine)).toEqual(gone(LATE))
+    expect(newerRecord(null, theirs)).toBe(theirs)
+    expect(newerRecord(mine, null)).toBe(mine)
+    expect(newerRecord(null, null)).toBeNull()
+  })
+
+  it("says what this device knows: the profile without its name, a deletion, or nothing", () => {
+    const kv = memoryStorage()
+    expect(localRecord(kv)).toBeNull()
+    saveProfile(kv, valid(), new Date(EARLY))
+    expect(localRecord(kv)).toEqual(record(EARLY))
+    expect(JSON.stringify(localRecord(kv))).not.toContain('Swipe Fan')
+    clearProfile(kv, new Date(LATE))
+    expect(localRecord(kv)).toEqual(gone(LATE))
+    // A profile saved before profiles had times counts as the oldest edit there is.
+    const old = memoryStorage({ [PROFILE_KEY]: JSON.stringify(valid()) })
+    expect(localRecord(old)).toEqual(record('1970-01-01T00:00:00.000Z'))
+  })
+
+  describe('applyRecord', () => {
+    it("takes a newer profile from the account and keeps this device's name", () => {
+      const kv = memoryStorage()
+      saveProfile(kv, valid(), new Date(EARLY))
+      expect(applyRecord(kv, record(LATE, { avatar: 'sun' }))).toEqual({ changed: true, profile: { ...valid(), avatar: 'sun', updatedAt: LATE } })
+      expect(loadProfile(kv)).toEqual({ ...valid(), avatar: 'sun', updatedAt: LATE })
+    })
+
+    it('leaves the device alone when the account is older, the same, or has nothing', () => {
+      const kv = memoryStorage()
+      saveProfile(kv, valid(), new Date(LATE))
+      for (const theirs of [record(EARLY, { avatar: 'sun' }), record(LATE, { avatar: 'sun' }), gone(EARLY), null]) {
+        expect(applyRecord(kv, theirs)).toEqual({ changed: false })
+      }
+      expect(loadProfile(kv)).toEqual({ ...valid(), updatedAt: LATE })
+    })
+
+    it('brings a profile to a device that has none, without a name', () => {
+      const kv = memoryStorage()
+      expect(applyRecord(kv, record(EARLY))).toEqual({ changed: true, profile: { ...valid(), name: '', updatedAt: EARLY } })
+      expect(displayName(loadProfile(kv)!)).toBe('Anonymous admirer')
+    })
+
+    it('deletes the profile when it was deleted on another device since', () => {
+      const kv = memoryStorage()
+      saveProfile(kv, valid(), new Date(EARLY))
+      expect(applyRecord(kv, gone(LATE))).toEqual({ changed: true, profile: null })
+      expect(loadProfile(kv)).toBeNull()
+      expect(localRecord(kv)).toEqual(gone(LATE))
+      // A device with no profile has nothing to change.
+      expect(applyRecord(memoryStorage(), gone(LATE))).toEqual({ changed: false })
+    })
+
+    it('a profile made after a deletion comes back', () => {
+      const kv = memoryStorage()
+      saveProfile(kv, valid(), new Date(EARLY))
+      clearProfile(kv, new Date('2026-12-11T08:00:00.000Z'))
+      expect(applyRecord(kv, record(LATE)).changed).toBe(true)
+      expect(kv.get(PROFILE_GONE_KEY)).toBeNull()
+    })
+  })
+})
+

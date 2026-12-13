@@ -38,7 +38,8 @@ export interface Building {
   landUse: LandUse
   status: Status
   stats: BuildingStats
-  architect: string
+  /** Left out when the article doesn't name one. */
+  architect?: string
   developer?: string
   /** Empty means the app draws a facade illustration instead. */
   photos: Photo[]
@@ -86,8 +87,8 @@ export function validateBuilding(b: unknown): string[] {
   }
 
   need(isText(x.id) && /^[a-z0-9-]+$/.test(x.id as string), 'id must be lowercase letters, digits and dashes')
-  for (const f of ['name', 'neighborhood', 'address', 'architect', 'bio'] as const) need(isText(x[f]), `${f} is required`)
-  need(x.developer === undefined || isText(x.developer), 'developer must be text if given')
+  for (const f of ['name', 'neighborhood', 'address', 'bio'] as const) need(isText(x[f]), `${f} is required`)
+  for (const f of ['architect', 'developer'] as const) need(x[f] === undefined || isText(x[f]), `${f} must be text if given`)
   need(LAND_USES.includes(x.landUse as LandUse), `landUse must be one of ${LAND_USES.join(', ')}`)
   need(STATUSES.includes(x.status as Status), `status must be one of ${STATUSES.join(', ')}`)
   need(RARITIES.includes(x.rarity as Rarity), `rarity must be one of ${RARITIES.join(', ')}`)

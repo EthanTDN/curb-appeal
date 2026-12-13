@@ -12,11 +12,22 @@ password). Signing in is optional: the game works the same without it.
 - **Firebase loads only when needed.** The Firebase code is a separate download that starts only
   when a player opens the sign-in sheet, or on launch if that device was signed in last time.
   Players who never sign in never download it.
-- **Nothing is saved to the account yet.** The sheet says progress will sync "soon". Syncing
-  needs the API Worker; see "Signed-in players" in API.md.
+- **A signed-in player's portfolio is saved to their account** and follows them to any device,
+  once the API is set up (DEPLOY.md). The account sheet says whether it is saved. Their swipes
+  also count once per account, so the daily limits hold across their devices. Details, including
+  what happens when two devices disagree or one resets: "/api/progress" in API.md.
+- **Progress made before signing in joins the account.** After that the device follows whichever
+  account is signed in; a second account on the same device gets its own game, not the first one's.
+- **"Reset progress" while signed in empties the account's save on every device.**
+- **Team stats.** Accounts on the API's team list get a "Team stats" row on their You page.
+- **The dating profile is saved to the account too, except its name.** The avatar, prompt
+  answers and "looking for" choices follow the player to their other devices, and the newer
+  edit wins. The name is the one thing a player types, so it stays on the device: Curb Appeal
+  stores nothing typed by players. "Reset progress" leaves the profile alone.
 
 Curb Appeal never sees or stores passwords: they go straight from the form to Firebase. It does
-not read or write BuildSD's Firestore or any other BuildSD data.
+not read or write BuildSD's Firestore or any other BuildSD data. Its own database stores a
+signed-in player under a keyed hash of their account id, never the id or the email (API.md).
 
 ## Setup (BuildSD team, one time)
 
@@ -37,13 +48,16 @@ You need access to BuildSD's Firebase project in the Firebase console.
    - **Local testing:** copy `.env.example` to `.env.local` (ignored by git) and fill it in.
    - **Cloudflare Pages:** add the same four as environment variables for Production and
      Preview, then redeploy. They're read at build time.
-3. **Authorized domains.** Authentication → Settings → Authorized domains: add the Curb Appeal
-   domain (for example `curb-appeal.pages.dev`, plus a custom domain if you use one).
+3. **Authorized domains.** Authentication → Settings → Authorized domains: add
+   `curb-appeal.buildsd.org` (and the `.pages.dev` address if you want sign-in to work there too).
 4. **API key restrictions.** If the project's browser API key is restricted to certain websites
    in Google Cloud Console (APIs & Services → Credentials), add the Curb Appeal domains to it, or
    sign-in requests from Curb Appeal will be refused.
 5. **Check it:** open the site, go to Portfolio → Sign in, and sign in with a test account.
    Then try "Forgot password?" with that email and confirm the reset email arrives.
+6. **Turn on saved progress and team stats:** add `FIREBASE_PROJECT_ID` and `TEAM_EMAILS` to the
+   Pages project (DEPLOY.md, "Saved progress and team stats"). Until then signing in works but
+   the sheet says the portfolio stays on the device.
 
 If any of the four variables is missing, the app hides everything about accounts. The phone
 preview and local builds without `.env.local` work that way.
@@ -65,3 +79,5 @@ preview and local builds without `.env.local` work that way.
 - `src/auth/firebase.ts`: the only file that imports Firebase (loaded on demand).
 - `src/auth/useAccount.ts`: React hook tracking the signed-in state.
 - `src/components/AccountSheet.tsx`: the sign-in sheet.
+- `src/api/sync.ts`, `src/api/useProgressSync.ts`: saving progress to the account.
+- `worker/verifyIdToken.ts`: how the API checks a sign-in token.

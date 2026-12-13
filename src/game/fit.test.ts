@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import raw from '../data/buildings.json'
+import raw from '../test/buildings.json'
 import type { Building } from '../data/schema'
 import { FIT_BONUS, fitScore, isTheirType, matchChance } from './fit'
 import { MATCH_CHANCE, newState, swipe } from './game'

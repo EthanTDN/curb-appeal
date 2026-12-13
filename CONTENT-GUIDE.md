@@ -8,6 +8,8 @@ How to write the profile for each building in `src/data/buildings.json`.
 - If a number isn't known, leave the field out. Don't estimate.
 - Real buildings set `placeholder` to false (or leave it out) and link `articleUrl` to the BuildSD story.
 - AI agents may draft bios and prompts, but a human checks every real building before it ships.
+  The spreadsheet import enforces this: a row only goes in once a person has filled in its
+  `checked` column (IMPORTING.md).
 
 ## Voice
 - The building talks about itself, in first person, like a dating profile.

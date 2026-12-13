@@ -103,18 +103,43 @@ export async function verifyIdToken(token: string, opts: VerifyOptions): Promise
 
 /**
  * Fetches Google's public keys and keeps them for as long as the response's
- * Cache-Control max-age allows (Google rotates them every few hours).
+ * Cache-Control max-age allows (Google rotates them every few hours). Pass `refresh` when a
+ * token names a key that isn't in the kept set, in case Google has just rotated; refreshes
+ * are at most a minute apart, so made-up key ids can't cause a request each.
  */
-export function googleKeys(fetchFn: typeof fetch = fetch, clock: () => number = Date.now) {
-  let cached: { keys: Jwk[]; until: number } | null = null
-  return async function getKeys(): Promise<Jwk[]> {
-    if (cached && clock() < cached.until) return cached.keys
+export function googleKeys(fetchFn: typeof fetch = (...args) => fetch(...args), clock: () => number = Date.now) {
+  let cached: { keys: Jwk[]; until: number; fetchedAt: number } | null = null
+  return async function getKeys(refresh = false): Promise<Jwk[]> {
+    if (cached && clock() < cached.until && !(refresh && clock() - cached.fetchedAt >= 60_000)) return cached.keys
     const res = await fetchFn(GOOGLE_KEYS_URL)
     if (!res.ok) throw new Error(`Google keys request failed: ${res.status}`)
     const body = (await res.json()) as { keys?: Jwk[] }
     const keys = Array.isArray(body.keys) ? body.keys : []
     const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get('cache-control') ?? '')?.[1] ?? 0)
-    cached = { keys, until: clock() + maxAge * 1000 }
+    cached = { keys, until: clock() + maxAge * 1000, fetchedAt: clock() }
     return keys
+  }
+}
+
+export type GetKeys = (refresh?: boolean) => Promise<Jwk[]>
+
+/**
+ * Reads the signed-in player from a request's "Authorization: Bearer <Firebase ID token>".
+ * Returns null for no token, a token that fails any check, or keys that can't be fetched:
+ * callers treat all of those as "not signed in".
+ */
+export function tokenReader(getKeys: GetKeys, nowSeconds: () => number = () => Math.floor(Date.now() / 1000)) {
+  return async function signedInUser(request: Request, projectId: string | undefined): Promise<VerifiedUser | null> {
+    const token = /^Bearer\s+(\S+)$/i.exec(request.headers.get('Authorization') ?? '')?.[1]
+    if (!token || !projectId) return null
+    try {
+      let result = await verifyIdToken(token, { projectId, keys: await getKeys(), now: nowSeconds() })
+      if (!result.ok && result.reason === 'unknown-key') {
+        result = await verifyIdToken(token, { projectId, keys: await getKeys(true), now: nowSeconds() })
+      }
+      return result.ok ? result.user : null
+    } catch {
+      return null
+    }
   }
 }
