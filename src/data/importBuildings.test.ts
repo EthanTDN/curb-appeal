@@ -117,6 +117,8 @@ describe('a good row', () => {
     const b = imported({ 'land use': 'Mixed Use', status: 'Under Construction', rarity: 'LANDMARK' })
     expect([b.landUse, b.status, b.rarity]).toEqual(['mixed-use', 'under-construction', 'landmark'])
     expect(imported({ status: 'Completed' }).status).toBe('complete')
+    expect(imported({ 'land use': 'Healthcare' }).landUse).toBe('healthcare')
+    expect(imported({ 'land use': 'Health care' }).landUse).toBe('healthcare')
   })
 
   it('spells prompt questions the way the guide does', () => {
@@ -175,7 +177,7 @@ describe('a row that needs fixing', () => {
     ['a guess', { homes: 'about 120' }, /^homes must be a whole number/],
     ['more affordable homes than homes', { homes: '10', 'affordable homes': '12' }, /^affordable homes cannot be more than homes$/],
     ['a year that is not a year', { year: '27' }, /^year must be a four-digit year \(found "27"\)$/],
-    ['an unknown land use', { 'land use': 'castle' }, /^land use must be one of: residential, mixed-use, commercial, civic, park \(found "castle"\)$/],
+    ['an unknown land use', { 'land use': 'castle' }, /^land use must be one of: residential, mixed-use, commercial, civic, healthcare, park \(found "castle"\)$/],
     ['no land use', { 'land use': '' }, /^land use is required: residential/],
     ['an unknown status', { status: 'vibes' }, /^status must be one of: proposed, approved, under-construction, complete \(found "vibes"\)$/],
     ['no status', { status: '' }, /^status is required: proposed/],

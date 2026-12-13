@@ -240,7 +240,7 @@ const DAY_TWO: ChatRound[][] = [
     },
     {
       ask: 'Confession: I’m not an apartment building. Is that going to be weird for us?',
-      need: { landUses: ['commercial', 'civic'] },
+      need: { landUses: ['commercial', 'civic', 'healthcare'] },
       replies: [
         { text: 'Not at all.', answer: 'Phew. I was so nervous to bring it up.' },
         { text: 'I like a building with a day job.', answer: 'A day job is my whole personality. I’m glad you get it.' },

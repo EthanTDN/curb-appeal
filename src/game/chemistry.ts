@@ -10,7 +10,7 @@ import { hasExtra, heightOf, type PlayerProfile } from './profile'
 /** Things a building can be, each worked out from its data in `hasTrait`. */
 export const TRAITS = [
   'low', 'mid', 'high',
-  'residential', 'mixed-use', 'commercial', 'civic', 'park',
+  'residential', 'mixed-use', 'commercial', 'civic', 'healthcare', 'park',
   'proposed', 'approved', 'under-construction', 'complete',
   'lots-of-homes', 'affordable-homes', 'low-parking', 'lots-of-parking',
   'shops', 'homes-ready', 'historic', 'coastal', 'bayfront',
@@ -35,6 +35,7 @@ export function hasTrait(b: Building, t: Trait): boolean {
     case 'mixed-use':
     case 'commercial':
     case 'civic':
+    case 'healthcare':
     case 'park':
       return b.landUse === t
     case 'proposed':

@@ -15,7 +15,7 @@ const shareCard = retryImport(() => import('../share/shareCard'))
 
 /** Rarer finds get a bigger shower of confetti. */
 const CONFETTI: Record<Rarity, number> = { common: 12, uncommon: 16, rare: 22, landmark: 30 }
-const PAPER = ['residential', 'mixed-use', 'commercial', 'civic', 'park']
+const PAPER = ['residential', 'mixed-use', 'commercial', 'civic', 'healthcare', 'park']
 
 /** Paper scraps in the land-use colours. Decoration only: hidden from screen readers and still under reduced motion. */
 function Confetti({ pieces }: { pieces: number }) {

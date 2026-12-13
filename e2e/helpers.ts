@@ -147,7 +147,7 @@ export function leaderboardReply(period = 'week', which = 'current') {
     minSwipes: 20,
     buildings: BUILDINGS.slice(0, 10).map((b, i) => ({ building: b.id, approvals: 1412 - i * 137, score: 0.5 - i * 0.03 })),
     neighborhoods: [...new Set(BUILDINGS.map((b) => b.neighborhood))].slice(0, 5).map((n, i) => ({ neighborhood: n, approvals: 2201 - i * 310, score: 0.4 - i * 0.02 })),
-    landUses: ['mixed-use', 'residential', 'park', 'civic', 'commercial'].map((u, i) => ({ landUse: u, approvals: 4300 - i * 810, score: 0.4 - i * 0.03 })),
+    landUses: ['mixed-use', 'residential', 'park', 'civic', 'healthcare', 'commercial'].map((u, i) => ({ landUse: u, approvals: 4300 - i * 810, score: 0.4 - i * 0.03 })),
   }
 }
 

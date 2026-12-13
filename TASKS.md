@@ -243,13 +243,19 @@
   bios and answers that quote a changed fact updated to match; a decision the game's columns can't hold is left for
   the owner and written in LOG.md; each changed row's review notes record the decision; no `checked` cell or id is touched.
 
+- [x] T106: A healthcare land use
+  Done when: `healthcare` is a land use like the other five: its own colour on cards, tiles, chats and leaderboards, a
+  label, a chip in "Looking for", a trait that profile answers and chat rounds can use, and the importer accepts it; the
+  Barrio Logan clinic uses it; tests cover the trait and the import, and the leaderboard browser check shows a
+  healthcare row.
+
 ## Waiting on the owner (not for agents to start)
 
 These need a decision or an account first. They have no checkbox so the runner skips them.
 
 - Hosting at curb-appeal.buildsd.org with the API (DEPLOY.md), and BuildSD's Firebase settings (ACCOUNTS.md).
 - The real buildings: check the rows of `content/buildsd-buildings.csv` against their articles (the 62 flagged rows
-  have had an AI pass, T104, and the owner's decisions are in, T105), decide the Barrio Logan clinic's land use, fill in the 8 missing addresses, then `npm run import-buildings` (IMPORTING.md, "The BuildSD draft").
+  have had an AI pass, T104, and the owner's decisions are in, T105), fill in the 8 missing addresses, then `npm run import-buildings` (IMPORTING.md, "The BuildSD draft").
 - Where photos are hosted. Until then: share images that use a building's photo with its credit (the host must let the
   game read the pictures, which is a setting on the host).
 - A Spanish version of the game's text.

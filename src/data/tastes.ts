@@ -50,7 +50,7 @@ export const TASTES: Record<string, Taste> = {
   // Looking for someone who…
   'strong-foundation': { loves: ['under-construction', 'complete'] },
   'not-afraid-of-height': { loves: ['high'], winces: ['low'] },
-  'brings-block-together': { loves: ['mixed-use', 'civic', 'park'] },
+  'brings-block-together': { loves: ['mixed-use', 'civic', 'healthcare', 'park'] },
   'good-bones': { loves: ['complete', 'historic'] },
   'public-comment': { loves: ['proposed', 'approved'] },
   'mixes-it-up': { loves: ['mixed-use'] },

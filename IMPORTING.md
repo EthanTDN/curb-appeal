@@ -79,7 +79,7 @@ Add the floors to one of those and it can go in the spreadsheet like any other.
 | `checked` | Empty (or "no") until a person has checked the row against the article |
 | `id` | Usually empty: the id is made from the name. See "Renaming a building" below |
 | `name`, `neighborhood`, `address` | Required |
-| `land use` | `residential`, `mixed-use`, `commercial`, `civic` or `park` |
+| `land use` | `residential`, `mixed-use`, `commercial`, `civic`, `healthcare` or `park` |
 | `status` | `proposed`, `approved`, `under-construction` or `complete` |
 | `rarity` | `common`, `uncommon`, `rare` or `landmark`. Empty means common |
 | `stories` | Required. A whole number |
@@ -124,7 +124,7 @@ rather than guessing.
 | `name` | Headline or first paragraph | The project's public name; use the address if it has none |
 | `neighborhood` | First paragraph | Use the community planning area name BuildSD uses |
 | `address` | First paragraph | Street address |
-| `landUse` | Project description | `residential`, `mixed-use` (homes over shops), `commercial`, `civic`, or `park` |
+| `landUse` | Project description | `residential`, `mixed-use` (homes over shops), `commercial`, `civic`, `healthcare` (clinics and hospitals), or `park` |
 | `status` | Headline or latest update | `proposed`, `approved`, `under-construction`, or `complete` |
 | `stats.stories` | Project details | Required |
 | `stats.heightFt` | Project details | Optional |

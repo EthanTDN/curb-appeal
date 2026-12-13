@@ -164,7 +164,7 @@ function readRow(cell: (c: Column) => string, options: ImportOptions): { buildin
     return Number(raw.replace(/,/g, ''))
   }
 
-  const landUse = choice('land use', LAND_USES, { mixed: 'mixed-use', 'mixed-use-development': 'mixed-use' })
+  const landUse = choice('land use', LAND_USES, { mixed: 'mixed-use', 'mixed-use-development': 'mixed-use', 'health-care': 'healthcare' })
   const status = choice('status', STATUSES, { completed: 'complete', 'in-construction': 'under-construction' })
   const defaultedRarity = text('rarity') === ''
   const rarity = defaultedRarity ? 'common' : choice('rarity', RARITIES)

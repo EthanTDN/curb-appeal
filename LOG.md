@@ -785,3 +785,11 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - 17th & Imperial, checked in the city's data (updated Dec 11, 2026): the permit is still Application Expired, nothing new has been filed on the parcel, and the project dropped out of the city's Downtown Development Activity Log between July 2025 and January 2026.
 - Left for the owner: the Barrio Logan Integrative Medicine Clinic's land use was decided as "Healthcare", which isn't one of the game's land uses (residential, mixed-use, commercial, civic, park), so it stays commercial for now. Bella Mar's developer stays "Red Tail Acquisitions" (the decision said "Red Tail"). Whether cross streets are fine as addresses had no decision.
 - Not changed: decisions that kept the CSV's value. The city's July 2026 downtown log gives 444 West Beech 492 homes and 26 affordable; the decision there was "unknown", so its homes stay empty.
+
+## 2026-12-13: T106 A healthcare land use
+- The owner asked for a healthcare land use, for the Barrio Logan Integrative Medicine Clinic, which was decided as "Healthcare" in the disagreements doc (T105). It's now a sixth land use (src/data/schema.ts) labelled Healthcare.
+- Its colour is a purple, #8E5CB5 (src/theme.ts and src/styles.css). The other five are BuildSD's map colours; the map has no healthcare colour, so this one is ours, picked to stay apart from them. Easy to swap in both files if BuildSD has one.
+- It's a trait (src/game/chemistry.ts), so answers can love it: "brings the block together" now loves healthcare buildings as well as mixed-use, civic and parks. The "I'm not an apartment building" chat round also fits them. It shows up as a chip in Looking for, in the portfolio's land-use counts and the leaderboards' building types, and in the match confetti.
+- The importer takes "healthcare" and "health care". The facade drawing has no special detail for it, unlike civic's columns and storefronts' shop windows.
+- The clinic's row now says healthcare and stays common: the draft's rarity rule only lifts civic buildings.
+- 444 West Beech: 492 homes and 26 affordable, from the city's July 2026 Downtown Development Activity Log; the owner checked them on the city's downtown development map. Its Dealbreaker answer no longer says the home count isn't public.
