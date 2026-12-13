@@ -32,11 +32,25 @@ export function memoryStorage(initial: Record<string, string> = {}): KeyValue {
   }
 }
 
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const isIds = (v: unknown) => Array.isArray(v) && v.every((id) => typeof id === 'string')
+/** An object whose listed fields have the listed types. */
+const has = (v: unknown, fields: Record<string, string>) => isObject(v) && Object.entries(fields).every(([k, type]) => typeof v[k] === type)
+const optional = (v: unknown, fields: Record<string, string>) => v === undefined || has(v, fields)
+
+/** Whether a saved or synced game has every part the rules read, each of the right kind. */
 export function looksValid(x: unknown): x is GameState {
-  const s = x as GameState
+  if (!isObject(x)) return false
+  const s = x as Partial<Record<keyof GameState, unknown>>
   return (
-    !!s && s.version === 1 && typeof s.day === 'string' && typeof s.swipesToday === 'number' &&
-    Array.isArray(s.seenToday) && Array.isArray(s.matches) && typeof s.totals === 'object'
+    s.version === 1 && typeof s.day === 'string' && typeof s.swipesToday === 'number' &&
+    isIds(s.seenToday) && (s.approvedToday === undefined || isIds(s.approvedToday)) &&
+    Array.isArray(s.matches) && s.matches.every((m) => has(m, { id: 'string', at: 'string' })) &&
+    isObject(s.totals) && typeof s.totals.approved === 'number' && typeof s.totals.denied === 'number' &&
+    (s.lastSeen === undefined || isObject(s.lastSeen)) &&
+    optional(s.streak, { count: 'number', lastDay: 'string' }) &&
+    optional(s.last, { day: 'string', id: 'string', direction: 'string', at: 'string' }) &&
+    optional(s.undo, { day: 'string', id: 'string' })
   )
 }
 

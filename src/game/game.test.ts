@@ -294,6 +294,27 @@ describe('daily streak', () => {
     expect(streakOf(3, '2026-12-11', 8)).toEqual({ count: 3, lastDay: '2026-12-11', best: 8 })
   })
 
+  it('survives the local date going back a day (flying west over the date line, or the clock set back)', () => {
+    let s = newState(morning)
+    for (const day of ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']) s = swipeOn(s, `${day}T09:00:00`, 1)
+    expect(s.streak).toEqual({ count: 4, lastDay: '2026-12-13' })
+    // Now it is the 12th again where the player is.
+    expect(currentStreak(s, at('2026-12-12T20:00:00'))).toBe(4)
+    s = swipeOn(s, '2026-12-12T20:00:00', 2)
+    expect(s.streak).toEqual({ count: 4, lastDay: '2026-12-13' })
+    expect(streakDoneToday(s, at('2026-12-12T21:00:00'))).toBe(true)
+    s = swipeOn(s, '2026-12-13T09:00:00', 3)
+    s = swipeOn(s, '2026-12-14T09:00:00', 4)
+    expect(s.streak).toEqual({ count: 5, lastDay: '2026-12-14' })
+  })
+
+  it('starts over after a clock that was set far ahead is put right, keeping the record', () => {
+    const wrong = swipeOn(newState(morning), '2027-06-01T09:00:00', 1)
+    expect(currentStreak(wrong, morning)).toBe(0)
+    expect(swipeOn(wrong, '2026-12-12T09:00:00', 2).streak).toEqual({ count: 1, lastDay: '2026-12-12' })
+    expect(extendStreak({ count: 1, lastDay: '2026-12-14' }, '2026-12-12')).toEqual({ count: 1, lastDay: '2026-12-12' })
+  })
+
   it('treats saves from before streaks as no streak', () => {
     const old = { ...newState(morning) }
     delete old.streak
@@ -416,6 +437,16 @@ describe('second thoughts: undoing a denial', () => {
     expect(dayEnd(again, later)).toBe('seen-limit')
     expect(again.seenToday).toHaveLength(DAILY_SEEN)
     expect(todaysDeck(again, lots, later)).toEqual([])
+  })
+
+  it('offers no card that cannot be swiped when the building that came back is retired the same day', () => {
+    const back = undone(denied(DAILY_SEEN))
+    const updated = lots.filter((b) => b.id !== `lot-${DAILY_SEEN - 1}`) // a new building list, without it
+    // Every card on offer can be swiped.
+    for (const b of todaysDeck(back, updated, later)) expect(swipe(back, b, 'deny', later).ok).toBe(true)
+    const some = undone(denied(5))
+    const fewer = lots.filter((b) => b.id !== 'lot-4')
+    expect(todaysDeck(some, fewer, later)).toHaveLength(DAILY_SEEN - 5)
   })
 
   it('is no use with no approvals left', () => {
