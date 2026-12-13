@@ -716,3 +716,12 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Used for every page and sheet that loads on demand (App.tsx), the four share images, the leaderboard and team-stats code (main.tsx), and Firebase sign-in (auth.ts, which also forgets a failed download now instead of keeping it until a reload).
 - public/sw.js looks a retry's fresh address up, and keeps it, under the file's plain address, so the offline cache still answers it.
 - Browser checks: the two retry checks now act like a browser that remembers failures (the plain address never loads). The offline check also asks for a stored script under ?retry=1 with the network off; it fails without the service-worker change.
+
+## 2026-12-13: T100 A first draft of the real buildings, from BuildSD's project pages
+- content/buildsd-buildings.csv: 136 buildings in the import spreadsheet's format, every checked cell empty. Facts are copied from the facts list on each BuildSD project page (read with plain curl, under BuildSD's go-ahead for agents that don't train on the site). Parking isn't on the pages, so that column is empty.
+- Bios and two prompts per building drafted by AI under CONTENT-GUIDE.md, then checked by script: lengths, the ten questions, every number in the text against the page, and the developer and architect names kept out of the text.
+- Suggested rarity with its reason (10 landmark, 29 rare, 40 uncommon, 57 common). Stages: 46 proposed, 46 under construction, 44 complete.
+- review notes: 38 rows have no address on the page; 29 have something to double-check, mostly a floor or home count that disagrees with the article. The bios leave disputed facts out. 1452 K Street's year is left empty because the page's 2027 is a placeholder.
+- content/buildsd-left-out.csv: the 38 other project pages (10 transportation, 8 parks, 7 multi-building plans, 13 buildings with no floor count).
+- The import tool's report accepts all 136 once checked (tried on a copy with every row marked and addresses filled in).
+- IMPORTING.md has a section on the draft and how to check it.

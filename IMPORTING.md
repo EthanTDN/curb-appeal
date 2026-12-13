@@ -36,6 +36,34 @@ There are two ways in. For more than a couple of buildings, use the spreadsheet.
 7. Once enough real buildings are in, take the ten made-up samples out by adding
    `--retire-samples` to that command.
 
+## The BuildSD draft (`content/`)
+
+`content/buildsd-buildings.csv` is a first draft of 136 buildings from BuildSD's project pages,
+in the spreadsheet's format, waiting for a person to check them. Nothing in it is in the game yet:
+every `checked` cell is empty.
+
+- **Facts** (name, neighborhood, address, land use, stage, floors, height, homes, affordable
+  homes, commercial space, year, architect, developer) were copied from the facts list on each
+  project page. Stages map like this: proposed, under review and stalled are `proposed`;
+  approved is `approved`; under construction and near completion are `under-construction`;
+  completed is `complete`. Parking isn't on the pages, so that column is empty.
+- **Bios and prompts** were drafted by AI from each page, under the rules in CONTENT-GUIDE.md: no
+  facts that aren't on the page, no names of people or companies. They still need a read.
+- **Rarity** is a suggestion, explained in the `why this rarity` column: `landmark` for 400 feet
+  or more, `rare` for 20+ floors or 400+ homes, `uncommon` for all or mostly affordable buildings,
+  12+ floors, civic buildings and conversions, otherwise `common`. That's about 1 in 14 landmarks.
+- **`review notes`** says what to look at in a row: 38 have no address on the page, and 29 have
+  something to double-check, usually a floor or home count that disagrees with the article, or a
+  stage the article contradicts. The bios leave the disputed facts out, so fixing the number is
+  enough.
+
+To check a row: open its `article url`, read the row against the page, fix what's wrong, and
+put your initials in `checked`. Then import as above.
+
+`content/buildsd-left-out.csv` lists the 38 project pages that didn't make the draft, and why:
+parks, transportation and multi-building plans, plus 13 buildings whose page has no floor count.
+Add the floors to one of those and it can go in the spreadsheet like any other.
+
 ### Columns
 
 | Column | Notes |

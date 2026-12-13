@@ -196,13 +196,20 @@
   Done when: Lighthouse (phone settings, a first visit) puts the largest paint back near where it was before T094 (2.3 s then; 2.6–2.8 s after T094 fetched the sheets' code the moment the deck appeared), by fetching that code a moment later and the intro's code at page start for a first visit; the main script stays at 90 kB gzipped or less, and a first match still never waits.
 - [x] T098: A second try at downloading the game's code works in every browser
   Done when: after a failed download, Try again (a page) or opening it again (a sheet) fetches the file under a fresh address, so it loads even in browsers that remember the failure; sign-in, share images and the API code retry the same way; the offline cache answers the fresh address.
+- [x] T100: A first draft of the real buildings, from BuildSD's project pages
+  Done when: `content/buildsd-buildings.csv` holds every BuildSD project page that is one building with a floor count
+  (136), in the import spreadsheet's format: facts copied from each page's facts list, AI-drafted bios and two prompts
+  that keep to CONTENT-GUIDE.md, a suggested rarity with the reason, and review notes on what to check; every
+  `checked` cell is empty, so nothing goes into the game until a person checks it; the import tool's report accepts every
+  row once checked; `content/buildsd-left-out.csv` lists the other pages and why; IMPORTING.md explains both.
 
 ## Waiting on the owner (not for agents to start)
 
 These need a decision or an account first. They have no checkbox so the runner skips them.
 
 - Hosting at curb-appeal.buildsd.org with the API (DEPLOY.md), and BuildSD's Firebase settings (ACCOUNTS.md).
-- The real buildings: fill in `buildings-template.csv` from BuildSD's articles, then `npm run import-buildings` (IMPORTING.md).
+- The real buildings: check the rows of `content/buildsd-buildings.csv` against their articles, fill in the 38 missing
+  addresses, then `npm run import-buildings` (IMPORTING.md, "The BuildSD draft").
 - Where photos are hosted. Until then: share images that use a building's photo with its credit (the host must let the
   game read the pictures, which is a setting on the host).
 - A Spanish version of the game's text.
