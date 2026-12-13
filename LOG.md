@@ -793,3 +793,7 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - The importer takes "healthcare" and "health care". The facade drawing has no special detail for it, unlike civic's columns and storefronts' shop windows.
 - The clinic's row now says healthcare and stays common: the draft's rarity rule only lifts civic buildings.
 - 444 West Beech: 492 homes and 26 affordable, from the city's July 2026 Downtown Development Activity Log; the owner checked them on the city's downtown development map. Its Dealbreaker answer no longer says the home count isn't public.
+
+## 2026-12-13: T106 follow-up: a cross sign on healthcare facades
+- At the owner's request, the facade drawing (src/components/Facade.tsx) puts a cross sign near the top of a healthcare building's wall, the way civic buildings get columns. The cross is in the healthcare purple on the wall colour with an ink border, not red on white, since the red cross is a protected emblem.
+- The sign shrinks to fit a one-story building and sits over the top windows of a tower. src/components/Facade.test.tsx checks that only healthcare buildings get it and that it stays on the wall of a one-story building.

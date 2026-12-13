@@ -245,7 +245,8 @@
 
 - [x] T106: A healthcare land use
   Done when: `healthcare` is a land use like the other five: its own colour on cards, tiles, chats and leaderboards, a
-  label, a chip in "Looking for", a trait that profile answers and chat rounds can use, and the importer accepts it; the
+  label, a chip in "Looking for", a trait that profile answers and chat rounds can use, a cross sign on its facade
+  drawing, and the importer accepts it; the
   Barrio Logan clinic uses it; tests cover the trait and the import, and the leaderboard browser check shows a
   healthcare row.
 
