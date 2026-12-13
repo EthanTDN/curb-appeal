@@ -725,3 +725,6 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - src/game/chatLog.ts holds what's saved and where each chat stands, apart from the lines, so the main script grows by about 0.4 kB; the lines (4.3 kB) load with the chat sheet.
 - New sounds: send (a reply) and message (the building's answer).
 - Browser checks: four new screens (chat opened, part-way, finished, a profile with a message waiting) and a chat step in the motion check. Two checks that counted every svg in a portfolio tile as its illustration now look for the illustration itself, since tiles can also carry the new-message badge.
+
+## 2026-12-13: T099 A finished chat gives its reply area to the messages
+- Once a chat is over, the reply area drops the height it keeps for three replies, so the messages get the room and the closing note doesn't sit in an empty band.

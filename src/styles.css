@@ -559,7 +559,9 @@ p, h1, h2, h3 { margin: 0; }
   animation: bubble-in 180ms ease-out;
 }
 .reply:active { transform: translateY(3px); box-shadow: none; }
-.chat-end { text-align: center; color: var(--ink-soft); }
+/* Once the chat is over, the room kept for three replies goes to the messages. */
+.chat-replies.is-over { min-height: 0; }
+.chat-end { text-align: center; color: var(--ink-soft); margin: 0; }
 /* Opens a match's chat from its profile; a dot says its first message is unread. */
 .chat-open { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .chat-open svg { width: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }

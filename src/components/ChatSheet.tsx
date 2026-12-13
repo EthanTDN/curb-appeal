@@ -107,7 +107,7 @@ export function ChatSheet({ building, picks, when = null, onPick, onClose, pace 
         </ol>
       </div>
 
-      <div className="chat-replies" ref={replyArea} tabIndex={-1} role="group" aria-label="Your replies">
+      <div className={`chat-replies${!waiting && !replies ? ' is-over' : ''}`} ref={replyArea} tabIndex={-1} role="group" aria-label="Your replies">
         {waiting ? null : replies ? (
           replies.map((text, i) => (
             <button key={text} type="button" className="reply" data-sound="send" onClick={() => pick(i)}>
