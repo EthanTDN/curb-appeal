@@ -48,9 +48,9 @@ After that:
   worker. A phone that opens the game after a deploy downloads the new files for offline use
   and deletes the previous version's.
 - `npm run build` fails if the main script grows past 100 kB gzipped (`scripts/check-size.mjs`).
-  About two thirds of that is React. Sign-in, the team stats page and the code that draws
-  share images are separate files that load the first time they're needed; all but sign-in
-  are still saved for offline use on the first visit.
+  About two thirds of that is React. Sign-in, every page and sheet other than the deck (team
+  stats included) and the code that draws share images are separate files that load the first
+  time they're needed; all but sign-in are still saved for offline use on the first visit.
 
 ## The address (once)
 
@@ -93,7 +93,7 @@ has moved.
    take effect on a new deployment.
 5. **Check it.** Open `https://curb-appeal.buildsd.org/api/leaderboard`. You should see JSON
    with empty lists. Then swipe five buildings on the site, open
-   Portfolio → Leaderboards, and expect "Not enough swipes yet" until buildings reach 20 swipes.
+   the Leaderboards tab, and expect "Not enough swipes yet" until buildings reach 20 swipes.
 
 The repo has no `wrangler.toml` on purpose: the dashboard holds the settings. If one is ever
 added with `pages_build_output_dir`, it replaces the dashboard's bindings, so they would have to
@@ -150,7 +150,8 @@ repo, an S3 bucket, ...). Serve `sw.js` and `index.html` with `Cache-Control: no
 
 ## After the first deploy
 
-- Put the public URL in `shareText()` in `src/share/share.ts`, so shared match images link back.
+- Share a match and check the link it posts starts with the site's address. Shared links are
+  made from the address the game is opened at, so there is nothing to fill in.
 - Open the site on a phone and use **Add to Home Screen** to check it installs.
 - If sign-in is set up, add the site's domain to Firebase's authorized domains (ACCOUNTS.md, step 3).
 - Sign in on a phone and a laptop with the same BuildSD account and check a match made on one

@@ -115,7 +115,7 @@ What is and isn't in it (see Decisions 1 and 4):
 - A building or neighborhood is listed only if it has at least 20 swipes in the period, at
   least one approval, and is approved **at least as often as the site-wide average**. So the
   board is never the whole ranking, however few buildings there are.
-- Building types are all listed. They are five broad categories, not anyone's project.
+- Building types are all listed. They are six broad categories, not anyone's project.
 
 Computed boards are kept in the database: 10 minutes for a period in progress and for all time,
 1 hour for a finished period. However many people look, the totals are recounted at most once per
@@ -349,8 +349,9 @@ Local development: `npm run build && npm run api` serves the built site and the 
 `http://localhost:8788` with a local database (in `.wrangler/`, ignored by git). With that
 running, `npm run dev` forwards `/api` to it.
 
-## Later: chatting with matches
+## Later: live AI chat with matches
 
-Not designed yet. It would be one more route here: `/api/chat` calling the Claude API with the
+Not designed yet. The chat in the game today is pre-written lines kept on the device
+(`src/data/chatLines.ts`) and uses no API. A live AI chat would be one more route here: `/api/chat` calling the Claude API with the
 key kept as a secret, a monthly spend cap set in the Claude Console, and a per-player daily
 message limit stored in D1 alongside the swipes.
