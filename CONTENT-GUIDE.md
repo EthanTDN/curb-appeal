@@ -68,18 +68,31 @@ from `src/data/reactions.ts`.
 
 ## Chat lines
 
-After a match the building can chat, from the lines in `src/data/chatLines.ts`. It writes first,
-the player taps one of three replies, and it answers and asks the next thing: an opener, a
-getting-to-know-you round, a closer, then a sign-off. Each building gets its own pick of rounds,
-which stays the same every time.
+After a match the building can chat, from the lines in `src/data/chatLines.ts`. A chat lasts a
+week: seven days of three rounds. Each round it asks something, the player taps one of three
+replies, and it answers. After a day's third round it says goodnight (`DAY_ENDS`), and the next day
+opens on the following calendar day, so players come back for it. After day 7 it says goodbye
+(`FAREWELLS`). Each building gets its own pick of versions, which stays the same every time.
+
+The days have a shape, so the week reads like a story: day 1 is the first chat (`OPENERS`,
+`GETTING_TO_KNOW`, `CLOSERS`), day 2 the morning after, day 3 the neighborhood, day 4 getting
+deeper, day 5 dreams, day 6 meeting the friends, and day 7 "where is this going?". A new version of
+a round should fit its day.
 
 - **Questions and answers** are at most 120 characters; **replies** at most 40, so three fit on a
   phone without scrolling. The tests check both.
-- **No made-up facts, again.** A round that mentions a trait (its stage, lots of homes, affordable
-  homes, its height) has a `need`, so it's only used for buildings whose data has that trait.
+- **No made-up facts, again.** A round that mentions a trait (its stage, its land use, lots of
+  homes, affordable homes, little parking, its height) has a `need`, so it's only used for buildings
+  whose data has that trait.
   `{neighborhood}` is filled in from the data. Never write a line that claims a feature ("my rooftop
   pool").
 - **Replies are the player's voice:** friendly, a little flirty, never mean. One of the three can be
   shy or awkward; none should insult the building or its neighbours.
-- Add a round by adding a version to `OPENERS`, `GETTING_TO_KNOW` or `CLOSERS`. Changing or
-  reordering existing versions changes the chats players already had, so add new ones at the end.
+- **Goodnights tease tomorrow; goodbyes close the week.** Neither may mention a trait, since they
+  have no `need`.
+- Every round keeps at least two versions without a `need`, so any building has a choice. The
+  tests check this, the lengths, and that `{neighborhood}` is the only thing filled in (never in a
+  reply, which is a button).
+- Add a version to a round's list in `OPENERS`, `GETTING_TO_KNOW`, `CLOSERS` or `DAY_TWO` to
+  `DAY_SEVEN`. Changing or reordering existing versions changes the chats players already had, so
+  add new ones at the end.

@@ -41,12 +41,14 @@ const ICON: Record<Tab, ReactNode> = {
 const LABEL: Record<Tab, string> = { swipe: 'Swipe', portfolio: 'Portfolio', leaderboards: 'Leaderboards', you: 'You' }
 
 /** The game's four pages, always one tap away at the bottom of the screen. */
-export function TabBar({ current, onGo, matchCount, leaderboards, avatar }: {
+export function TabBar({ current, onGo, matchCount, news = false, leaderboards, avatar }: {
   /** The page being shown, or null for a page that isn't one of the tabs. */
   current: Tab | null
   onGo: (tab: Tab) => void
   /** Buildings in the portfolio, shown as a badge once there is one. */
   matchCount: number
+  /** A match has written: a dot on the Portfolio tab. The tile in the portfolio says which one. */
+  news?: boolean
   /** False where this build has no API, so there are no leaderboards to show. */
   leaderboards: boolean
   /** The player's avatar once they have a profile. */
@@ -58,8 +60,18 @@ export function TabBar({ current, onGo, matchCount, leaderboards, avatar }: {
   return (
     <nav className="tabbar" aria-label="Main">
       {tabs.map((tab) => (
-        <button key={tab} type="button" className="tab" aria-current={current === tab ? 'page' : undefined} onClick={() => onGo(tab)}>
-          <span className="tab-icon">{tab === 'you' && avatar ? <Avatar id={avatar} size={26} /> : ICON[tab]}</span>
+        <button
+          key={tab}
+          type="button"
+          className="tab"
+          aria-current={current === tab ? 'page' : undefined}
+          aria-describedby={tab === 'portfolio' && news ? 'tab-news-note' : undefined}
+          onClick={() => onGo(tab)}
+        >
+          <span className="tab-icon">
+            {tab === 'you' && avatar ? <Avatar id={avatar} size={26} /> : ICON[tab]}
+            {tab === 'portfolio' && news && <span className="tab-news" aria-hidden="true" />}
+          </span>
           <span className="tab-label">{LABEL[tab]}</span>
           {tab === 'portfolio' && matchCount > 0 && (
             <>
@@ -69,6 +81,7 @@ export function TabBar({ current, onGo, matchCount, leaderboards, avatar }: {
           )}
         </button>
       ))}
+      {news && <span id="tab-news-note" hidden>A match sent you a message</span>}
     </nav>
   )
 }

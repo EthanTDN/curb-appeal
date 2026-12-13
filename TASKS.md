@@ -215,6 +215,14 @@
   tag; the list of opened matches is kept on the device (curb-appeal:seen-today) and goes with Reset progress; unit tests
   cover the rule, the portfolio and the app.
 
+- [x] T102: Week-long chats: three exchanges a day for seven days
+  Done when: a match's chat runs seven days of three rounds, with a day heading for each and a goodnight after each day
+  but the last, then a goodbye; the next day opens on the calendar day after the last one was finished (never more than
+  one new day at a time, and a day started stays open past midnight); a day's first message counts as unread, shown on
+  the portfolio tile and as a dot on the Portfolio tab; chats saved in the old one-day format carry over; every round has
+  at least two versions that suit any building and the lines that mention a trait only go to buildings that have it;
+  unit tests cover the rules, the lines and the screen, and the browser checks cover a later day and the whole week.
+
 ## Waiting on the owner (not for agents to start)
 
 These need a decision or an account first. They have no checkbox so the runner skips them.

@@ -84,4 +84,5 @@ runs all of them on each pull request. Tests use their own fixed buildings in `s
 
 - Hosting is not set up: DEPLOY.md has the steps (Cloudflare Pages, the database, two settings).
 - The real buildings and their photos, and where photos are hosted.
-- Live AI chat with matches. The chat today is pre-written lines (`src/data/chatLines.ts`), kept on the device.
+- Live AI chat with matches. The chat today is pre-written lines (`src/data/chatLines.ts`): a week of three
+  exchanges a day, kept on the device.

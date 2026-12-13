@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
-import { BUILDING_IDS, PHOTOS, PROFILE, TODAY, asIphone, leaderboardReply, matchesWith, mockLeaderboards, mockSignIn, mockTeamStats, offerInstall, open, openWithPhotos, progress, signIn, tab, teamStatsReply } from './helpers'
+import { BUILDING_IDS, PHOTOS, PROFILE, TODAY, asIphone, chatDays, leaderboardReply, matchesWith, mockLeaderboards, mockSignIn, mockTeamStats, offerInstall, open, openWithPhotos, progress, signIn, tab, teamStatsReply } from './helpers'
 
 export interface Screen {
   name: string
@@ -143,7 +143,7 @@ export const SCREENS: Screen[] = [
   {
     name: 'chat, part-way through',
     go: async (page) => {
-      await open(page, { progress: threeMatches, chats: { [BUILDING_IDS[0]]: [1, 0] } })
+      await open(page, { progress: threeMatches, chats: { [BUILDING_IDS[0]]: { picks: [1, 0], finished: [], read: 1 } } })
       await tab(page, 'Portfolio').click()
       await page.locator('.tile', { hasText: matchedName(0) }).click()
       await page.getByRole('button', { name: 'Continue your chat' }).click()
@@ -151,14 +151,38 @@ export const SCREENS: Screen[] = [
     },
   },
   {
-    name: 'chat, finished',
+    name: 'chat, done for today',
     go: async (page) => {
-      // The longest chat there is: every round answered, with the longest replies.
-      await open(page, { progress: threeMatches, chats: { [BUILDING_IDS[0]]: [2, 2, 2] } })
+      // Day 1 answered today, with the longest replies: the building writes again tomorrow.
+      await open(page, { progress: threeMatches, chats: { [BUILDING_IDS[0]]: chatDays(1, { lastDaysAgo: 0 }) } })
       await tab(page, 'Portfolio').click()
       await page.locator('.tile', { hasText: matchedName(0) }).click()
       await page.getByRole('button', { name: 'See your chat' }).click()
-      await expect(page.getByText(/has to say for now/)).toBeVisible()
+      await expect(page.getByText(/will write again tomorrow/)).toBeVisible()
+    },
+  },
+  {
+    name: 'chat, day 4',
+    go: async (page) => {
+      // Three days in, the fourth day's first message is waiting.
+      await open(page, { progress: threeMatches, chats: { [BUILDING_IDS[0]]: chatDays(3) } })
+      await tab(page, 'Portfolio').click()
+      await page.locator('.tile', { hasText: matchedName(0) }).click()
+      await page.getByRole('button', { name: /Read their message/ }).click()
+      const chat = page.getByRole('dialog', { name: /^Chat with/ })
+      await expect(chat.locator('.chat-day')).toHaveText(['Day 1', 'Day 2', 'Day 3', 'Day 4'])
+      await expect(chat.locator('.reply')).toHaveCount(3)
+    },
+  },
+  {
+    name: 'chat, the whole week',
+    go: async (page) => {
+      // The longest chat there is: all seven days answered, with the longest replies.
+      await open(page, { progress: threeMatches, chats: { [BUILDING_IDS[0]]: chatDays(7) } })
+      await tab(page, 'Portfolio').click()
+      await page.locator('.tile', { hasText: matchedName(0) }).click()
+      await page.getByRole('button', { name: 'See your chat' }).click()
+      await expect(page.getByText(/end of your week/)).toBeVisible()
     },
   },
   {

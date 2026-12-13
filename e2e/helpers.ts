@@ -34,12 +34,22 @@ export const PROFILE = {
   lookingFor: { types: ['residential'], heights: ['high'], stages: [], extras: ['low-parking'] },
 }
 
+/**
+ * A saved chat with `days` whole days answered, all with reply `choice` (2 gives the longest
+ * replies), the last of them finished `lastDaysAgo` days before TODAY. Then `extra` more rounds of
+ * the next day.
+ */
+export function chatDays(days: number, { choice = 2, lastDaysAgo = 1, extra = 0 } = {}) {
+  const finished = Array.from({ length: days }, (_, d) => new Date(Date.UTC(2026, 11, 12 - lastDaysAgo - (days - 1 - d))).toISOString().slice(0, 10))
+  return { picks: Array(days * 3 + extra).fill(choice), finished, read: days + (extra > 0 ? 1 : 0) }
+}
+
 export interface Start {
   /** Saved progress; none means a player who hasn't swiped yet. */
   progress?: object
   profile?: object
-  /** Chats with matches: the replies picked so far, per building id. */
-  chats?: Record<string, number[]>
+  /** Chats with matches, per building id (src/game/chatLog.ts); see `chatDays`. */
+  chats?: Record<string, object>
   /** Show the first-visit intro. */
   firstVisit?: boolean
   /** Every approval matches. */
