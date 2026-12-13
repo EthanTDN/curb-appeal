@@ -709,3 +709,10 @@ Agents append an entry after each session: date, task, what was done, notes for 
   first visit main.tsx starts fetching the intro's code at page start, alongside the building list.
 - Lighthouse after, two runs: performance 97, first paint 1.4 s, largest paint 2.4-2.5 s, blocking
   time 20-50 ms. Main script 89.8 kB gzipped.
+
+## 2026-12-13: T098 A second try at downloading the game's code works in every browser
+- GitHub's check on pull request #6 failed two browser checks: after a blocked download, Try again never loaded the page there. Some browsers remember a module that failed to download and fail every later import of its address without fetching it again (the HTML standard allows it), so a plain retry can never work in them.
+- New src/retryImport.ts: retryImport() wraps a dynamic import so each try after a failure imports the same file under a fresh address (?retry=1, ?retry=2); onDemand() adds picking the component out. The address comes from the browser's error message, only if it names a file on this site; where it doesn't (Safari), it simply tries the plain import again.
+- Used for every page and sheet that loads on demand (App.tsx), the four share images, the leaderboard and team-stats code (main.tsx), and Firebase sign-in (auth.ts, which also forgets a failed download now instead of keeping it until a reload).
+- public/sw.js looks a retry's fresh address up, and keeps it, under the file's plain address, so the offline cache still answers it.
+- Browser checks: the two retry checks now act like a browser that remembers failures (the plain address never loads). The offline check also asks for a stored script under ?retry=1 with the network off; it fails without the service-worker change.

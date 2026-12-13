@@ -1,6 +1,7 @@
 // Sign-in with BuildSD accounts. BuildSD uses Firebase Authentication (email + password),
 // and Curb Appeal signs in against the same Firebase project, so the same accounts work.
 // The UI talks to the small AuthService interface; tests use a fake.
+import { retryImport } from '../retryImport'
 
 export interface AccountUser {
   uid: string
@@ -75,7 +76,15 @@ export const SIGNED_IN_HINT = 'curb-appeal:signed-in'
  */
 export function firebaseAuthService(settings: FirebaseSettings): AuthService {
   let ready: Promise<typeof import('./firebase')> | null = null
-  const load = () => (ready ??= import('./firebase').then((m) => (m.start(settings), m)))
+  const firebase = retryImport(() => import('./firebase'))
+  // A failed download is forgotten, so the next sign-in tries again (afresh: retryImport.ts).
+  const load = () =>
+    (ready ??= firebase()
+      .then((m) => (m.start(settings), m))
+      .catch((error: unknown) => {
+        ready = null
+        throw error
+      }))
 
   return {
     onChange(callback) {

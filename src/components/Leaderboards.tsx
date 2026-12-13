@@ -4,6 +4,10 @@ import { LAND_USE_LABEL, type Building, type LandUse } from '../data/schema'
 import { OUTCOME_MESSAGE, shareTop, type ShareOutcome } from '../share/share'
 import { useSound } from '../sound/SoundContext'
 import { BuildingArt } from './BuildingArt'
+import { retryImport } from '../retryImport'
+
+/** The code that draws the share image, fetched when someone first shares (afresh after a failure: retryImport.ts). */
+const topCard = retryImport(() => import('../share/topCard'))
 
 const TABS: { period: Period; label: string }[] = [
   { period: 'week', label: 'Week' },
@@ -43,7 +47,7 @@ function ShareTop({ board, building, approvals, art, link, share }: {
     setBusy(true)
     const top = { building, approvals, heading, dates: datesLabel(board) }
     // The code that draws the image loads when someone first shares, not with the game.
-    const result = await share(building, heading, () => import('../share/topCard').then((m) => m.makeTopImage(top, art())), link)
+    const result = await share(building, heading, () => topCard().then((m) => m.makeTopImage(top, art())), link)
     setOutcome(result)
     setBusy(false)
     if (result === 'failed') sound.play('error')

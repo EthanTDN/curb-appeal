@@ -24,6 +24,12 @@ test('loads without internet after the first visit', async ({ page, context }) =
   // Prove the network is really gone, for the service worker too: an uncached address fails.
   const reachable = await page.evaluate(() => fetch(`./manifest.webmanifest?fresh=${Math.random()}`).then(() => true, () => false))
   expect(reachable, 'the network should be unreachable').toBe(false)
+  // A second try at a file asks for it under a fresh address (src/retryImport.ts); the stored
+  // file answers that too.
+  const stored = cached.find((url) => /\/assets\/[\w-]+\.js$/.test(url))
+  expect(stored, 'a script in the offline cache').toBeTruthy()
+  const retried = await page.evaluate((file) => fetch(`${file}?retry=1`).then((res) => res.ok, () => false), stored!)
+  expect(retried, 'a fresh address for a stored file is answered offline').toBe(true)
 
   await page.reload()
   await expect(page.getByRole('button', { name: /^Approve / })).toBeVisible()

@@ -8,6 +8,10 @@ import { useSound } from '../sound/SoundContext'
 import { Dialog } from './Dialog'
 import { BuildingArt } from './BuildingArt'
 import { DayTag } from './ProfileCard'
+import { retryImport } from '../retryImport'
+
+/** The code that draws the share image, fetched when someone first shares. */
+const shareCard = retryImport(() => import('../share/shareCard'))
 
 /** Rarer finds get a bigger shower of confetti. */
 const CONFETTI: Record<Rarity, number> = { common: 12, uncommon: 16, rare: 22, landmark: 30 }
@@ -57,7 +61,7 @@ export function MatchScreen({ building, player = null, link, ofTheDay = false, o
     setBusy(true)
     // The code that draws the image loads when someone first shares, not with the game.
     const facade = art.current?.querySelector('svg') ?? null
-    const result = await share(building, () => import('../share/shareCard').then((m) => m.makeShareImage(building, facade, ofTheDay)), link, ofTheDay)
+    const result = await share(building, () => shareCard().then((m) => m.makeShareImage(building, facade, ofTheDay)), link, ofTheDay)
     setOutcome(result)
     setBusy(false)
     if (result === 'failed') sound.play('error')

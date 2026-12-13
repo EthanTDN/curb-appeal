@@ -66,13 +66,18 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
+  // A second try at a file that failed to download asks for it under a fresh address (?retry=n,
+  // src/retryImport.ts). It is the same file, so it is looked up and kept under its plain address.
+  const plain = new URL(url)
+  plain.searchParams.delete('retry')
+  const key = url.searchParams.has('retry') ? plain.href : req
   event.respondWith(
-    caches.match(req, MATCH).then((hit) =>
+    caches.match(key, MATCH).then((hit) =>
       hit ||
       fetch(req).then((res) => {
         if (res.ok) {
           const copy = res.clone()
-          caches.open(CACHE).then((c) => c.put(req, copy))
+          caches.open(CACHE).then((c) => c.put(key, copy))
         }
         return res
       }),

@@ -27,22 +27,24 @@ import { Deck } from './components/Deck'
 import { lazyOverlay, lazyPage } from './components/lazyPage'
 import { TabBar, type Tab } from './components/TabBar'
 import { pageTitle } from './pageTitle'
+import { onDemand } from './retryImport'
 
 // The pages behind the other tabs load on demand, so the deck can start with less to download.
+// A try after a failed download fetches the file afresh (retryImport.ts).
 // They are fetched as soon as the deck is up (see the effect in App), so a tab opens at once.
-const Leaderboards = lazyPage(() => import('./components/Leaderboards').then((m) => m.Leaderboards))
-const YouPage = lazyPage(() => import('./components/YouPage').then((m) => m.YouPage))
-const Portfolio = lazyPage(() => import('./components/Portfolio').then((m) => m.Portfolio))
+const Leaderboards = lazyPage(onDemand(() => import('./components/Leaderboards'), (m) => m.Leaderboards))
+const YouPage = lazyPage(onDemand(() => import('./components/YouPage'), (m) => m.YouPage))
+const Portfolio = lazyPage(onDemand(() => import('./components/Portfolio'), (m) => m.Portfolio))
 // Only BuildSD's team ever opens this page, so it waits until it's asked for.
-const TeamStats = lazyPage(() => import('./components/TeamStats').then((m) => m.TeamStats))
+const TeamStats = lazyPage(onDemand(() => import('./components/TeamStats'), (m) => m.TeamStats))
 // What a first swipe doesn't need: the end-of-day screens, and the sheets and moments that open
 // over the deck. They are fetched just after the deck is up, well before a first match.
-const DayOver = lazyPage(() => import('./components/EmptyStates').then((m) => m.DayOver))
-const AllCaughtUp = lazyPage(() => import('./components/EmptyStates').then((m) => m.AllCaughtUp))
-const MatchScreen = lazyOverlay(() => import('./components/MatchScreen').then((m) => m.MatchScreen))
-const ProfileSheet = lazyOverlay(() => import('./components/ProfileSheet').then((m) => m.ProfileSheet))
-const AccountSheet = lazyOverlay(() => import('./components/AccountSheet').then((m) => m.AccountSheet))
-const Intro = lazyOverlay(() => import('./components/Intro').then((m) => m.Intro))
+const DayOver = lazyPage(onDemand(() => import('./components/EmptyStates'), (m) => m.DayOver))
+const AllCaughtUp = lazyPage(onDemand(() => import('./components/EmptyStates'), (m) => m.AllCaughtUp))
+const MatchScreen = lazyOverlay(onDemand(() => import('./components/MatchScreen'), (m) => m.MatchScreen))
+const ProfileSheet = lazyOverlay(onDemand(() => import('./components/ProfileSheet'), (m) => m.ProfileSheet))
+const AccountSheet = lazyOverlay(onDemand(() => import('./components/AccountSheet'), (m) => m.AccountSheet))
+const Intro = lazyOverlay(onDemand(() => import('./components/Intro'), (m) => m.Intro))
 
 /** A first visit opens on the intro, so main.tsx fetches its code at page start, alongside the building list. */
 export const preloadIntro = () => Intro.preload()

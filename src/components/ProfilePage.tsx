@@ -10,11 +10,15 @@ import { OUTCOME_MESSAGE, shareProfile, type ShareOutcome } from '../share/share
 import { useBackCloses, useBackStack } from '../back/BackContext'
 import { useSound } from '../sound/SoundContext'
 import { AVATAR_BG, Avatar } from './Avatar'
+import { retryImport } from '../retryImport'
 
 /**
  * The player's own dating profile: an invitation to make one, the profile, or the editor.
  * `children` (the rest of the You page) show under the first two and step aside for the editor.
  */
+/** The code that draws the share image, fetched when someone first shares (afresh after a failure: retryImport.ts). */
+const profileCard = retryImport(() => import('../share/profileCard'))
+
 export function ProfilePage({ profile, onSave, onDelete, share = shareProfile, startInEditor = false, children }: {
   profile: PlayerProfile | null
   onSave: (p: PlayerProfile) => void
@@ -83,7 +87,7 @@ function ProfileView({ profile, share, onEdit, onDelete, children }: {
     setBusy(true)
     // The code that draws the image loads when someone first shares, not with the game.
     const avatar = band.current?.querySelector('svg') ?? null
-    const result = await share(() => import('../share/profileCard').then((m) => m.makeProfileImage(profile, avatar)))
+    const result = await share(() => profileCard().then((m) => m.makeProfileImage(profile, avatar)))
     setOutcome(result)
     setBusy(false)
     if (result === 'failed') sound.play('error')

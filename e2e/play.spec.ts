@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { BUILDING_IDS, ID_TOKEN, PHOTOS, PROFILE, TODAY, matchesWith, mockLeaderboards, mockSignIn, newAccount, offerInstall, open, openWithPhotos, progress, serveSharePages, signIn, tab } from './helpers'
 
@@ -189,9 +189,21 @@ test('what opens over the deck is fetched just after the deck is up, before any 
   await expect(page.getByRole('dialog', { name: "It's a match" })).toBeVisible()
 })
 
+/**
+ * Some browsers remember a file that failed to download and fail every later import of its
+ * address without asking the network again. This acts like one: the file's plain address never
+ * loads, so only a try under a fresh address (src/retryImport.ts) can, once `net.up` is set.
+ */
+async function rememberFailure(page: Page, file: string) {
+  const net = { up: false }
+  await page.route(new RegExp(`assets/${file}-[\\w-]+\\.js(\\?.*)?$`), (route) =>
+    net.up && new URL(route.request().url()).searchParams.has('retry') ? route.continue() : route.abort(),
+  )
+  return net
+}
+
 test("a sheet whose code didn't arrive opens on the next try", async ({ page }) => {
-  let blocked = true
-  await page.route(/assets\/ProfileSheet-[\w-]+\.js$/, (route) => (blocked ? route.abort() : route.continue()))
+  const net = await rememberFailure(page, 'ProfileSheet')
   await open(page)
   await page.getByRole('button', { name: 'Full profile' }).click()
   // Nothing opens, and the deck carries on as it was.
@@ -199,14 +211,13 @@ test("a sheet whose code didn't arrive opens on the next try", async ({ page }) 
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('button', { name: approve })).toBeEnabled()
 
-  blocked = false
+  net.up = true
   await page.getByRole('button', { name: 'Full profile' }).click()
   await expect(page.getByRole('dialog', { name: /profile$/ })).toBeVisible()
 })
 
 test("a page that can't be fetched says so, and loads on a second try", async ({ page }) => {
-  let blocked = true
-  await page.route(/assets\/YouPage-[\w-]+\.js$/, (route) => (blocked ? route.abort() : route.continue()))
+  const net = await rememberFailure(page, 'YouPage')
   await open(page)
   await tab(page, 'You').click()
   await expect(page.getByRole('heading', { name: "Couldn't load this page" })).toBeVisible()
@@ -214,7 +225,7 @@ test("a page that can't be fetched says so, and loads on a second try", async ({
   await tab(page, 'Swipe').click()
   await expect(page.getByRole('button', { name: approve })).toBeVisible()
 
-  blocked = false
+  net.up = true
   await tab(page, 'You').click()
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('heading', { name: 'You', exact: true })).toBeVisible()

@@ -194,6 +194,8 @@
   Done when: the You page has no empty band between the profile's buttons and "Delete profile" (the share status takes no room until it has something to say, and is still announced), and the intro's third step has its own heading ("Denying is free") instead of repeating the "10 approvals a day" drawn above it, with the count still in its text for screen readers.
 - [x] T097: A new player's first screen isn't held up by code it doesn't need yet
   Done when: Lighthouse (phone settings, a first visit) puts the largest paint back near where it was before T094 (2.3 s then; 2.6–2.8 s after T094 fetched the sheets' code the moment the deck appeared), by fetching that code a moment later and the intro's code at page start for a first visit; the main script stays at 90 kB gzipped or less, and a first match still never waits.
+- [x] T098: A second try at downloading the game's code works in every browser
+  Done when: after a failed download, Try again (a page) or opening it again (a sheet) fetches the file under a fresh address, so it loads even in browsers that remember the failure; sign-in, share images and the API code retry the same way; the offline cache answers the fresh address.
 
 ## Waiting on the owner (not for agents to start)
 

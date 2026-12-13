@@ -7,11 +7,15 @@ import { InstallTip, type InstallOffer } from './InstallHint'
 import { displayAddress } from '../share/link'
 import { OUTCOME_MESSAGE, shareStreak, type ShareOutcome } from '../share/share'
 import { useSound } from '../sound/SoundContext'
+import { retryImport } from '../retryImport'
 
 type InstallTipProps = InstallOffer & { onHide: () => void }
 
 /** How many of today's matches get a picture before the rest are counted as "+3". */
 const MATCHES_SHOWN = 5
+
+/** The code that draws the share image, fetched when someone first shares (afresh after a failure: retryImport.ts). */
+const streakCard = retryImport(() => import('../share/streakCard'))
 
 interface TodayProps {
   /** What the player did today. */
@@ -35,7 +39,7 @@ function ShareMilestone({ days, words, link, share }: { days: number; words: str
     setBusy(true)
     const address = link ? displayAddress(link) : ''
     // The code that draws the image loads when someone first shares, not with the game.
-    const result = await share(days, words, () => import('../share/streakCard').then((m) => m.makeStreakImage({ days, words, address })), link)
+    const result = await share(days, words, () => streakCard().then((m) => m.makeStreakImage({ days, words, address })), link)
     setOutcome(result)
     setBusy(false)
     if (result === 'failed') sound.play('error')

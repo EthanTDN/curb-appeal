@@ -17,6 +17,7 @@ import { browserStorage, shouldShowIntro } from './game/storage'
 import { browserInstaller } from './install/install'
 import { registerServiceWorker } from './registerServiceWorker'
 import { createSoundPlayer } from './sound/player'
+import { retryImport } from './retryImport'
 
 const storage = browserStorage()
 if (shouldShowIntro(storage)) void preloadIntro()
@@ -28,11 +29,13 @@ const getToken = async () => (auth && storage.get(SIGNED_IN_HINT) === '1' ? auth
 // or by account for a signed-in player.
 const sender = apiEnabled() ? createSender({ kv: storage, getToken }) : null
 // The code that fetches leaderboards and team stats loads the first time one is asked for.
+const leaderboardCode = retryImport(() => import('./api/leaderboard'))
+const teamCode = retryImport(() => import('./api/team'))
 const leaderboards: LoadLeaderboard | null = apiEnabled()
-  ? (period, which) => import('./api/leaderboard').then((m) => m.leaderboardLoader()(period, which))
+  ? (period, which) => leaderboardCode().then((m) => m.leaderboardLoader()(period, which))
   : null
 const teamStats: LoadTeamStats | null = apiEnabled() && auth
-  ? (period, which) => import('./api/team').then((m) => m.teamStatsLoader(getToken)(period, which))
+  ? (period, which) => teamCode().then((m) => m.teamStatsLoader(getToken)(period, which))
   : null
 const progressSync = apiEnabled() && auth ? createSync({ kv: storage, getToken }) : null
 if (sender) sendOnLifecycle(sender)
