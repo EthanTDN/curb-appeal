@@ -58,7 +58,8 @@ every `checked` cell is empty.
   enough.
 - **First AI pass (T104).** Those flagged rows have since been read against their pages and linked
   sources by AI. Their `review notes` now start `AI pass:` and say what was changed and what a person
-  still has to decide. 26 addresses were filled in from linked sources; 12 rows still have none. The
+  still has to decide. 26 addresses were filled in from linked sources and three SDSU ones by locating the site on a map
+  (the notes give the coordinates); 9 rows still have none. The
   AI pass is a lead, not a check: the `checked` column is still empty on every row.
 
 To check a row: open its `article url`, read the row against the page, fix what's wrong, and
