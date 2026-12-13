@@ -87,6 +87,9 @@ describe('traits', () => {
     expect(hasTrait(base, 'historic')).toBe(false)
     expect(hasTrait(with_({ neighborhood: COASTAL[0] }), 'coastal')).toBe(true)
     expect(hasTrait(with_({ neighborhood: BAYFRONT[0] }), 'bayfront')).toBe(true)
+    // Gaylord Pacific is labelled Chula Vista Bayfront; the rest of Chula Vista is inland.
+    expect(hasTrait(with_({ neighborhood: 'Chula Vista Bayfront' }), 'bayfront')).toBe(true)
+    expect(hasTrait(with_({ neighborhood: 'Chula Vista' }), 'bayfront')).toBe(false)
     expect(hasTrait(base, 'coastal')).toBe(false)
     expect(hasTrait(base, 'bayfront')).toBe(false)
   })

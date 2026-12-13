@@ -800,3 +800,9 @@ Agents append an entry after each session: date, task, what was done, notes for 
 
 ## 2026-12-13: T105 follow-up: 444 West Beech's retail space
 - At the owner's request, 444 West Beech's commercial space is 6,872 sq ft, the retail figure in the city's July 2026 Downtown Development Activity Log (project 1143931), the same source as its 492 homes. Its answer 1 already mentions two ground-floor retail spaces.
+
+## 2026-12-13: T107 Gaylord Pacific counts as on the bay
+- Gaylord Pacific's neighborhood is now Chula Vista Bayfront instead of Chula Vista (owner's call). The game's bayfront list already had that name, so the hotel now counts as on the bay for profile answers about the bay (ocean breeze, biking the bayfront). The other five Chula Vista buildings are inland and keep plain Chula Vista. Its bio already said it's on the Chula Vista Bayfront; its review notes record the decision.
+- In the portfolio filter and the leaderboards it shows as its own neighborhood, Chula Vista Bayfront.
+- SDSU Mission Valley: Senior Living was already common, from the owner's decisions in T105.
+- A test shows Chula Vista Bayfront counts as bayfront and plain Chula Vista doesn't.
