@@ -16,7 +16,7 @@ import { buildingOfTheDay } from './game/featured'
 import { isTheirType, matchChance } from './game/fit'
 import { mergeProgress } from './game/merge'
 import { matchedBuildings, matchedWhen } from './game/portfolio'
-import { chatStatus, clearChats, loadChats, openChat, saveChats, unreadChats, type ChatLog } from './game/chatLog'
+import { chatStatus, clearChats, loadChats, openChat, saveChats, unreadChats, type ChatEntry, type ChatLog } from './game/chatLog'
 import { clearSeen, loadSeen, markSeen, saveSeen, seenOn, type SeenToday } from './game/seenToday'
 import { hideTip, tipHidden, type Installer } from './install/install'
 import { useInstallWay } from './install/useInstall'
@@ -200,7 +200,10 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   // Only the buildings the player can still reach today.
   const cards = todaysDeck(state, buildings, now())
   // Counts only buildings still in the game: a match with a retired building is no longer shown.
-  const matchCount = matchedBuildings(state, buildings).length
+  const matched = matchedBuildings(state, buildings)
+  const matchCount = matched.length
+  // Matches with a day of their chat waiting to be read.
+  const unread = unreadChats(chats, matched.map((b) => b.id), dayKey(now()))
   const streak = currentStreak(state, now())
   const streakSafe = streakDoneToday(state, now())
   // The counters in the top bar only animate when they change, not when the page loads.
@@ -297,11 +300,11 @@ export default function App({ buildings, storage, rand = Math.random, now = real
   const openChatWith = (b: Building) => {
     setProfile(null)
     setMatch(null)
-    keepChats(openChat(chats, b.id))
+    keepChats(openChat(chats, b.id, dayKey(now())))
     setChat(b)
   }
-  const pickReply = (picks: number[]) => {
-    if (chat) keepChats({ ...chats, [chat.id]: picks })
+  const pickReply = (entry: ChatEntry) => {
+    if (chat) keepChats({ ...chats, [chat.id]: entry })
   }
   const closeChat = useCallback(() => setChat(null), [])
   const skipIntro = useCallback(() => setIntro(false), [])
@@ -404,7 +407,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
             onBack={() => go('swipe')}
             savedToAccount={uid !== null && saved.status !== 'off'}
             onSignIn={signedOut ? openAccount : undefined}
-            unread={unreadChats(chats, state.matches.map((m) => m.id))}
+            unread={unread}
             seen={seenOn(seen, dayKey(now()))}
           />
         ) : end ? (
@@ -427,19 +430,19 @@ export default function App({ buildings, storage, rand = Math.random, now = real
         </Suspense>
       </main>
 
-      <TabBar current={tab} onGo={go} matchCount={matchCount} leaderboards={!!leaderboards} avatar={player?.avatar} />
+      <TabBar current={tab} onGo={go} matchCount={matchCount} news={unread.size > 0} leaderboards={!!leaderboards} avatar={player?.avatar} />
 
       {/* For screen readers: what the last swipe did and what's on top now. Sighted players see
           the card fly, the stamp and the counter instead. */}
       <p className="visually-hidden announcer" aria-live="polite" aria-atomic="true">{said}</p>
 
-      {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} when={matchedWhen(state, profile.id, now())} theirType={isTheirType(profile, player)} featured={profile.id === featured} link={linkTo(profile)} chat={isMatched(state, profile.id) ? { status: chatStatus(chats, profile.id), onOpen: () => openChatWith(profile) } : undefined} onClose={closeProfile} onUnavailable={closeProfile} />}
+      {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} when={matchedWhen(state, profile.id, now())} theirType={isTheirType(profile, player)} featured={profile.id === featured} link={linkTo(profile)} chat={isMatched(state, profile.id) ? { status: chatStatus(chats, profile.id, dayKey(now())), onOpen: () => openChatWith(profile) } : undefined} onClose={closeProfile} onUnavailable={closeProfile} />}
       {accountOpen && auth && <AccountSheet state={account.state} service={auth} saving={saved.status} onClose={closeAccount} onUnavailable={closeAccount} />}
       {/* Someone who followed a link to a building sees it first; the intro waits until it closes. */}
       {/* An intro that couldn't be fetched isn't marked as seen: it shows on the next visit. */}
       {intro && !profile && <Intro onDone={finishIntro} onUnavailable={skipIntro} />}
       {match && <MatchScreen building={match} player={player} link={linkTo(match)} ofTheDay={match.id === featured} onKeepSwiping={keepSwiping} onPortfolio={goPortfolio} onChat={() => openChatWith(match)} onUnavailable={keepSwiping} />}
-      {chat && <ChatSheet building={chat} picks={chats[chat.id] ?? []} when={matchedWhen(state, chat.id, now())} onPick={pickReply} onClose={closeChat} onUnavailable={closeChat} />}
+      {chat && <ChatSheet building={chat} entry={chats[chat.id]} today={dayKey(now())} when={matchedWhen(state, chat.id, now())} onPick={pickReply} onClose={closeChat} onUnavailable={closeChat} />}
     </div>
     </SoundProvider>
     </BackProvider>

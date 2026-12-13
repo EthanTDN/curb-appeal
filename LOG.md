@@ -743,3 +743,12 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - A profile opened before the match doesn't count: the tag is about seeing the match.
 - src/game/seenToday.ts keeps which of today's matches were opened (curb-appeal:seen-today), on this device only; a list from an earlier day counts for nothing. Reset progress clears it.
 - Unit tests for the rule, the portfolio's tag and the app flow (open, close, reload, reset).
+
+## 2026-12-13: T102 Week-long chats: seven days, three exchanges a day
+- A match's chat now lasts a week: seven days of three rounds (21 in all), up from one day of three. Each day has its own heading, ends with a goodnight that teases tomorrow, and day 7 ends with a goodbye.
+- The next day opens on the calendar day after the last one was finished, one day at a time: a player who skips a few days picks up where they left off and loses nothing, and nobody can binge the week in one sitting. A day already started stays open past midnight.
+- New lines in src/data/chatLines.ts: days 2 to 7 (the morning after, the neighborhood, getting deeper, dreams, meeting the friends, where is this going?), three rounds each, at least three versions per round plus versions for buildings with a trait (under construction, proposed or approved, complete, tall, lots of homes, affordable homes, little parking, commercial or civic). Six sets of goodnights and four goodbyes. Trait lines only go to buildings whose data has that trait, as before.
+- A day's first message counts as unread: the portfolio tile says New message, and the Portfolio tab gets a dot (described for screen readers as 'A match sent you a message').
+- Chats saved in the old one-day form carry over: one under way carries on, and one that was finished has day 2 waiting.
+- Day 1's opener and getting-to-know rounds are unchanged; its closer round 'What are we, exactly?' moved to day 7 and a new closer took its place.
+- Unit tests for the unlock rule, the lines, saving and the screen; browser checks for a chat done for today, day 4, and the whole week (the longest chat there is).

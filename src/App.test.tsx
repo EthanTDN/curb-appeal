@@ -476,7 +476,7 @@ describe('chatting with a match', () => {
     const first = within(chat).getAllByRole('button').filter((b) => b.classList.contains('reply'))
     expect(first).toHaveLength(3)
     await user.click(first[0])
-    expect(JSON.parse(storage.get('curb-appeal:chats')!)).toEqual({ [order[0].id]: [0] })
+    expect(JSON.parse(storage.get('curb-appeal:chats')!)).toEqual({ [order[0].id]: { picks: [0], finished: [], read: 1 } })
     await user.click(within(chat).getByRole('button', { name: 'Close chat' }))
     expect(screen.queryByRole('dialog', { name: /^Chat with/ })).not.toBeInTheDocument()
 
@@ -498,6 +498,21 @@ describe('chatting with a match', () => {
     await user.click(screen.getByRole('button', { name: /Read their message/ }))
     await user.click(screen.getByRole('button', { name: 'Close chat' }))
     expect(screen.getByRole('button', { name: new RegExp(order[0].name) })).not.toHaveTextContent('New message')
+  })
+
+  it('puts a dot on the Portfolio tab while a match has a message waiting', async () => {
+    const { user } = setup({ rand: always })
+    expect(document.querySelector('.tab-news')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: `Approve ${order[0].name}` }))
+    await user.click(within(screen.getByRole('dialog', { name: "It's a match" })).getByRole('button', { name: 'Keep swiping' }))
+    expect(document.querySelector('.tab-news')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Portfolio 1' })).toHaveAccessibleDescription('A match sent you a message')
+    await user.click(screen.getByRole('button', { name: 'Portfolio 1' }))
+    await user.click(screen.getByRole('button', { name: new RegExp(order[0].name) }))
+    await user.click(screen.getByRole('button', { name: /Read their message/ }))
+    await user.click(screen.getByRole('button', { name: 'Close chat' }))
+    expect(document.querySelector('.tab-news')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Portfolio 1' })).not.toHaveAccessibleDescription()
   })
 
   it('offers no chat on a building that isn’t a match', async () => {

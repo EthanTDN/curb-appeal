@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Building } from '../data/schema'
 import { answerChat, chatMessages, chatReplies } from '../game/chat'
+import { chatStatus, type ChatEntry } from '../game/chatLog'
 import { useSound } from '../sound/SoundContext'
 import { BuildingArt } from './BuildingArt'
 import { Dialog } from './Dialog'
@@ -11,23 +12,27 @@ export const TYPING_MS = 900
 const reducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * The chat with a matched building. The player taps one of three replies; the building types for
- * a moment and answers, then asks the next thing. What was said before shows at once.
+ * The chat with a matched building, a week long: three rounds a day for seven days. The player taps
+ * one of three replies; the building types for a moment and answers, then asks the next thing. What
+ * was said before shows at once. Once the day's rounds are done, the building writes again tomorrow.
  */
-export function ChatSheet({ building, picks, when = null, onPick, onClose, pace }: {
+export function ChatSheet({ building, entry, today, when = null, onPick, onClose, pace }: {
   building: Building
-  /** The reply picked in each round so far (src/game/chat.ts). */
-  picks: number[]
+  /** The chat so far (src/game/chatLog.ts); none before the first reply. */
+  entry?: ChatEntry
+  /** Today's local date (YYYY-MM-DD), which decides how many days of the chat are open. */
+  today: string
   /** When they matched, in words ("today", "Dec 3"), if that is known. */
   when?: string | null
-  /** The picks with the new reply added, to be kept. */
-  onPick: (picks: number[]) => void
+  /** The chat with the new reply added, to be kept. */
+  onPick: (entry: ChatEntry) => void
   onClose: () => void
   /** Typing time per message; 0 shows each at once. Defaults to TYPING_MS, or 0 with reduced motion. */
   pace?: number
 }) {
-  const messages = chatMessages(building, picks)
-  const replies = chatReplies(building, picks)
+  const messages = chatMessages(building, entry, today)
+  const replies = chatReplies(building, entry, today)
+  const over = chatStatus(entry ? { [building.id]: entry } : {}, building.id, today) === 'over'
   const sound = useSound()
   const [typing] = useState(() => pace ?? (reducedMotion() ? 0 : TYPING_MS))
   // How many messages are on screen. What was said before opening shows at once; what comes after
@@ -41,8 +46,8 @@ export function ChatSheet({ building, picks, when = null, onPick, onClose, pace 
 
   useEffect(() => {
     if (!nextFrom) return
-    // The player's own reply shows at once; the building's comes after a moment of typing.
-    if (nextFrom === 'you') {
+    // The player's own reply (and a day's heading) shows at once; the building's comes after a moment of typing.
+    if (nextFrom !== 'them') {
       setShown((n) => n + 1)
       return
     }
@@ -70,7 +75,7 @@ export function ChatSheet({ building, picks, when = null, onPick, onClose, pace 
   // area, so the keyboard and screen readers aren't sent back to the top of the sheet.
   const replyArea = useRef<HTMLDivElement>(null)
   const pick = (choice: number) => {
-    const next = answerChat({ [building.id]: picks }, building, choice)
+    const next = answerChat(entry ? { [building.id]: entry } : {}, building, choice, today)
     if (!next) return
     replyArea.current?.focus()
     onPick(next[building.id])
@@ -93,12 +98,16 @@ export function ChatSheet({ building, picks, when = null, onPick, onClose, pace 
 
       <div className="chat-log" ref={log} role="log" aria-label={`Messages with ${building.name}`} tabIndex={0}>
         <ol>
-        {messages.slice(0, shown).map((m, i) => (
-          <li key={i} className={`bubble from-${m.from}`}>
-            <span className="visually-hidden">{m.from === 'you' ? 'You: ' : `${building.name}: `}</span>
-            {m.text}
-          </li>
-        ))}
+        {messages.slice(0, shown).map((m, i) =>
+          m.from === 'day' ? (
+            <li key={i} className="chat-day">{m.text}</li>
+          ) : (
+            <li key={i} className={`bubble from-${m.from}`}>
+              <span className="visually-hidden">{m.from === 'you' ? 'You: ' : `${building.name}: `}</span>
+              {m.text}
+            </li>
+          ),
+        )}
         {waiting && nextFrom === 'them' && (
           <li className="bubble from-them is-typing" aria-hidden="true">
             <i /><i /><i />
@@ -115,7 +124,7 @@ export function ChatSheet({ building, picks, when = null, onPick, onClose, pace 
             </button>
           ))
         ) : (
-          <p className="chat-end">That’s all {building.name} has to say for now.</p>
+          <p className="chat-end">{over ? `That’s the end of your week with ${building.name}.` : `${building.name} will write again tomorrow.`}</p>
         )}
       </div>
     </Dialog>

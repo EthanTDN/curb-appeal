@@ -10,6 +10,7 @@ import type { ChatStatus } from '../game/chatLog'
 const CHAT_LABEL: Record<ChatStatus, string> = {
   new: 'Read their message',
   open: 'Continue your chat',
+  waiting: 'See your chat',
   over: 'See your chat',
 }
 

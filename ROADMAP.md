@@ -28,4 +28,5 @@
 
 ## M5: Stretch
 - [x] Pre-written in-character chat with matches (T099)
+- [x] Chats last a week: three exchanges a day for seven days (T102)
 - [ ] Reader-suggested buildings
