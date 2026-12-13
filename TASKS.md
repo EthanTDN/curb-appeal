@@ -250,6 +250,11 @@
   Barrio Logan clinic uses it; tests cover the trait and the import, and the leaderboard browser check shows a
   healthcare row.
 
+- [x] T107: Gaylord Pacific counts as on the bay
+  Done when: Gaylord Pacific's neighborhood in `content/buildsd-buildings.csv` is "Chula Vista Bayfront" (the name the
+  game's bayfront list uses), its review notes record the owner's decision, and a test shows that name counts as
+  bayfront while plain "Chula Vista" doesn't. SDSU Mission Valley: Senior Living is already common (T105).
+
 ## Waiting on the owner (not for agents to start)
 
 These need a decision or an account first. They have no checkbox so the runner skips them.
