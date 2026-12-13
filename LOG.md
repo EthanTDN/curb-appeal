@@ -806,3 +806,7 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - In the portfolio filter and the leaderboards it shows as its own neighborhood, Chula Vista Bayfront.
 - SDSU Mission Valley: Senior Living was already common, from the owner's decisions in T105.
 - A test shows Chula Vista Bayfront counts as bayfront and plain Chula Vista doesn't.
+
+## 2026-12-13: T108 Browser checks on a port you choose
+- playwright.config.ts reads E2E_PORT (default 4173), so agents in separate worktrees can run `npm run e2e` at the same time.
+- AGENTS.md mentions it next to the e2e check.

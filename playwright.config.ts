@@ -3,7 +3,8 @@ import { defineConfig } from '@playwright/test'
 // Real-browser checks against the production build. Run: npm run e2e
 // These cover what the unit tests can't see: real layout at phone widths, colour contrast,
 // and the service worker's offline cache.
-const PORT = 4173
+// E2E_PORT picks another port, so two worktrees of this repo can run the checks at the same time.
+const PORT = Number(process.env.E2E_PORT) || 4173
 
 export default defineConfig({
   testDir: 'e2e',
