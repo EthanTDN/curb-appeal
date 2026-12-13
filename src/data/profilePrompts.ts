@@ -1,6 +1,7 @@
 // Prompts for the player's own dating profile. Players pick answers from these lists (no free
-// text), so profiles never need moderating. `topic` finishes the sentence
-// "<building> liked your answer about ___" on the match screen.
+// text), so profiles never need moderating. `topic` finishes the sentences
+// "<building> liked your answer about ___" on the match screen, and "Loves your answer about ___"
+// and "Winces at your answer about ___" on a building's full profile.
 // Same voice as CONTENT-GUIDE.md: affectionate, nerdy about buildings, never mean about people.
 
 export interface ProfileAnswer {

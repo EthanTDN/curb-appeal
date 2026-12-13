@@ -24,6 +24,7 @@
 - [x] Profile editor page (T031)
 - [x] Buildings that are your type are more likely to approve you back (T032)
 - [x] Buildings react to your profile when you match (T033)
+- [x] Your answers change the odds: buildings love some answers and wince at a few (T103)
 - [x] Share your profile as an image (T034)
 
 ## M5: Stretch

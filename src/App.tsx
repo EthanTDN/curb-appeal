@@ -13,7 +13,8 @@ import type { Building } from './data/schema'
 import { approvalsLeft, currentStreak, dayEnd, dayKey, daySummary, deckPosition, isMatched, newState, playerNumbers, rollover, streakDoneToday, streakMilestone, swipe, todaysDeck, undo, undoable, type Direction, type GameState } from './game/game'
 import { announceSwipe, announceUndo } from './game/announce'
 import { buildingOfTheDay } from './game/featured'
-import { isTheirType, matchChance } from './game/fit'
+import { answerFeelings } from './game/chemistry'
+import { isTheirType, matchChance, profileBoost } from './game/fit'
 import { mergeProgress } from './game/merge'
 import { matchedBuildings, matchedWhen } from './game/portfolio'
 import { chatStatus, clearChats, loadChats, openChat, saveChats, unreadChats, type ChatEntry, type ChatLog } from './game/chatLog'
@@ -48,6 +49,10 @@ const ProfileSheet = lazyOverlay(onDemand(() => import('./components/ProfileShee
 const AccountSheet = lazyOverlay(onDemand(() => import('./components/AccountSheet'), (m) => m.AccountSheet))
 const Intro = lazyOverlay(onDemand(() => import('./components/Intro'), (m) => m.Intro))
 const ChatSheet = lazyOverlay(onDemand(() => import('./components/ChatSheet'), (m) => m.ChatSheet))
+
+/** What a building's full profile says about the player's own dating profile: nothing without one. */
+const yourProfileFor = (b: Building, player: PlayerProfile | null) =>
+  player ? { theirType: isTheirType(b, player), feelings: answerFeelings(b, player), boost: profileBoost(b, player) } : undefined
 
 /** A first visit opens on the intro, so main.tsx fetches its code at page start, alongside the building list. */
 export const preloadIntro = () => Intro.preload()
@@ -436,7 +441,7 @@ export default function App({ buildings, storage, rand = Math.random, now = real
           the card fly, the stamp and the counter instead. */}
       <p className="visually-hidden announcer" aria-live="polite" aria-atomic="true">{said}</p>
 
-      {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} when={matchedWhen(state, profile.id, now())} theirType={isTheirType(profile, player)} featured={profile.id === featured} link={linkTo(profile)} chat={isMatched(state, profile.id) ? { status: chatStatus(chats, profile.id, dayKey(now())), onOpen: () => openChatWith(profile) } : undefined} onClose={closeProfile} onUnavailable={closeProfile} />}
+      {profile && <ProfileSheet building={profile} matched={isMatched(state, profile.id)} when={matchedWhen(state, profile.id, now())} yourProfile={yourProfileFor(profile, player)} featured={profile.id === featured} link={linkTo(profile)} chat={isMatched(state, profile.id) ? { status: chatStatus(chats, profile.id, dayKey(now())), onOpen: () => openChatWith(profile) } : undefined} onClose={closeProfile} onUnavailable={closeProfile} />}
       {accountOpen && auth && <AccountSheet state={account.state} service={auth} saving={saved.status} onClose={closeAccount} onUnavailable={closeAccount} />}
       {/* Someone who followed a link to a building sees it first; the intro waits until it closes. */}
       {/* An intro that couldn't be fetched isn't marked as seen: it shows on the next visit. */}

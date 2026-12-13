@@ -58,13 +58,36 @@ from `src/data/reactions.ts`.
 
 - **Answers** are picked from lists, never typed, so nothing needs moderating. Keep each answer
   short enough to read on one or two lines of a phone, and give it a `topic` that finishes
-  "<building> liked your answer about ___".
+  "<building> liked your answer about ___", "Loves your answer about ___" and "Winces at your
+  answer about ___".
 - **Reaction lines** start with `{building}` and are about the building's feelings ("blushed at",
   "has a soft spot for"). Keep them under about 90 characters.
 - **No made-up facts.** A reaction line must not claim anything about a building ("has a taco shop
   downstairs"). The only lines that mention a trait (under construction, lots of homes, affordable
   homes, little parking, its height or type) are used only when the building's data really has it.
 - Same humor rules as building bios: affectionate, nothing about real people or businesses.
+
+### Chemistry: how buildings feel about each answer
+
+Each answer also changes the odds. `src/data/tastes.ts` says which traits make a building love an
+answer, and which (rarely) make it wince. Each answer a building loves makes it 10% more likely to
+approve the player back; each one it winces at, 10% less (`src/game/fit.ts`). The building's full
+profile tells the player which of their answers it loves or winces at.
+
+- **Traits come only from the building's data** (`src/game/chemistry.ts`): its height, land use and
+  stage; lots of homes, affordable homes, little parking or at least a space per home; shops
+  (mixed-use, commercial, or any commercial space); homes ready to move into; built before 1950;
+  and whether its neighborhood is on the ocean or the bay (the `COASTAL` and `BAYFRONT` lists).
+- **It's about feelings, not features.** A tower loves your answer about setbacks because towers
+  care about setbacks. Nothing here claims a building has a setback, a lobby or a rooftop.
+- **Every answer is loved by some buildings**, so every pick counts. The tests check it.
+- **Winces are rare** and only where the answer plainly clashes with what the building is: you said
+  parking podiums are a dealbreaker and it has a space per home, or you want to live up high and it's
+  two floors. Keep them to a quarter of the answers at most (the tests check this too), so a profile
+  helps far more often than it hurts.
+- **The match reaction agrees with the full profile:** a building never says it liked an answer it
+  winces at, and if it loves any of your answers, its line is about one of those.
+- A new answer in `profilePrompts.ts` needs a taste here, or the tests fail.
 
 ## Chat lines
 

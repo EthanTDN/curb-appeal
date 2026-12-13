@@ -752,3 +752,12 @@ Agents append an entry after each session: date, task, what was done, notes for 
 - Chats saved in the old one-day form carry over: one under way carries on, and one that was finished has day 2 waiting.
 - Day 1's opener and getting-to-know rounds are unchanged; its closer round 'What are we, exactly?' moved to day 7 and a new closer took its place.
 - Unit tests for the unlock rule, the lines, saving and the screen; browser checks for a chat done for today, day 4, and the whole week (the longest chat there is).
+
+## 2026-12-13: T103 Profile answers change the odds
+- Each profile answer now changes how likely a building is to approve you back. src/data/tastes.ts says which traits make a building love an answer or, for 4 of the 36 answers, wince at it. Traits come only from the building's data (src/game/chemistry.ts): height, land use, stage, lots of homes, affordable homes, parking, shops, homes ready to move into, built before 1950, and whether it's on the ocean or the bay.
+- Each loved answer adds 10% to the chance and each wince takes 10% off, on top of the existing 'your type' bonus (up to 25%), never above 95% (src/game/fit.ts profileBoost and matchChance).
+- Balance check on the 136 real BuildSD buildings, after tuning: every answer is loved by 15 to 68% of them, winces hit at most 22%, the average profile gets 11% better odds, 1 in 100 profile and building pairs end up less likely, and no possible profile averages below zero. The parking column is empty for every real building, so the parking answers rely on their other traits until it's filled in.
+- The building's full profile now says which of your answers it loves or winces at, and whether your profile makes it more likely, a little less likely, or no more likely to approve you back (no percentages shown).
+- The match reaction never praises an answer the building winces at, and talks about a loved answer when there is one.
+- The intro, the You page and the profile editor explain that buildings love some answers and wince at a few.
+- Tests for the traits, tastes, odds, reactions and profile sheet; a browser check for the profile sheet with loved and winced answers. The screens were built by a helper agent working alongside, and the balance check by another.

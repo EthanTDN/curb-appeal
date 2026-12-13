@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
-import { BUILDING_IDS, PHOTOS, PROFILE, TODAY, asIphone, chatDays, leaderboardReply, matchesWith, mockLeaderboards, mockSignIn, mockTeamStats, offerInstall, open, openWithPhotos, progress, signIn, tab, teamStatsReply } from './helpers'
+import { BUILDING_IDS, MIXED_FEELINGS, PHOTOS, PROFILE, TODAY, asIphone, chatDays, leaderboardReply, matchesWith, mockLeaderboards, mockSignIn, mockTeamStats, offerInstall, open, openWithPhotos, progress, signIn, tab, teamStatsReply } from './helpers'
 
 export interface Screen {
   name: string
@@ -102,6 +102,17 @@ export const SCREENS: Screen[] = [
       await open(page)
       await page.getByRole('button', { name: 'Full profile' }).click()
       await expect(page.getByRole('button', { name: 'Close profile' })).toBeVisible()
+    },
+  },
+  {
+    name: 'building profile, how it feels about your answers',
+    go: async (page) => {
+      // Opened from a link, with a profile it loves two answers of and winces at one.
+      await open(page, { profile: MIXED_FEELINGS.profile }, `./?b=${MIXED_FEELINGS.building}`)
+      const sheet = page.getByRole('dialog', { name: /profile$/ })
+      await expect(sheet.getByText('You’re their type.')).toBeVisible()
+      await expect(sheet.getByRole('listitem')).toHaveText([/^Loves your answer about /, /^Loves your answer about /, /^Winces at your answer about /])
+      await expect(sheet.getByText('Your profile makes them more likely to approve you back.')).toBeVisible()
     },
   },
   {

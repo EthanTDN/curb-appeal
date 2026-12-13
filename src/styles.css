@@ -869,6 +869,24 @@ p, h1, h2, h3 { margin: 0; }
   line-height: 1.3;
 }
 .their-type svg { flex: none; width: 16px; height: 16px; fill: var(--flame); }
+/* On a building's full profile: what it makes of yours. Dashed like its note on the match screen. */
+.your-chances {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 2px dashed var(--ink);
+  border-radius: 8px;
+  background: var(--white);
+}
+.your-chances.is-plain { padding: 0; border: 0; background: none; }
+.feelings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.feeling { display: flex; align-items: flex-start; gap: 8px; font-size: 0.95rem; line-height: 1.3; }
+.feeling svg { flex: none; width: 16px; height: 16px; margin-top: 1px; stroke: var(--ink); stroke-width: 1.3; stroke-linejoin: round; }
+.feeling.is-love svg { fill: var(--deny); }
+.feeling.is-wince svg { fill: var(--tan); }
+.feeling .crack { fill: none; }
+.verdict { font-size: 0.92rem; line-height: 1.35; font-weight: 600; color: var(--ink-soft); }
 
 /* Neighborhood filter and stats */
 .hood-filter {

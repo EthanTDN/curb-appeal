@@ -6,12 +6,79 @@ import { PhotoCarousel } from './PhotoCarousel'
 import { DayTag } from './ProfileCard'
 import { LINK_MESSAGE, shareLink, type LinkOutcome } from '../share/share'
 import type { ChatStatus } from '../game/chatLog'
+import type { AnswerFeeling, Feeling } from '../game/chemistry'
+import { findAnswer } from '../data/profilePrompts'
 
 const CHAT_LABEL: Record<ChatStatus, string> = {
   new: 'Read their message',
   open: 'Continue your chat',
   waiting: 'See your chat',
   over: 'See your chat',
+}
+
+/** How a building takes the player's dating profile (src/game/fit.ts and src/game/chemistry.ts). */
+export interface YourProfile {
+  /** It fits what the player is looking for. */
+  theirType: boolean
+  /** The player's answers it loves or winces at, in the profile's order. */
+  feelings: AnswerFeeling[]
+  /** How much more likely the profile makes it to approve the player back: 0.35 is 35% more, below 0 is less. */
+  boost: number
+}
+
+const FEELING_WORDS: Record<Feeling, string> = { love: 'Loves your answer about', wince: 'Winces at your answer about' }
+
+const VERDICT = {
+  more: 'Your profile makes them more likely to approve you back.',
+  less: 'Your profile makes them a little less likely to approve you back.',
+  same: 'Your profile doesn’t change their chance of approving you back.',
+}
+
+/** Rounding noise counts as no change. */
+const verdict = (boost: number): keyof typeof VERDICT => (boost > 1e-9 ? 'more' : boost < -1e-9 ? 'less' : 'same')
+
+/** The loved answers first, then the winced ones. Two answers on the same topic ("ground-floor retail") show once. */
+function feelingLines(feelings: AnswerFeeling[]): { feeling: Feeling; topic: string }[] {
+  const lines: { feeling: Feeling; topic: string }[] = []
+  for (const feeling of ['love', 'wince'] as const) {
+    for (const f of feelings) {
+      const topic = f.feeling === feeling ? findAnswer(f.prompt, f.answer)?.topic : undefined
+      if (topic && !lines.some((l) => l.feeling === feeling && l.topic === topic)) lines.push({ feeling, topic })
+    }
+  }
+  return lines
+}
+
+const HEART = 'M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 5a3 3 0 0 1 5.5 1.8C13.5 10.6 8 14 8 14Z'
+
+/** What the building makes of the player's profile: their type or not, the answers it feels something about, and what it all does. */
+function YourChances({ yours }: { yours: YourProfile }) {
+  const lines = feelingLines(yours.feelings)
+  // With nothing to say but the verdict, it's a plain line rather than a note.
+  return (
+    <div className={`your-chances${yours.theirType || lines.length ? '' : ' is-plain'}`}>
+      {yours.theirType && (
+        <p className="their-type">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d={HEART} /></svg>
+          You’re their type.
+        </p>
+      )}
+      {lines.length > 0 && (
+        <ul className="feelings">
+          {lines.map((l) => (
+            <li key={`${l.feeling}-${l.topic}`} className={`feeling is-${l.feeling}`}>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d={HEART} />
+                {l.feeling === 'wince' && <path className="crack" d="M8 5.2 6.9 8l2.2 2.1L8 13.6" />}
+              </svg>
+              <span>{FEELING_WORDS[l.feeling]} <strong>{l.topic}</strong></span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="verdict">{VERDICT[verdict(yours.boost)]}</p>
+    </div>
+  )
 }
 
 function statRows(b: Building): [string, string][] {
@@ -33,13 +100,13 @@ function statRows(b: Building): [string, string][] {
   return rows.filter((r): r is [string, string] => r[1] !== undefined)
 }
 
-export function ProfileSheet({ building, matched, when = null, theirType = false, featured = false, link, chat, share = shareLink, onClose }: {
+export function ProfileSheet({ building, matched, when = null, yourProfile, featured = false, link, chat, share = shareLink, onClose }: {
   building: Building
   matched: boolean
   /** When they matched, in words ("today", "Dec 3"), if that is known. */
   when?: string | null
-  /** The building fits what the player's profile is looking for. */
-  theirType?: boolean
+  /** How the building takes the player's dating profile; left out when they haven't made one. */
+  yourProfile?: YourProfile
   /** It is the building of the day. */
   featured?: boolean
   /** The web address that opens this profile; with one, the sheet offers to share it. */
@@ -62,12 +129,7 @@ export function ProfileSheet({ building, matched, when = null, theirType = false
         <h2 className="building-name">{building.name}</h2>
         <p className="building-meta">{building.neighborhood}{matched && (when ? `, matched ${when}` : ', in your portfolio')}</p>
         {featured && <p className="day-line"><DayTag className="is-inline" /> First in everyone's deck today.</p>}
-        {theirType && (
-          <p className="their-type">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 5a3 3 0 0 1 5.5 1.8C13.5 10.6 8 14 8 14Z" /></svg>
-            You’re their type, so they’re a little more likely to approve you back.
-          </p>
-        )}
+        {yourProfile && <YourChances yours={yourProfile} />}
         {matched && chat && (
           <button type="button" className="btn chat-open" onClick={chat.onOpen}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4Z" /></svg>
