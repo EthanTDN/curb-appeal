@@ -90,12 +90,27 @@ export function previousDay(day: string): string {
   return dayKey(new Date(y, m - 1, d - 1))
 }
 
+/** The local date after a YYYY-MM-DD day key. */
+export function nextDay(day: string): string {
+  const [y, m, d] = day.split('-').map(Number)
+  return dayKey(new Date(y, m - 1, d + 1))
+}
+
+/**
+ * Whether a streak's last day counts as today: it is today, or tomorrow, which happens when the
+ * local date goes back a day (flying west over the date line, or the clock set back). A last day
+ * further ahead came from a clock that was wrong and doesn't hold the streak up.
+ */
+function lastDayIsToday(lastDay: string, today: string): boolean {
+  return lastDay === today || lastDay === nextDay(today)
+}
+
 /** The streak as it stands now: it survives until the end of the day after the last swipe. */
 export function currentStreak(state: GameState, now: Date): number {
   const s = state.streak
   if (!s) return 0
   const today = dayKey(now)
-  return s.lastDay === today || s.lastDay === previousDay(today) ? s.count : 0
+  return lastDayIsToday(s.lastDay, today) || s.lastDay === previousDay(today) ? s.count : 0
 }
 
 /** Streak lengths that get a word of congratulation, and the word. */
@@ -108,12 +123,12 @@ export function streakMilestone(count: number): string | null {
 
 /** Whether today's swipe has already kept the streak going. */
 export function streakDoneToday(state: GameState, now: Date): boolean {
-  return state.streak?.lastDay === dayKey(now)
+  return !!state.streak && lastDayIsToday(state.streak.lastDay, dayKey(now))
 }
 
-/** The streak after swiping today: same day keeps it, the next day adds one, a gap starts over. */
+/** The streak after swiping today: same day (or a day the date went back to) keeps it, the next day adds one, a gap starts over. */
 export function extendStreak(streak: Streak | undefined, today: string): Streak {
-  if (streak?.lastDay === today) return streak
+  if (streak && lastDayIsToday(streak.lastDay, today)) return streak
   const count = streak?.lastDay === previousDay(today) ? streak.count + 1 : 1
   return streakOf(count, today, bestStreak(streak))
 }
@@ -283,8 +298,11 @@ export function deck(state: GameState, buildings: readonly Building[], now: Date
 
 /** The part of the deck the player can still reach before the day's limit on buildings shown. */
 export function todaysDeck(state: GameState, buildings: readonly Building[], now: Date): Building[] {
-  // A building brought back by undo() doesn't use up another of the day's places.
-  return deck(state, buildings, now).slice(0, seenLeft(state, now) + (reopened(state, now) ? 1 : 0))
+  // A building brought back by undo() doesn't use up another of the day's places. (Only if it is
+  // still in the list: a building retired since then gives no extra place to another one.)
+  const cards = deck(state, buildings, now)
+  const again = reopened(state, now)
+  return cards.slice(0, seenLeft(state, now) + (again && cards[0]?.id === again ? 1 : 0))
 }
 
 /** Which of today's buildings the top card is, e.g. 12 of 40, given todaysDeck()'s cards. */
