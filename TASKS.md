@@ -259,6 +259,128 @@
   Done when: `E2E_PORT=4174 npm run e2e` builds, serves and checks the game on port 4174 while another worktree uses the
   default 4173, and AGENTS.md says so.
 
+- [x] T109: Check the docs against the code
+  Done when: every claim in README, GOAL, ROADMAP, ARCHITECTURE, API, DEPLOY, ACCOUNTS, IMPORTING and CONTENT-GUIDE has been
+  checked against the code and the stale ones are fixed.
+
+- [x] T110: API hardening before the Discord launch
+  Done when: the API refuses request bodies not sent as application/json, so another site can't post swipes through its
+  visitors' browsers; a failed fetch of Google's sign-in keys no longer signs everyone out (the last good keys are used
+  for up to an hour, and Google is retried at most once a minute); both are covered by worker tests.
+
+- [x] T111: Public leaderboards don't send the score
+  Done when: `GET /api/leaderboard` sends each board in ranked order with approvals only, so swipe and denial counts can't
+  be worked out from approvals and scores; the game's reply check doesn't expect a score; API.md says so; a worker test
+  checks that an entry carries only its name and approvals.
+
+- [x] T112: Game rules review
+  Done when: a streak survives the local date going back a day (but not a clock set far ahead), a saved game with damaged
+  parts starts fresh instead of crashing, today's deck never offers a card that can't be swiped after undoing a building
+  that was since retired, and a seeded test covers the rules for merging two devices' progress.
+
+- [x] T113: More profile answers get their own match reaction line
+  Done when: at least 30 of the 36 profile answers have their own reaction line, there are at least 3 generic templates,
+  and `src/data/reactions.test.ts` checks every line's placeholders, length, keys and uniqueness.
+
+- [x] T114: More chat lines for variety
+  Done when: every round of days 2–7 has at least 5 versions that suit any building, traits that had no versions (low,
+  mid, park, healthcare, civic, commercial, mixed-use, residential) have some, and `src/data/chatLines.test.ts` checks
+  shape, lengths, variety, real traits and these minimums.
+
+- [x] T115: Parking counts and address leads in the BuildSD draft
+  Done when: every row of `content/buildsd-buildings.csv` whose BuildSD page states a whole-project parking count has it,
+  with the quoted phrase in its review notes, and each of the 8 rows without an address has a suggestion for the owner
+  to confirm (or a note that none was found); no `checked` cell or id is touched.
+
+- [ ] T116: Show a visible result when an approval doesn't match
+  Done when: after an approval with no match, the line under the card (`.deck-line`) shows a short in-voice message that
+  fits on one line at 320px whatever the building's name (for example "No match this time. Rare ones play hard to get.").
+  It replaces "Building N of M today" until the next swipe or about 4 seconds, whichever comes first; the card does not
+  move; denials and matches don't show it; it still shows with reduced motion. A new screen in `e2e/screens.ts` ("deck,
+  right after an approval that didn't match") passes the layout and accessibility checks, and a test in
+  `e2e/play.spec.ts` checks the message appears and is gone after the next swipe.
+  Why: "it has to approve you back" is the game's central moment, and today only screen readers are told about a "no".
+  Files: `src/components/Deck.tsx`, `src/App.tsx`, `src/styles.css`.
+
+- [ ] T117: Test buildings as long as the real ones
+  Done when: `src/test/buildings.json` includes a building whose name is 50 characters (the longest in the BuildSD draft)
+  and one whose bio is 245 characters (the longest draft bio); a screen in `e2e/screens.ts` puts the long one on top of
+  the deck so the existing layout checks run against it; `npm test` and `npm run e2e` pass.
+  Why: the sample names are 11–23 characters and the bios 100–156, so no check sees what real content does to the card.
+  Do this before T118.
+
+- [ ] T118: The card fits a real-length bio and name
+  Done when: at 390x844 and 360x740 the whole 245-character test bio shows on the top card with no "…" (for example by
+  letting the picture give up height); at 375x667 and 320x568, where it can't all fit, the cut ends at a word boundary
+  followed by a visible "more" cue that opens the full profile; a 50-character name takes at most two lines and the
+  picture stays at least 120px tall at 320x568; browser checks in `e2e/layout.spec.ts` cover all four sizes.
+  Depends on T117. Files: `src/components/ProfileCard.tsx`, `src/styles.css` (the `.bio` line clamps).
+
+- [ ] T119: Approve or deny from the full profile
+  Done when: when the full profile sheet shows the deck's current top card, it has a footer that stays in view with Deny
+  and Approve buttons styled like the deck's; pressing one closes the sheet and swipes the card with exactly the same
+  result as the deck's buttons; the footer isn't shown for buildings opened from the portfolio, the leaderboards or the
+  end-of-day thumbnails; with no approvals left only Deny shows; a component test and a test in `e2e/play.spec.ts`
+  cover it. Files: `src/components/ProfileSheet.tsx`, `src/App.tsx`.
+
+- [ ] T120: A shared building link puts that building on top of the deck
+  Done when: opening `./?b=<id>` for a building that is neither matched nor seen today makes it the top card of today's
+  deck, ahead of the building of the day, once the profile sheet and intro have closed, and it counts as one of today's
+  buildings as usual; a link to a matched or already-seen building behaves as now; a unit test covers the deck order and
+  a test in `e2e/play.spec.ts` covers the link. Files: `src/game/game.ts`, `src/App.tsx`, `src/share/link.ts`.
+
+- [ ] T121: A day with no matches ends with something to do
+  Done when: on the out-of-approvals and seen-everything screens, when today has 0 matches, a player with no dating
+  profile sees a short line saying a profile helps buildings say yes, with "Make your dating profile" as the main button
+  and "See your portfolio" as a text link; a player with a profile sees a consoling line instead; days with matches are
+  unchanged; `src/components/EmptyStates.test.tsx` and a new screen in `e2e/screens.ts` cover it.
+
+- [ ] T122: Sign-in errors show next to the button
+  Done when: a failed sign-in shows its message between the password field and the Sign in button; the email and password
+  fields get `aria-invalid="true"` and an `aria-describedby` pointing at the message; a browser test at 320x568 checks
+  the error is inside the viewport after a failed sign-in. Files: `src/components/AccountSheet.tsx`, `src/styles.css`.
+
+- [ ] T123: The portfolio's buildings show without scrolling on a small phone
+  Done when: with 3 matches and no profile, at 375x667 and 320x568, at least 100px of the first row of building tiles is
+  visible without scrolling (browser check in `e2e/layout.spec.ts`), for example by making the dating-profile nudge one
+  compact line or moving it below the grid; the nudge's button says "Make your profile", as on the You page.
+
+- [ ] T124: All of the match screen's buttons fit a 320x568 screen
+  Done when: at 320x568 the match screen's "Keep swiping", "Say hi", "Share" and "See portfolio" are all fully visible
+  without scrolling, with the profile line and with the "Building of the day" tag; a browser check in
+  `e2e/layout.spec.ts` covers it; the screen at 390x844 looks as it does now.
+
+- [ ] T125: A shorter intro
+  Done when: each intro step's body is at most 2 sentences and 170 characters (unit test); step 3 keeps only the 10
+  approvals, why to save them, and the midnight refill; the visible "Step N of 3" line goes (the dots stay, and screen
+  readers are still told the step); at 320x568 every step's buttons are visible without scrolling.
+
+- [ ] T126: The loading screen looks like the game
+  Done when: while the building list loads, the screen shows a placeholder the size and position of the deck's card, in
+  the card's colours, with "Loading buildings…" inside it and a quiet pulse that stops under reduced motion; the "building
+  list failed to load" screen is laid out like the other error screens; `e2e/loading.spec.ts` checks the card appears
+  within 8px of where the placeholder was.
+
+- [ ] T127: The match screen shows you as well as the building
+  Done when: a player with a dating profile sees their avatar in a circle overlapping the corner of the building's
+  picture on the match screen, labelled "You" for screen readers; without a profile nothing changes; the "match, with a
+  line about your profile" screen shows it and passes the layout and accessibility checks at 320 to 430px.
+
+- [ ] T128: Finishing a week-long chat feels like an ending
+  Done when: after the last exchange of day 7 the chat shows a closing card below the messages (the building's picture and
+  a line in the game's voice), and from then on that building's portfolio tile shows a small "7 days" mark;
+  `ChatSheet.test.tsx` and `Portfolio.test.tsx` cover it, and the "chat, the whole week" screen shows the card.
+
+- [ ] T129: The profile editor's Save button is always in reach
+  Done when: Save profile and Cancel sit in a bar that stays visible just above the tab bar while the form scrolls, at
+  390x844 and 320x568, with enough bottom padding that the bar never covers the focused field; a browser check confirms
+  Save is visible at the top of the form.
+
+- [ ] T130: Several reaction lines per answer and trait
+  Done when: each value in `src/data/reactions.ts` (answer lines, height, stage, extra and type lines) can hold several
+  lines, `src/game/reaction.ts` picks one steadily per building and answer (the same building always says the same line),
+  every slot that has more than one building saying it has at least 2 lines, and the tests cover the pick.
+
 ## Waiting on the owner (not for agents to start)
 
 These need a decision or an account first. They have no checkbox so the runner skips them.
@@ -269,3 +391,9 @@ These need a decision or an account first. They have no checkbox so the runner s
 - Where photos are hosted. Until then: share images that use a building's photo with its credit (the host must let the
   game read the pictures, which is a setting on the host).
 - A Spanish version of the game's text.
+- From the fresh-eyes review (Dec 2026), questions only the owner can settle:
+  - Share in Discord only after the real buildings are in? With 10 samples and 10 approvals a day there is no scarcity.
+  - Lower the leaderboards' 20-swipe minimum for the first month, or open on All time while Week is empty? With a small
+    audience spread over ~130 buildings, the Week board may say "Not enough swipes yet" for days.
+  - On a player's first match, should "Say hi" be the main button instead of "Keep swiping"?
+  - Should sound start off?
