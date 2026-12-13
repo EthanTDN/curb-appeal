@@ -232,13 +232,19 @@
   quarter of answers can cause a wince; unit tests cover the traits, tastes, odds and screens, and a browser check
   covers the profile sheet.
 
+- [x] T104: A first AI pass over the flagged rows of the BuildSD draft
+  Done when: each of the 62 rows of `content/buildsd-buildings.csv` with review notes or no address has been read
+  against its BuildSD page and the sources it links to; facts the sources settle are fixed, addresses filled in only where
+  a source states one, unsupported claims taken out of bios and answers; each row's review notes start `AI pass:` and say
+  what changed and what a person still has to decide; no `checked` cell or id is touched.
+
 ## Waiting on the owner (not for agents to start)
 
 These need a decision or an account first. They have no checkbox so the runner skips them.
 
 - Hosting at curb-appeal.buildsd.org with the API (DEPLOY.md), and BuildSD's Firebase settings (ACCOUNTS.md).
-- The real buildings: check the rows of `content/buildsd-buildings.csv` against their articles, fill in the 38 missing
-  addresses, then `npm run import-buildings` (IMPORTING.md, "The BuildSD draft").
+- The real buildings: check the rows of `content/buildsd-buildings.csv` against their articles (the 62 flagged rows
+  have had an AI pass, T104: read their `AI pass:` notes), fill in the 12 missing addresses, then `npm run import-buildings` (IMPORTING.md, "The BuildSD draft").
 - Where photos are hosted. Until then: share images that use a building's photo with its credit (the host must let the
   game read the pictures, which is a setting on the host).
 - A Spanish version of the game's text.

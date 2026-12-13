@@ -56,6 +56,10 @@ every `checked` cell is empty.
   something to double-check, usually a floor or home count that disagrees with the article, or a
   stage the article contradicts. The bios leave the disputed facts out, so fixing the number is
   enough.
+- **First AI pass (T104).** Those flagged rows have since been read against their pages and linked
+  sources by AI. Their `review notes` now start `AI pass:` and say what was changed and what a person
+  still has to decide. 26 addresses were filled in from linked sources; 12 rows still have none. The
+  AI pass is a lead, not a check: the `checked` column is still empty on every row.
 
 To check a row: open its `article url`, read the row against the page, fix what's wrong, and
 put your initials in `checked`. Then import as above.
