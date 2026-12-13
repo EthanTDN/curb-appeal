@@ -797,3 +797,6 @@ Agents append an entry after each session: date, task, what was done, notes for 
 ## 2026-12-13: T106 follow-up: a cross sign on healthcare facades
 - At the owner's request, the facade drawing (src/components/Facade.tsx) puts a cross sign near the top of a healthcare building's wall, the way civic buildings get columns. The cross is in the healthcare purple on the wall colour with an ink border, not red on white, since the red cross is a protected emblem.
 - The sign shrinks to fit a one-story building and sits over the top windows of a tower. src/components/Facade.test.tsx checks that only healthcare buildings get it and that it stays on the wall of a one-story building.
+
+## 2026-12-13: T105 follow-up: 444 West Beech's retail space
+- At the owner's request, 444 West Beech's commercial space is 6,872 sq ft, the retail figure in the city's July 2026 Downtown Development Activity Log (project 1143931), the same source as its 492 homes. Its answer 1 already mentions two ground-floor retail spaces.
